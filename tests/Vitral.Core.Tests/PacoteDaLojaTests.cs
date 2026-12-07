@@ -47,4 +47,19 @@ public sealed class PacoteDaLojaTests
         var f = new Fixado(Velho, null, "Claude", Velho);
         Assert.Same(f, Assert.Single(PacoteDaLoja.Atualizar([f], _ => false, _ => null)));
     }
+
+    // O Windows nega abrir um .exe de dentro de WindowsApps direto ("Acesso negado", log de 07/12): app da loja abre
+    // pelo AppUserModelID no shell:AppsFolder.
+    [Fact]
+    public void App_da_loja_abre_pelo_shell_com_o_id_do_app() =>
+        Assert.Equal(@"shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude",
+            PacoteDaLoja.ComoAbrir(Velho, familia => familia == "Claude_pzs8sxrjxfjjc" ? "Claude_pzs8sxrjxfjjc!Claude" : null));
+
+    [Fact]
+    public void Executavel_fora_da_loja_abre_como_esta() =>
+        Assert.Equal(@"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            PacoteDaLoja.ComoAbrir(@"C:\Program Files\Google\Chrome\Application\chrome.exe", _ => throw new InvalidOperationException()));
+
+    [Fact]
+    public void App_da_loja_sem_id_achado_fica_com_o_caminho() => Assert.Equal(Velho, PacoteDaLoja.ComoAbrir(Velho, _ => null));
 }

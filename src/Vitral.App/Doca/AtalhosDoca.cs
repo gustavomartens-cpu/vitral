@@ -29,7 +29,18 @@ internal sealed class AtalhosDoca : IAtalhosDoca
 
     private static void Executar(string caminho, string onde)
     {
-        try { Process.Start(new ProcessStartInfo(caminho) { UseShellExecute = true }); }
+        try { Process.Start(new ProcessStartInfo(PacoteDaLoja.ComoAbrir(caminho, IdDoApp)) { UseShellExecute = true }); }
         catch (Exception e) { LogBarra.Erro(onde, e); }
+    }
+
+    /// O AppUserModelID do app que o pacote mostra no Iniciar (os outros do pacote são ajudantes, como o "SpotifyCli").
+    private static string? IdDoApp(string familia)
+    {
+        try
+        {
+            return new Windows.Management.Deployment.PackageManager().FindPackagesForUser(string.Empty, familia)
+                .SelectMany(p => p.GetAppListEntries()).Select(e => e.AppUserModelId).FirstOrDefault();
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { LogBarra.Erro("AtalhosDoca.IdDoApp", e); return null; }
     }
 }

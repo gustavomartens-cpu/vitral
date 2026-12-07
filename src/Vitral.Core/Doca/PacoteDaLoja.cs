@@ -19,6 +19,12 @@ public static class PacoteDaLoja
         return ($"{partes[0]}_{partes[4]}", caminho[..fim], caminho[(fim + 1)..]);
     }
 
+    /// O que entregar ao shell para abrir o app: o Windows nega executar direto um .exe de dentro de WindowsApps
+    /// ("Acesso negado"), então app da loja abre pelo AppUserModelID no shell:AppsFolder (<paramref name="idDoApp"/>, pela
+    /// família). Fora da loja, ou sem o id, o próprio caminho.
+    public static string ComoAbrir(string caminho, Func<string, string?> idDoApp) =>
+        Ler(caminho) is { } p && idDoApp(p.Familia) is { Length: > 0 } id ? $@"shell:AppsFolder\{id}" : caminho;
+
     /// O caminho sem a versão, para comparar duas versões do mesmo app.
     public static string SemVersao(string caminho) =>
         Ler(caminho) is { } p ? $@"{p.Familia}\{p.Resto}".ToLowerInvariant() : caminho.ToLowerInvariant();

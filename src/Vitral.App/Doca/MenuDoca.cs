@@ -30,7 +30,8 @@ internal static partial class MenuDoca
             mi.Click += (_, _) => item.Acao();
             menu.Items.Add(mi);
         }
-        menu.Opened += (_, _) => { TrazerParaFrente(menu); Efeitos.Assentar(menu, AssentarDe.Baixo, cascata: false); };
+        menu.Opened += (_, _) => Efeitos.Assentar(menu, AssentarDe.Baixo, cascata: false);
+        AtivarDoca(alvo);
         menu.IsOpen = true;
         FecharAoClicarFora(menu);
         return menu;
@@ -54,8 +55,16 @@ internal static partial class MenuDoca
 
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool SetForegroundWindow(IntPtr h);
 
-    /// O WPF fecha o menu cerca de 1 s depois de aberto quando o Vitral não é o app ativo (a doca e as ilhas não pegam o
-    /// foco): a janela do menu vira a ativa, como fazem os menus da bandeja do Windows.
+    /// Sem o Vitral ativo (a doca não pega o foco), o WPF fecha o menu: ao trazer a janela do menu para a frente depois
+    /// de aberto, o foco chega no meio da abertura, o menu refaz a captura do mouse, a perde por um instante e fecha
+    /// (registro de 07/12: LostMouseCapture vindo de SetForegroundWindow → MenuBase.IsMenuMode). Então a doca vira a
+    /// ativa antes, e o menu já nasce no app ativo, como os menus da bandeja do Windows.
+    private static void AtivarDoca(UIElement alvo)
+    {
+        if (PresentationSource.FromVisual(alvo) is System.Windows.Interop.HwndSource doca) SetForegroundWindow(doca.Handle);
+    }
+
+    /// Para o menu da bandeja (StaysOpen, sem janela da doca por baixo): a janela do menu vira a ativa depois de aberto.
     internal static void TrazerParaFrente(ContextMenu menu)
     {
         if (PresentationSource.FromVisual(menu) is System.Windows.Interop.HwndSource fonte) SetForegroundWindow(fonte.Handle);
