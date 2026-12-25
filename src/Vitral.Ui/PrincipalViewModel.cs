@@ -69,11 +69,28 @@ public sealed partial class PrincipalViewModel : ObservableObject
         EditorAparencia.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(EditorAparencia.Previa)) EditorFormas.Recalcular(); };
         foreach (var editor in new System.ComponentModel.INotifyPropertyChanged[] { Editor, EditorBarra, EditorBarraTarefas, EditorDoca, EditorAparencia, EditorFormas, EditorIniciar })
             editor.PropertyChanged += (_, _) => AtualizarAlteracoes();
+        EditorAparencia.PropertyChanged += (_, _) => AtualizarSugestaoSemFundo();
+        EditorFormas.PropertyChanged += (_, _) => AtualizarSugestaoSemFundo();
         AtualizarLista();
         PerfilAtivo = servico.PerfilAtivo;
         // Abre no perfil ativo; sem ele (ou se sumiu), no primeiro; sem perfis, em nenhum (spec da interface §3.2).
         Selecionado = Perfis.FirstOrDefault(p => string.Equals(p, PerfilAtivo, StringComparison.OrdinalIgnoreCase)) ?? Perfis.FirstOrDefault();
     }
+
+    /// A transparência em 100% ainda deixa o desfoque e a borda: nos campos que valem para as ilhas (os delas, se têm
+    /// valor próprio; senão, os gerais), a aba Aparência oferece o "Sem fundo" (spec do acabamento, ponto 2).
+    private void AtualizarSugestaoSemFundo()
+    {
+        var (geral, ilhas) = (EditorAparencia.Geral, EditorAparencia.Ilhas);
+        var valem = ilhas is { Diferenciar: true, Transparencia: not null } ? ilhas : geral;
+        bool sugere = EditorAparencia.Tema is not null && valem.Transparencia == 100
+            && EditorFormas.DisposicaoIlhas != DisposicaoIlhas.SemFundo;
+        geral.SugereSemFundo = sugere && valem == geral;
+        ilhas.SugereSemFundo = sugere && valem == ilhas;
+    }
+
+    [RelayCommand]
+    private void UsarSemFundo() => EditorFormas.DisposicaoIlhas = DisposicaoIlhas.SemFundo;
 
     /// O perfil montado pelos editores, como texto: comparar com o carregado diz se há alteração.
     private string Assinatura() => System.Text.Json.JsonSerializer.Serialize(new object?[]

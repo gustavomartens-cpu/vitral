@@ -59,8 +59,8 @@ public static class Opcoes
     /// Aba Aparência, Menu Iniciar (spec do Iniciar §4.3).
     public static IReadOnlyList<Opcao<object>> ModosIniciar { get; } =
     [
-        new("Não mexer", Nulo), new("Combinar com o Vitral", Core.Iniciar.ModoIniciar.Vitral),
-        new("Visual do Windows", Core.Iniciar.ModoIniciar.Windows),
+        new("Não mexer", Nulo), new("Igual à doca", Core.Iniciar.ModoIniciar.Vitral),
+        new("Do Windows", Core.Iniciar.ModoIniciar.Windows),
     ];
 
     // Aba Formas (spec das formas §5.4): "Não mexer" primeiro, como marca Nulo.

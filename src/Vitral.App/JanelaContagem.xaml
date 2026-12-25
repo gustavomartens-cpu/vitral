@@ -5,13 +5,14 @@
         Width="340" SizeToContent="Height" ResizeMode="NoResize"
         Topmost="True" ShowInTaskbar="False" WindowStyle="None"
         Foreground="{StaticResource Texto}" FontFamily="{StaticResource FonteCorpo}"
-        Background="{StaticResource Noite}">
+        Background="{StaticResource Noite}"
+        FontSize="{StaticResource TextoCorpo}">
     <!-- Sem barra de título: sem "X" que deixasse o teste correndo sem o botão Manter (revisão 1d, menor 9) -->
     <Border BorderBrush="{StaticResource BordaVidro}" BorderThickness="1" Padding="18,16">
         <StackPanel>
             <StackPanel Orientation="Horizontal">
                 <Image Source="{StaticResource Logo}" Width="18" Height="18" Margin="0,0,8,0" />
-                <TextBlock Text="Manter este visual?" FontFamily="{StaticResource FonteTitulo}" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Manter este visual?" FontFamily="{StaticResource FonteTitulo}" FontSize="{StaticResource TextoSubtitulo}" FontWeight="SemiBold" />
             </StackPanel>
             <TextBlock Margin="0,6,0,10" Foreground="{StaticResource TextoSecundario}">
                 <Run Text="Volta ao anterior em " /><Run Text="{Binding Restantes, Mode=OneWay}" /><Run Text=" s." />
