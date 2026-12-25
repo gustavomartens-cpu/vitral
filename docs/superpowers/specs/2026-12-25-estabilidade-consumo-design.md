@@ -28,3 +28,20 @@ Aprovado pelo Gustavo em 25/12/2026, com a reabertura automática e sem o ponto 
 ## Conferência
 CPU por thread, na mesma compilação Release, antes e depois: parado, Claude trabalhando, música, pulso. Sem promessa de
 ganho. Regras em `Vitral.Core`/`Vitral.Ui` com teste antes. Revisão final por agente Opus.
+
+## Resultado (25/12/2026)
+CPU em % de um núcleo, cursor parado, versões intercaladas, sem a recompilação do .NET (`DOTNET_TieredCompilation=0`).
+
+| Cenário | Antes: total (interface) | Depois: total (interface) |
+|---|---|---|
+| Vídeo no Chrome + Claude (3 medições de cada) | 4,5 a 6,3 (1,2 a 1,6) | 3,4 a 3,9 (0,3 a 0,6) |
+| Só o vídeo (5 antes, 3 depois) | 3,0 a 6,6 (0,9 a 2,6) | 3,5 a 5,2 (0,6 a 1,1) |
+| Barra do Windows à vista ao reaparecer | 7 a 213 ms | 1 ms |
+
+- Memória: igual, perto de 150 MB privados logo depois de abrir.
+- Parado sem mídia: falta a comparação. Só há uma leitura solta da versão nova, de 0 a 1%.
+- Barras do som: isoladas, `Height`, `ScaleTransform` e geometria empatam. Ficou a geometria (`BarrasSom`), que mantém as
+  pontas redondas; o ganho não pode ser atribuído à técnica.
+- Pulso: sem efeito visível com a doca escondida; ficou como estava. Com a doca à mostra não foi medido.
+- Reabertura simulada: 3 vezes e depois fecha, com a barra do Windows de volta; com a limpeza travada, a vigia assume em 15 s.
+- Exceção ao "nenhuma janela modal": um erro antes de o ícone da bandeja existir ainda abre uma caixa, uma vez só.
