@@ -101,10 +101,10 @@ internal sealed partial class ControleDoca(BarraDoWindows barraWindows, FonteBan
         if (reiniciar) _auto.Reiniciar(DateTime.UtcNow, visivel: !_telaCheia);
         if (_vigiaMouse is null)
         {
-            _vigiaMouse = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            _vigiaMouse = new DispatcherTimer { Interval = RitmoMouse.Rapido };
             _vigiaMouse.Tick += (_, _) => VigiarMouse();
         }
-        _vigiaMouse.Start();
+        if (!_telaCheia) _vigiaMouse.Start(); // em tela cheia, volta a correr ao sair dela
     }
 
     /// Desligar a opção: a doca volta ao lugar (o Abrir a mostra e reserva de novo).
@@ -116,7 +116,7 @@ internal sealed partial class ControleDoca(BarraDoWindows barraWindows, FonteBan
         _auto.Reiniciar(DateTime.UtcNow, visivel: true);
     }
 
-    /// A cada 50 ms: onde está o cursor (também durante um arraste de arquivo, que é do Windows) e o que a regra manda.
+    /// A cada 50 ms (150 com o cursor longe, ver RitmoMouse): onde está o cursor (também durante um arraste de arquivo, que é do Windows) e o que a regra manda.
     private void VigiarMouse()
     {
         try
@@ -131,6 +131,8 @@ internal sealed partial class ControleDoca(BarraDoWindows barraWindows, FonteBan
                 AutoOcultarDoca.SobreDoca(c.X, c.Y, docaPx, monitorPx), travada, _telaCheia);
             if (acao == AcaoDoca.Mostrar) Subir();
             else if (acao == AcaoDoca.Esconder) Descer();
+            if (RitmoMouse.Intervalo(_auto.Visivel, _telaCheia, monitorPx.Y + monitorPx.Altura - c.Y) is { } ritmo && _vigiaMouse!.Interval != ritmo)
+                _vigiaMouse.Interval = ritmo;
         }
         catch (Exception e) when (e is not OutOfMemoryException) { LogBarra.Erro("ControleDoca.VigiarMouse", e); }
     }
@@ -247,12 +249,13 @@ internal sealed partial class ControleDoca(BarraDoWindows barraWindows, FonteBan
     {
         _telaCheia = telaCheia;
         if (_janela is null) return;
-        if (telaCheia) { PararDeslize(); _janela.Hide(); }
+        if (telaCheia) { _vigiaMouse?.Stop(); PararDeslize(); _janela.Hide(); }
         else if (_esconder)
         {
             // Volta escondida: aparece de novo só pela borda.
             _auto.Reiniciar(DateTime.UtcNow, visivel: false);
             Posicionar();
+            _vigiaMouse?.Start();
         }
         else { _janela.Show(); Posicionar(); }
     }

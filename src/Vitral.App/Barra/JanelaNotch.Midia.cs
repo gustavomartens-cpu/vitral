@@ -20,7 +20,7 @@ internal sealed partial class JanelaNotch
     private readonly Grid _tempoMidia = new() { Height = 3, Margin = new Thickness(0, 7, 0, 0) };
     private readonly ScaleTransform _fracaoMidia = new(0, 1);
     private readonly TextBlock _botaoTocar = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Rectangle[] _barrasCartao = new Rectangle[5];
+    private readonly BarrasSom _barrasCartao = new();
     private readonly StackPanel _barrasLinha = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 14, 0) };
     private Border? _botaoAnterior, _botaoProxima, _botaoEsconder; // na prévia do Spotify: play e ×, sem anterior e próxima
     private PainelMidiaViewModel? _cartao;
@@ -56,12 +56,8 @@ internal sealed partial class JanelaNotch
         textos.Children.Add(_tempoMidia);
 
         var barras = _barrasLinha;
-        barras.Height = BarraMaxima;
-        for (int i = 0; i < _barrasCartao.Length; i++)
-        {
-            _barrasCartao[i] = new Rectangle { Width = 3, Height = BarraMinima, RadiusX = 1.5, RadiusY = 1.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(i == 0 ? 0 : 2, 0, 0, 0) };
-            barras.Children.Add(_barrasCartao[i]);
-        }
+        barras.Height = BarrasSom.Maxima;
+        barras.Children.Add(_barrasCartao);
 
         var botoes = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         _botaoAnterior = BotaoMidia("", "Anterior", () => _cartao?.AnteriorCommand.Execute(null));
@@ -126,7 +122,7 @@ internal sealed partial class JanelaNotch
         _tempoMidia.Visibility = c.MostrarProgresso ? Visibility.Visible : Visibility.Collapsed;
         _fracaoMidia.ScaleX = Math.Clamp(c.Fracao, 0, 1);
         _capaCartao.Background = _imagemCapa is null ? null : new ImageBrush(_imagemCapa) { Stretch = Stretch.UniformToFill };
-        foreach (var b in _barrasCartao) b.Fill = _corBarras;
+        _barrasCartao.Cor = _corBarras;
         var normal = c.Previa ? Visibility.Collapsed : Visibility.Visible;
         if (_botaoAnterior is not null) _botaoAnterior.Visibility = normal;
         if (_botaoProxima is not null) _botaoProxima.Visibility = normal;

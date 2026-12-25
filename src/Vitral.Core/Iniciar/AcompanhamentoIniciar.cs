@@ -13,6 +13,9 @@ public sealed class AcompanhamentoIniciar
     private DateTime _proximaTentativa = DateTime.MaxValue;
     private int _recusas;
 
+    /// Só importa antes de tentar este processo: depois, quem está conectado é o Vitral ou a recusa já conta.
+    public bool PrecisaProcurarWindhawk(int pid) => pid != _pid;
+
     /// <param name="logNovo">O que a DLL escreveu no log desde a última conferência.</param>
     /// <returns>Se deve conectar agora, e o estado a mostrar (nulo = sem linha: modo Windows ou ainda sem resultado).</returns>
     public (bool Conectar, MotivoIniciar? Estado) Conferir(ModoIniciar modo, int? pid, bool windhawk, string logNovo, DateTime agora)

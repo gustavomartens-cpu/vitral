@@ -11,6 +11,17 @@ public sealed class AcompanhamentoIniciarTests
         _a.Conferir(modo, pid, windhawk, log, _agora);
 
     [Fact]
+    public void Windhawk_so_e_procurado_enquanto_o_Iniciar_nao_foi_tentado()
+    {
+        Assert.True(_a.PrecisaProcurarWindhawk(10));
+        Conferir(10, windhawk: true); // recusado pelo Windhawk: ainda não tentou, segue procurando
+        Assert.True(_a.PrecisaProcurarWindhawk(10));
+        Conferir(10);
+        Assert.False(_a.PrecisaProcurarWindhawk(10));
+        Assert.True(_a.PrecisaProcurarWindhawk(11)); // o Iniciar reiniciou
+    }
+
+    [Fact]
     public void Voltar_a_Combinar_republica_o_estado_do_mesmo_Iniciar()
     {
         Assert.True(Conferir(10).Conectar);
