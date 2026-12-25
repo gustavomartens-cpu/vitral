@@ -47,7 +47,7 @@
                         <TextBlock TextWrapping="Wrap" FontSize="{StaticResource TextoApoio}"
                                    Text="A transparência não tira o fundo por completo. Para deixar só as informações, use “Sem fundo” na ilha da direita." />
                         <Button Content="Usar “Sem fundo” na ilha da direita" Style="{StaticResource BotaoVidro}" FontSize="{StaticResource TextoApoio}"
-                                Command="{Binding DataContext.UsarSemFundoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                Command="{Binding DataContext.UsarSemFundoCommand, RelativeSource={RelativeSource AncestorType=Window}}" Click="UsarSemFundo_Click"
                                 Padding="10,5" Margin="0,8,0,0" HorizontalAlignment="Left" />
                     </StackPanel>
                 </Border>
@@ -196,7 +196,7 @@
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel MaxWidth="560" HorizontalAlignment="Left" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Button Style="{StaticResource BotaoCor}" AutomationProperties.Name="{Binding}" ToolTip="{Binding}" CommandParameter="{Binding}"
+                                                <Button Style="{StaticResource BotaoCor}" ToolTip="{Binding}" CommandParameter="{Binding}"
                                                         Command="{Binding DataContext.EscolherCorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -353,7 +353,7 @@
                                     </Grid>
                                     <TextBlock Text="Marcados ficam à mostra; os outros vão para a setinha ^." FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,6,0,8" />
                                     <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
-                                        <ItemsControl AutomationProperties.Name="Ícones perto do relógio" ItemsSource="{Binding Icones}" Focusable="False">
+                                        <ItemsControl AutomationProperties.Name="Ícones à mostra" ItemsSource="{Binding Icones}" Focusable="False">
                                             <ItemsControl.Style>
                                                 <Style TargetType="ItemsControl">
                                                     <Setter Property="IsEnabled" Value="False" />
@@ -394,7 +394,7 @@
                                     <TextBlock Text="Barra do topo" VerticalAlignment="Center" />
                                     <ListBox AutomationProperties.Name="Barra do topo" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding Barra}" />
                                 </Grid>
-                                <TextBlock Text="O notch no meio e a ilha da direita, no alto do monitor principal. O espaço fica reservado: nenhuma janela os cobre."
+                                <TextBlock Text="O notch no meio e a ilha da direita, no alto do monitor principal. O espaço fica reservado: as janelas maximizadas não os cobrem."
                                            FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
@@ -410,6 +410,9 @@
                                 <CheckBox Content="Relógio no notch" IsChecked="{Binding Relogio}" Style="{StaticResource Caixa}" Margin="0,3" />
                                 <CheckBox Content="Rede, volume e bateria na ilha da direita" IsChecked="{Binding Status}" Style="{StaticResource Caixa}" Margin="0,3" />
                                 <CheckBox Content="CPU e memória na ilha da direita" IsChecked="{Binding Desempenho}" Style="{StaticResource Caixa}" Margin="0,3" />
+                                <!-- ControleBarra: o relógio é o conteúdo do notch, e a ilha da direita nasce com o status -->
+                                <TextBlock Text="Sem o relógio, o notch não aparece, nem a música e os avisos dele. CPU e memória só aparecem junto com rede, volume e bateria."
+                                           FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
                         <!-- Formas do notch e das ilhas (spec das formas; spec da interface §3.4) -->

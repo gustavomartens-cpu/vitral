@@ -57,6 +57,34 @@ public sealed class SugestaoSemFundoTests : IDisposable
     }
 
     [Fact]
+    public void Na_barra_unica_tambem_aparece_e_com_a_barra_do_topo_desligada_nao()
+    {
+        Ap.Geral.Transparencia = 100;
+        _vm.EditorFormas.DisposicaoIlhas = DisposicaoIlhas.BarraUnica;
+        Assert.True(Ap.Geral.SugereSemFundo);
+        _vm.EditorBarra.Barra = Escolha.Nao;
+        Assert.False(Ap.Geral.SugereSemFundo);
+        _vm.EditorBarra.Barra = Escolha.NaoMexer;
+        Assert.True(Ap.Geral.SugereSemFundo);
+    }
+
+    [Fact]
+    public void Trocando_de_perfil_o_aviso_acompanha_o_novo()
+    {
+        var cheia = new AparenciaPerfil(TemaAparencia.VidroEscuro, new AjustesAparencia(Transparencia: 100));
+        _amb.Perfis.Salvar(new Perfil(1, "Com fundo", null, null, Aparencia: cheia));
+        _amb.Perfis.Salvar(new Perfil(1, "So texto", null, null, Aparencia: cheia,
+            Formas: new FormasPerfil(Ilhas: new FormasIlhas(Disposicao: DisposicaoIlhas.SemFundo))));
+        var vm = new PrincipalViewModel(_amb.Servico, _amb.Perfis, new DialogosFalsos(), new RelogioFalso());
+        foreach (var (perfil, esperado) in new[] { ("Com fundo", true), ("So texto", false), ("Com fundo", true), ("Liso", false) })
+        {
+            vm.Selecionado = perfil;
+            Assert.Equal(esperado, vm.EditorAparencia.Geral.SugereSemFundo);
+            Assert.False(vm.TemAlteracoes);
+        }
+    }
+
+    [Fact]
     public void Sem_tema_ou_descartando_o_aviso_some()
     {
         Ap.Geral.Transparencia = 100;

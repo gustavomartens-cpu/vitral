@@ -24,7 +24,7 @@
 
 ## Tarefas
 
-- [ ] 1. `EditorAjustesAparencia.SugereSemFundo` e `PrincipalViewModel.UsarSemFundoCommand` (`SugestaoSemFundoTests`).
-- [ ] 2. Tokens, `Caixa`, `SeletorLinha`, nomes e textos (`JanelaPrincipalXamlTests`).
-- [ ] 3. Prévia sem a ilha da esquerda.
-- [ ] 4. Imagens e árvore de acessibilidade em 1040×720 e 860×580; suíte completa; revisão por agente Opus.
+- [x] 1. `EditorAjustesAparencia.SugereSemFundo` e `PrincipalViewModel.UsarSemFundoCommand` (`SugestaoSemFundoTests`).
+- [x] 2. Tokens, `Caixa`, `SeletorLinha`, nomes e textos (`JanelaPrincipalXamlTests`).
+- [x] 3. Prévia sem a ilha da esquerda.
+- [x] 4. Imagens e árvore de acessibilidade em 1040×720 e 860×580; suíte completa; revisão por agente Opus.

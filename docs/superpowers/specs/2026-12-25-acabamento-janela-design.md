@@ -10,11 +10,12 @@ de tela não lia. O Gustavo aprovou os sete pontos e o extra vendo as imagens de
 1. **Caixa de marcar** própria (estilo `Caixa`): âmbar com o sinal escuro. A `Chave` continua só em Configurações.
 2. **Transparência em 100%** mostra um aviso com o botão que liga "Sem fundo" na ilha da direita. O aviso fica nos campos que
    valem para as ilhas: os de "Ilhas e painéis", se diferenciados com transparência própria; senão, os gerais. Some com
-   "Sem fundo" escolhido ou sem tema. A opção continua também na aba Barra do topo.
+   "Sem fundo" escolhido, sem tema ou com a barra do topo desligada. A opção continua também na aba Barra do topo.
 3. **"Não mexer" por extenso** no lugar do "—" (muda a §4.3 da spec de 28/10). No Iniciar, as outras opções viram "Igual à
    doca" e "Do Windows", para caber.
 4. **Seletores das linhas** terminam à direita (estilo `SeletorLinha`).
-5. **Textos**: o notch e a ilha da direita, em vez de "três ilhas"; "O que aparece" em vez de "Ilhas".
+5. **Textos**: o notch e a ilha da direita, em vez de "três ilhas"; "O que aparece" em vez de "Ilhas",
+   com a nota de que o notch depende do relógio, e CPU e memória, da ilha da direita.
 6. **Leitor de tela**: nome nos perfis (e "ativo"), botões de ícone, cores, opções, seletores e deslizante. O modelo das abas
    ganha `PART_SelectedContentHost`: sem esse nome o WPF não expõe nada do conteúdo delas.
 7. **Escala**: letras 11, 12, 13, 18 e 22 (`TextoRotulo`, `TextoApoio`, `TextoCorpo`, `TextoSubtitulo`, `TextoTitulo`); cantos

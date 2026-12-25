@@ -49,9 +49,14 @@ public sealed class JanelaPrincipalXamlTests
     {
         var raiz = Ler(arquivo);
         Assert.All(Todos(raiz, "ListBox").Concat(Todos(raiz, "Slider")).Concat(Todos(raiz, "TextBox")), e => Assert.False(string.IsNullOrWhiteSpace(Nome(e)), e.ToString()));
-        Assert.All(Todos(raiz, "Button").Where(b => b.Attribute("Content") is null || Estilo(b).Contains("BotaoIcone")),
+        Assert.All(Todos(raiz, "Button").Where(b => b.Attribute("Content") is null || Estilo(b).Contains("BotaoIcone")).Where(b => Estilo(b) != "{StaticResource BotaoCor}"),
             e => Assert.False(string.IsNullOrWhiteSpace(Nome(e)), e.ToString()));
     }
+
+    [Fact]
+    public void O_estilo_do_quadrado_de_cor_da_o_nome_dele() =>
+        Assert.Contains(Todos(Ler("Tema/Estilos.xaml"), "Style").Single(e => (string?)e.Attribute(X + "Key") == "BotaoCor").Elements(),
+            e => (string?)e.Attribute("Property") == "AutomationProperties.Name");
 
     /// Seletor na coluna da direita de uma linha: termina junto da borda do cartão.
     [Theory, MemberData(nameof(Janelas))]

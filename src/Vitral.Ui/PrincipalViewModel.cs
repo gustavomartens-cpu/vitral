@@ -71,6 +71,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
             editor.PropertyChanged += (_, _) => AtualizarAlteracoes();
         EditorAparencia.PropertyChanged += (_, _) => AtualizarSugestaoSemFundo();
         EditorFormas.PropertyChanged += (_, _) => AtualizarSugestaoSemFundo();
+        EditorBarra.PropertyChanged += (_, _) => AtualizarSugestaoSemFundo();
         AtualizarLista();
         PerfilAtivo = servico.PerfilAtivo;
         // Abre no perfil ativo; sem ele (ou se sumiu), no primeiro; sem perfis, em nenhum (spec da interface §3.2).
@@ -84,7 +85,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
         var (geral, ilhas) = (EditorAparencia.Geral, EditorAparencia.Ilhas);
         var valem = ilhas is { Diferenciar: true, Transparencia: not null } ? ilhas : geral;
         bool sugere = EditorAparencia.Tema is not null && valem.Transparencia == 100
-            && EditorFormas.DisposicaoIlhas != DisposicaoIlhas.SemFundo;
+            && EditorBarra.Barra != Escolha.Nao && EditorFormas.DisposicaoIlhas != DisposicaoIlhas.SemFundo;
         geral.SugereSemFundo = sugere && valem == geral;
         ilhas.SugereSemFundo = sugere && valem == ilhas;
     }
