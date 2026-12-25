@@ -48,6 +48,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += AoErroNaoTratado;
+        // Criada já: na hora do aperto pode faltar memória para uma thread nova.
+        new Thread(VigiarReabertura) { IsBackground = true, Name = "Vitral.Reabrir" }.Start();
 
         // Reaberto porque o desenho morreu: o anterior precisa sair antes (a instância única ainda é dele).
         bool reaberto = RegrasReabertura.Anterior(e.Args) is not null;
@@ -234,12 +236,15 @@ public partial class App : Application
     private static void Passo(string nome, Action fazer)
     {
         try { fazer(); }
-        catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro($"Sair.{nome}", e); }
+        catch (Exception e) { Barra.LogBarra.Erro($"Sair.{nome}", e); } // até falta de memória: os passos seguintes importam mais
     }
 
     private readonly FiltroErros _filtroErros = new();
     private bool _reabrindo;
-    private int _terminou;
+    private bool _avisouAoAbrir;
+    private volatile bool _podeReabrir;
+    private int _lancou;
+    private readonly ManualResetEventSlim _pediuReabrir = new();
 
     /// Rede de segurança: um erro inesperado na interface vira log e um balão discreto (um por tipo a cada hora), em vez de
     /// derrubar o app (com um teste em andamento, cair deixaria o visual de teste aplicado até a próxima abertura).
@@ -265,7 +270,8 @@ public partial class App : Application
                         ? "O computador ficou sem memória por um momento. O Vitral continua aberto."
                         : "Algo deu errado, mas o Vitral continua aberto. Os detalhes estão no log.");
                     break;
-                case AcaoErro.Avisar:
+                case AcaoErro.Avisar when !_avisouAoAbrir:
+                    _avisouAoAbrir = true;
                     // O erro foi ao abrir, antes do ícone da bandeja: sem a caixa, o Vitral pareceria não ter aberto.
                     MessageBox.Show($"O Vitral não conseguiu abrir direito: {e.Exception.Message}\n\nDetalhes em {Pastas.Logs}.", "Vitral",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -289,31 +295,40 @@ public partial class App : Application
         }
         catch (Exception ex) { pode = false; Barra.LogBarra.Erro("Reabrir", ex); } // sem poder contar, não arrisca reabrir sem fim
         Barra.LogBarra.Info(pode ? "O desenho morreu: reabrindo" : "O desenho morreu de novo: fechando");
-        // A limpeza mexe em janelas sem desenho; se travar, outra thread devolve a barra do Windows e termina.
-        new Thread(() =>
-        {
-            Thread.Sleep(TimeSpan.FromSeconds(15));
-            Passo("Quieto", () => _quieto?.Encerrar());
-            Passo("BarraWindows", () => _barraWindows?.Mostrar());
-            Terminar(pode, matar: true);
-        }) { IsBackground = true, Name = "Vitral.Reabrir" }.Start();
+        _podeReabrir = pode;
+        _pediuReabrir.Set();
         LimparParaSair();
-        Terminar(pode, matar: false);
+        LancarOutro();
+        Environment.Exit(0);
     }
 
-    private void Terminar(bool reabrir, bool matar)
+    /// A limpeza mexe em janelas sem desenho e pode travar (ou a própria saída): 15 s depois do pedido, se o processo
+    /// ainda estiver aqui, esta thread devolve o Windows, abre o outro Vitral e mata este.
+    private void VigiarReabertura()
     {
-        if (Interlocked.Exchange(ref _terminou, 1) != 0) return;
-        if (reabrir)
-            Passo("Reabrir", () =>
-            {
-                var novo = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
-                novo.ArgumentList.Add(RegrasReabertura.Argumento);
-                novo.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                System.Diagnostics.Process.Start(novo);
-            });
-        if (matar) System.Diagnostics.Process.GetCurrentProcess().Kill();
-        else Environment.Exit(0);
+        _pediuReabrir.Wait();
+        Thread.Sleep(TimeSpan.FromSeconds(15));
+        // Numa tarefa com prazo: o que travou a limpeza também pode travar isto.
+        Passo("DevolverWindows", () => Task.Run(() =>
+        {
+            Passo("Quieto", () => _quieto?.Encerrar());
+            Passo("EstadoDoca", () => _estadoDoca?.DevolverWindows());
+            Passo("Icones", Doca.FonteBandeja.DevolverIcones);
+        }).Wait(TimeSpan.FromSeconds(3)));
+        LancarOutro();
+        System.Diagnostics.Process.GetCurrentProcess().Kill();
+    }
+
+    private void LancarOutro()
+    {
+        if (!_podeReabrir || Interlocked.Exchange(ref _lancou, 1) != 0) return;
+        Passo("Reabrir", () =>
+        {
+            var novo = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            novo.ArgumentList.Add(RegrasReabertura.Argumento);
+            novo.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            System.Diagnostics.Process.Start(novo);
+        });
     }
 
     private static void EsperarSair(int pid)

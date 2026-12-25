@@ -169,7 +169,8 @@ internal sealed class ServicoIniciar : IControleIniciar, IDisposable
         {
             var pasta = new DirectoryInfo(Path.Combine(Path.GetDirectoryName(_cores)!, "logs"));
             foreach (var log in LogLimitado.Vencidos(pasta.GetFiles("iniciar-*.log").Select(f => (f.FullName, f.LastWriteTime)), pidAtual, DateTime.Now))
-                File.Delete(log);
+                try { File.Delete(log); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // aberto por alguém: fica para a próxima
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Barra.LogBarra.Erro("Iniciar.LimparLogs", e); }
     }

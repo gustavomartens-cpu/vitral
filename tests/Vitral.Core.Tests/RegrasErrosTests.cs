@@ -32,6 +32,17 @@ public sealed class RegrasErrosTests
         Assert.Equal(AcaoErro.Avisar, f.Decidir(new COMException("outra", unchecked((int)0x80004005)), Agora));
     }
 
+    /// Como o WPF avisa primeiro (MediaContext.NotifyPartitionIsZombie): exceções comuns, sem o código do desenho.
+    [Theory, InlineData(typeof(InvalidOperationException)), InlineData(typeof(OutOfMemoryException))]
+    public void Falha_do_desenho_avisada_pelo_MediaContext_reabre(Type tipo)
+    {
+        var erro = Record.Exception(() => NotifyPartitionIsZombie(tipo));
+        Assert.Equal(AcaoErro.Reabrir, new FiltroErros().Decidir(erro!, Agora));
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void NotifyPartitionIsZombie(Type tipo) => throw (Exception)Activator.CreateInstance(tipo)!;
+
     [Fact]
     public void Reabre_ate_tres_vezes_em_dez_minutos()
     {

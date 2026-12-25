@@ -13,12 +13,17 @@ public sealed class FiltroErros
     private const int FilaCheia = 1816; // ERROR_NOT_ENOUGH_QUOTA: o WPF se recupera sozinho quando a fila esvazia
     private const int DesenhoMorreu = unchecked((int)0x88980406); // UCEERR_RENDERTHREADFAILURE
 
+
+    /// Quem conta primeiro que o desenho morreu é este método do WPF, com InvalidOperationException ou
+    /// OutOfMemoryException comuns; o código acima só aparece depois, quando uma janela é mostrada ou movida.
+    private const string AvisoDoWpf = "NotifyPartitionIsZombie";
+
     private readonly Dictionary<string, DateTime> _avisados = [];
 
     public AcaoErro Decidir(Exception erro, DateTime agora)
     {
         for (var e = erro; e is not null; e = e.InnerException)
-            if (e.HResult == DesenhoMorreu) return AcaoErro.Reabrir;
+            if (e.HResult == DesenhoMorreu || e.StackTrace?.Contains(AvisoDoWpf, StringComparison.Ordinal) == true) return AcaoErro.Reabrir;
         if (erro is Win32Exception { NativeErrorCode: FilaCheia }) return AcaoErro.SoLog;
         string tipo = erro.GetType().FullName!;
         if (_avisados.TryGetValue(tipo, out var ultimo) && agora - ultimo < Silencio) return AcaoErro.SoLog;
