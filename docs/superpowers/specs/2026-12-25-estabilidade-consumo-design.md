@@ -39,9 +39,14 @@ CPU em % de um núcleo, cursor parado, versões intercaladas, sem a recompilaç�
 | Barra do Windows à vista ao reaparecer | 7 a 213 ms | 1 ms |
 
 - Memória: igual, perto de 150 MB privados logo depois de abrir.
-- Parado sem mídia: falta a comparação. Só há uma leitura solta da versão nova, de 0 a 1%.
+- Parado sem mídia (26/12/2026): antes 1,5 a 2,8% (3 aberturas); depois 0,4 a 0,8% (4 aberturas). Fora da conta: uma
+  abertura da versão antiga, medida com a janela principal aberta (2,9%), e o pico abaixo.
+- Pico sem causa achada: numa quinta abertura, a versão nova ficou em 10,6% parada e 18,1% no cenário do Claude, sem mídia
+  e com o cursor parado, com 180 a 195 MB. No fim havia um aviso de outra sessão do Claude no notch, mas a foto do trecho
+  parado não mostra nada. Não se repetiu nas 3 aberturas seguintes. Não dá para descartar que venha da versão nova.
+- Claude trabalhando sem mídia: antes 1,2 a 1,8%, depois 2,5% (fora o pico). São poucas medições e não mostram ganho.
 - Barras do som: isoladas, `Height`, `ScaleTransform` e geometria empatam. Ficou a geometria (`BarrasSom`), que mantém as
   pontas redondas; o ganho não pode ser atribuído à técnica.
-- Pulso: sem efeito visível com a doca escondida; ficou como estava. Com a doca à mostra não foi medido.
+- Pulso: com a doca escondida, 1,6% contra 0,8% logo antes (uma medição, sem foto do pulso); ficou como estava. Com a doca à mostra não foi medido.
 - Reabertura simulada: 3 vezes e depois fecha, com a barra do Windows de volta; com a limpeza travada, a vigia assume em 15 s.
 - Exceção ao "nenhuma janela modal": um erro antes de o ícone da bandeja existir ainda abre uma caixa, uma vez só.
