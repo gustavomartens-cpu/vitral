@@ -3,19 +3,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Agendas da conta" Icon="/Recursos/vitral.ico" Width="400" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Foreground="{StaticResource Texto}" FontFamily="{StaticResource FonteCorpo}" Background="{StaticResource Noite}">
+        Foreground="{StaticResource Texto}" FontFamily="{StaticResource FonteCorpo}" Background="{StaticResource Noite}"
+        FontSize="{StaticResource TextoCorpo}">
     <!-- Agendas além da principal: das marcadas entram todos os compromissos -->
     <StackPanel Margin="22,18,22,20">
-        <TextBlock x:Name="Titulo" FontFamily="{StaticResource FonteTitulo}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="Titulo" FontFamily="{StaticResource FonteTitulo}" FontSize="{StaticResource TextoSubtitulo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
         <TextBlock Text="A principal fica sempre ligada. Das outras que você marcar, entram todos os compromissos."
-                   FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,4,0,12" />
-        <TextBlock x:Name="Estado" Text="Lendo as agendas…" FontSize="12" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" />
+                   FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,4,0,12" />
+        <TextBlock x:Name="Estado" Text="Lendo as agendas…" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" />
         <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
             <ItemsControl x:Name="Lista" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <CheckBox Content="{Binding Nome}" IsChecked="{Binding Marcada}" IsEnabled="{Binding PodeMudar}"
-                                  Foreground="{StaticResource Texto}" FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,4" />
+                                  Style="{StaticResource Caixa}" Margin="0,3" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

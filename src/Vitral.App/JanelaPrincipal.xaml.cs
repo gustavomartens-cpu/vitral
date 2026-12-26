@@ -66,6 +66,10 @@ public partial class JanelaPrincipal : Window
         if (((FrameworkElement)sender).DataContext is EditorAjustesAparencia campos) campos.Transparencia = null;
     }
 
+    /// O aviso some junto com o botão: o foco volta ao deslizante, logo antes dele, em vez de recomeçar no alto da janela.
+    private void UsarSemFundo_Click(object sender, RoutedEventArgs e) =>
+        ((UIElement)sender).MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.Previous));
+
     /// Fechar a janela só esconde: o Vitral continua na bandeja. "Sair" fica no menu da bandeja.
     protected override void OnClosing(CancelEventArgs e)
     {
