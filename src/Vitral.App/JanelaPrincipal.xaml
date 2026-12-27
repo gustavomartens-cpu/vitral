@@ -7,30 +7,31 @@
         Width="1040" Height="720" MinWidth="860" MinHeight="580"
         WindowStartupLocation="CenterScreen"
         Foreground="{StaticResource Texto}" FontFamily="{StaticResource FonteCorpo}"
-        Background="{StaticResource Noite}">
+        Background="{StaticResource Noite}"
+        FontSize="{StaticResource TextoCorpo}">
     <Window.Resources>
         <!-- Campos do "personalizar" da aba Aparência (geral e cada parte do "diferenciar"); contexto: EditorAjustesAparencia -->
         <DataTemplate x:Key="CamposAparencia">
             <StackPanel>
-                <TextBlock Text="Material" FontSize="12" Foreground="{StaticResource TextoSecundario}" Margin="0,6,0,4" />
-                <ListBox Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.MateriaisAparencia}"
+                <TextBlock Text="Material" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,6,0,4" />
+                <ListBox AutomationProperties.Name="Material" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.MateriaisAparencia}"
                          SelectedValue="{Binding Material, Converter={StaticResource NuloComoMarca}}" />
-                <TextBlock Text="Cor do fundo" FontSize="12" Foreground="{StaticResource TextoSecundario}" Margin="0,10,0,4" />
-                <ListBox Style="{StaticResource SeletorCor}" ItemsSource="{Binding CoresFundo}"
+                <TextBlock Text="Cor do fundo" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,10,0,4" />
+                <ListBox AutomationProperties.Name="Cor do fundo" Style="{StaticResource SeletorCor}" ItemsSource="{Binding CoresFundo}"
                          SelectedValue="{Binding CorFundo, Converter={StaticResource NuloComoMarca}}" />
                 <DockPanel Margin="0,6,0,4">
-                    <TextBlock DockPanel.Dock="Right" FontSize="12" Text="{Binding Transparencia, StringFormat={}{0}%, TargetNullValue='do tema'}" />
-                    <TextBlock Text="Transparência" FontSize="12" Foreground="{StaticResource TextoSecundario}" />
+                    <TextBlock DockPanel.Dock="Right" FontSize="{StaticResource TextoApoio}" Text="{Binding Transparencia, StringFormat={}{0}%, TargetNullValue='do tema'}" />
+                    <TextBlock Text="Transparência" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" />
                 </DockPanel>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="do tema" Click="TransparenciaDoTema_Click" Padding="10,3" FontSize="11.5" Margin="8,0,0,0" ToolTip="Volta à transparência do tema">
+                    <Button DockPanel.Dock="Right" Content="do tema" Click="TransparenciaDoTema_Click" Padding="10,3" FontSize="{StaticResource TextoApoio}" Margin="8,0,0,0" ToolTip="Volta à transparência do tema">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource BotaoVidro}">
                                 <Style.Triggers><DataTrigger Binding="{Binding Transparencia}" Value="{x:Null}"><Setter Property="Visibility" Value="Hidden" /></DataTrigger></Style.Triggers>
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Slider Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center"
+                    <Slider AutomationProperties.Name="Transparência" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center"
                             Value="{Binding Transparencia, Converter={StaticResource TransparenciaNoDeslizante}}">
                         <Slider.Style>
                             <Style TargetType="Slider" BasedOn="{StaticResource DeslizanteVitral}">
@@ -39,11 +40,22 @@
                         </Slider.Style>
                     </Slider>
                 </DockPanel>
-                <TextBlock Text="Destaque" FontSize="12" Foreground="{StaticResource TextoSecundario}" Margin="0,10,0,4" />
-                <ListBox Style="{StaticResource SeletorCor}" ItemsSource="{Binding CoresDestaque}"
+                <!-- 100% ainda deixa o desfoque e a borda (spec do acabamento, ponto 2): o atalho para o "Sem fundo" -->
+                <Border Background="#1FF2B544" CornerRadius="{StaticResource RaioBotao}" Padding="12,10" Margin="0,8,0,2"
+                        Visibility="{Binding SugereSemFundo, Converter={StaticResource BoolParaVisivel}}">
+                    <StackPanel>
+                        <TextBlock TextWrapping="Wrap" FontSize="{StaticResource TextoApoio}"
+                                   Text="A transparência não tira o fundo por completo. Para deixar só as informações, use “Sem fundo” na ilha da direita." />
+                        <Button Content="Usar “Sem fundo” na ilha da direita" Style="{StaticResource BotaoVidro}" FontSize="{StaticResource TextoApoio}"
+                                Command="{Binding DataContext.UsarSemFundoCommand, RelativeSource={RelativeSource AncestorType=Window}}" Click="UsarSemFundo_Click"
+                                Padding="10,5" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Destaque" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,10,0,4" />
+                <ListBox AutomationProperties.Name="Destaque" Style="{StaticResource SeletorCor}" ItemsSource="{Binding CoresDestaque}"
                          SelectedValue="{Binding CorDestaque, Converter={StaticResource NuloComoMarca}}" />
-                <TextBlock Text="Cantos" FontSize="12" Foreground="{StaticResource TextoSecundario}" Margin="0,8,0,4" />
-                <ListBox Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.CantosAparencia}"
+                <TextBlock Text="Cantos" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,8,0,4" />
+                <ListBox AutomationProperties.Name="Cantos" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.CantosAparencia}"
                          SelectedValue="{Binding Cantos, Converter={StaticResource NuloComoMarca}}" />
             </StackPanel>
         </DataTemplate>
@@ -59,20 +71,20 @@
             <DockPanel Margin="14,10,14,14" LastChildFill="True">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,8">
                     <Image Source="{StaticResource Logo}" Width="24" Height="24" />
-                    <TextBlock Text="Vitral" FontFamily="{StaticResource FonteTitulo}" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Vitral" FontFamily="{StaticResource FonteTitulo}" FontSize="{StaticResource TextoSubtitulo}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <!-- Barra lateral só com os perfis (spec da interface §3.1); o resto foi para o "⋯" e para Configurações -->
                 <Button DockPanel.Dock="Bottom" Style="{StaticResource BotaoVidro}" HorizontalContentAlignment="Left" Padding="10,7" Margin="0,10,0,0"
-                        Click="Configuracoes_Click" ToolTip="Iniciar com o Windows, avisos no notch, versão">
+                        Click="Configuracoes_Click" ToolTip="Iniciar com o Windows, avisos no notch, versão" AutomationProperties.Name="Configurações">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource FonteIcones}" FontSize="13" VerticalAlignment="Center" Foreground="{StaticResource TextoSecundario}" />
-                        <TextBlock Text="Configurações" Margin="10,0,0,0" FontSize="12.5" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource FonteIcones}" FontSize="{StaticResource TextoCorpo}" VerticalAlignment="Center" Foreground="{StaticResource TextoSecundario}" />
+                        <TextBlock Text="Configurações" Margin="10,0,0,0" FontSize="{StaticResource TextoCorpo}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
                 <DockPanel DockPanel.Dock="Top" Margin="6,8,0,4">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoIcone}" Content="&#xE712;" ToolTip="Importar, exportar, desfazer…"
+                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoIcone}" Content="&#xE712;" ToolTip="Importar, exportar, desfazer…" AutomationProperties.Name="Mais ações dos perfis"
                             Click="MaisPerfis_Click">
                         <Button.ContextMenu>
                             <ContextMenu>
@@ -84,10 +96,10 @@
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoIcone}" Content="&#xE710;" ToolTip="Novo perfil" Command="{Binding NovoCommand}" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoIcone}" Content="&#xE710;" ToolTip="Novo perfil" AutomationProperties.Name="Novo perfil" Command="{Binding NovoCommand}" />
                     <TextBlock Text="PERFIS" Style="{StaticResource Rotulo}" Margin="0" VerticalAlignment="Center" />
                 </DockPanel>
-                <ListBox x:Name="ListaPerfis" ItemsSource="{Binding ItensPerfis}" SelectedValuePath="Nome" SelectedValue="{Binding Selecionado}"
+                <ListBox AutomationProperties.Name="Perfis" x:Name="ListaPerfis" ItemsSource="{Binding ItensPerfis}" SelectedValuePath="Nome" SelectedValue="{Binding Selecionado}"
                          SelectionChanged="ListaPerfis_SelectionChanged"
                          Style="{StaticResource ListaPerfis}" ItemContainerStyle="{StaticResource ItemListaPerfil}" />
             </DockPanel>
@@ -106,7 +118,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="20" /></Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource FonteTitulo}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"
+                    <TextBlock FontFamily="{StaticResource FonteTitulo}" FontSize="{StaticResource TextoTitulo}" FontWeight="SemiBold" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" Text="{Binding Selecionado, TargetNullValue='Crie seu primeiro perfil'}" />
                     <Border CornerRadius="9" Padding="8,1,8,2" Margin="10,2,0,0" VerticalAlignment="Center" Background="#1FF2B544">
                         <Border.Style>
@@ -125,7 +137,7 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <TextBlock Text="ativo" FontSize="10.5" Foreground="{StaticResource Ambar}" />
+                        <TextBlock Text="ativo" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource Ambar}" />
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -133,14 +145,14 @@
                     <Button Content="Aplicar" Command="{Binding AplicarCommand}" Style="{StaticResource BotaoPrimario}" Padding="18,6" />
                 </StackPanel>
                 <!-- Alterações não salvas (com Salvar e Descartar) ou, sem elas, a mensagem do último resultado -->
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" FontSize="11.5" Foreground="{StaticResource TextoSecundario}" VerticalAlignment="Bottom"
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" VerticalAlignment="Bottom"
                            Visibility="{Binding TemAlteracoes, Converter={StaticResource BoolParaVisivel}}">
                     <Run Text="Alterações não salvas · " />
                     <Hyperlink Command="{Binding SalvarPerfilCommand}" Foreground="{StaticResource Ambar}" TextDecorations="None">Salvar</Hyperlink>
                     <Run Text=" · " />
                     <Hyperlink Command="{Binding DescartarCommand}" Foreground="{StaticResource Ambar}" TextDecorations="None">Descartar</Hyperlink>
                 </TextBlock>
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" FontSize="11.5" Foreground="{StaticResource TextoSecundario}" VerticalAlignment="Bottom"
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" VerticalAlignment="Bottom"
                            Text="{Binding Mensagem}" ToolTip="{Binding Mensagem}" TextTrimming="CharacterEllipsis">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -169,18 +181,18 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Modo do Windows (barra e Iniciar)" VerticalAlignment="Center" />
-                                    <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Modos}" SelectedValue="{Binding ModoSistema}" />
+                                    <ListBox AutomationProperties.Name="Modo do Windows (barra e Iniciar)" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Modos}" SelectedValue="{Binding ModoSistema}" />
                                     <TextBlock Grid.Row="1" Text="Modo dos aplicativos" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Modos}" SelectedValue="{Binding ModoApps}" />
+                                    <ListBox AutomationProperties.Name="Modo dos aplicativos" Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Modos}" SelectedValue="{Binding ModoApps}" />
                                     <TextBlock Grid.Row="2" Text="Efeitos de transparência" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding Transparencia}" />
+                                    <ListBox AutomationProperties.Name="Efeitos de transparência" Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding Transparencia}" />
                                 </Grid>
                             </Border>
 
                             <Border Style="{StaticResource CartaoVidro}">
                                 <StackPanel>
                                     <TextBlock Text="Cor de destaque" Margin="0,0,0,10" />
-                                    <ItemsControl ItemsSource="{Binding CoresSugeridas}" Focusable="False">
+                                    <ItemsControl AutomationProperties.Name="Cores sugeridas" ItemsSource="{Binding CoresSugeridas}" Focusable="False">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel MaxWidth="560" HorizontalAlignment="Left" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -190,18 +202,18 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                        <Border Width="30" Height="30" CornerRadius="8" BorderBrush="{StaticResource Borda}" BorderThickness="1"
+                                        <Border Width="30" Height="30" CornerRadius="{StaticResource RaioBotao}" BorderBrush="{StaticResource Borda}" BorderThickness="1"
                                                 Background="{Binding CorDestaque, Converter={StaticResource CorParaPincel}}" />
                                         <TextBox Text="{Binding CorDestaque, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}" Width="110" Margin="10,0"
-                                                 Style="{StaticResource CaixaVidro}" ToolTip="Cor livre no formato #RRGGBB" />
+                                                 Style="{StaticResource CaixaVidro}" ToolTip="Cor livre no formato #RRGGBB" AutomationProperties.Name="Cor livre no formato #RRGGBB" />
                                         <Button Content="Não mexer" Command="{Binding EscolherCorCommand}" CommandParameter="{x:Null}" Style="{StaticResource BotaoVidro}" />
                                     </StackPanel>
                                     <Grid Margin="0,14,0,0">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <TextBlock Text="Cor automática pelo papel de parede" VerticalAlignment="Center" />
-                                        <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding CorAutomatica}" />
+                                        <ListBox AutomationProperties.Name="Cor automática pelo papel de parede" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding CorAutomatica}" />
                                     </Grid>
-                                    <TextBlock Text="Escolher uma cor acima desliga a automática." FontSize="11" Foreground="{StaticResource TextoSecundario}" Margin="0,6,0,0" />
+                                    <TextBlock Text="Escolher uma cor acima desliga a automática." FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Border>
 
@@ -210,9 +222,9 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Destaque no Iniciar e na barra (só no modo escuro)" VerticalAlignment="Center" />
-                                    <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding DestaqueNaBarraEIniciar}" />
+                                    <ListBox AutomationProperties.Name="Destaque no Iniciar e na barra (só no modo escuro)" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding DestaqueNaBarraEIniciar}" />
                                     <TextBlock Grid.Row="1" Text="Destaque nas barras de título e bordas" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding DestaqueNosTitulos}" />
+                                    <ListBox AutomationProperties.Name="Destaque nas barras de título e bordas" Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding DestaqueNosTitulos}" />
                                 </Grid>
                             </Border>
                         </StackPanel>
@@ -234,10 +246,10 @@
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <TextBlock Text="Doca do Vitral" VerticalAlignment="Center" />
-                                        <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding Doca}" />
+                                        <ListBox AutomationProperties.Name="Doca do Vitral" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding Doca}" />
                                     </Grid>
                                     <TextBlock Text="Esconde a barra do Windows e mostra a doca do Vitral. Os ícones dos apps passam para a setinha da barra do topo."
-                                               FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                               FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                     <!-- Esconder automaticamente (spec de 17/11/2026): só vale com a doca ligada no perfil -->
                                     <Grid Margin="0,12,0,0" IsEnabled="{Binding PodeEsconder}">
                                         <Grid.Style>
@@ -248,9 +260,9 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                         <TextBlock Text="Esconder automaticamente" VerticalAlignment="Center" />
-                                        <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding Esconder}" />
+                                        <ListBox AutomationProperties.Name="Esconder automaticamente" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding Esconder}" />
                                         <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="A doca some quando o mouse sai e volta ao encostar na borda de baixo; as janelas maximizadas usam a tela até embaixo."
-                                                   FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                                   FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -261,24 +273,24 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Formato da doca" VerticalAlignment="Center" />
-                                    <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.FormatosDoca}"
+                                    <ListBox AutomationProperties.Name="Formato da doca" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.FormatosDoca}"
                                              SelectedValue="{Binding FormatoDoca, Converter={StaticResource NuloComoMarca}}" />
                                     <TextBlock Grid.Row="1" Text="Ícones da doca" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.IconesDoca}"
+                                    <ListBox AutomationProperties.Name="Ícones da doca" Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.IconesDoca}"
                                              SelectedValue="{Binding IconesDoca, Converter={StaticResource NuloComoMarca}}" />
                                     <TextBlock Grid.Row="2" Text="Ampliação ao passar o mouse" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Ampliacoes}"
+                                    <ListBox AutomationProperties.Name="Ampliação ao passar o mouse" Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Ampliacoes}"
                                              SelectedValue="{Binding AmpliacaoDoca, Converter={StaticResource NuloComoMarca}}" />
                                     <!-- Cor dos ícones (spec dos ícones em preto e branco, 17/11/2026) -->
                                     <TextBlock Grid.Row="3" Text="Cor dos ícones" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="3" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.CoresIconesDoca}"
+                                    <ListBox AutomationProperties.Name="Cor dos ícones" Grid.Row="3" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.CoresIconesDoca}"
                                              SelectedValue="{Binding CorIconesDoca, Converter={StaticResource NuloComoMarca}}" />
                                 </Grid>
                             </Border>
 
                             <!-- Com a doca ligada, a barra do Windows fica escondida: as opções dela se recolhem e fica a nota -->
                             <Border Style="{StaticResource CartaoVidro}" Visibility="{Binding DataContext.EditorDoca.SubstituiBarraDoWindows, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolParaVisivel}}">
-                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextoSecundario}"
+                                <TextBlock TextWrapping="Wrap" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}"
                                            Text="A doca do Vitral substitui a barra do Windows. As opções da barra (pesquisa, agrupar, ocultar automaticamente, selos…) valem com a doca desligada." />
                             </Border>
 
@@ -297,7 +309,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <TextBlock Text="Alinhamento da barra de tarefas" VerticalAlignment="Center" />
-                                    <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Alinhamentos}" SelectedValue="{Binding Alinhamento}" />
+                                    <ListBox AutomationProperties.Name="Alinhamento da barra de tarefas" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Alinhamentos}" SelectedValue="{Binding Alinhamento}" />
                                 </Grid>
                             </Border>
 
@@ -306,11 +318,11 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Pesquisa" VerticalAlignment="Center" />
-                                    <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Pesquisas}" SelectedValue="{Binding Pesquisa}" />
+                                    <ListBox AutomationProperties.Name="Pesquisa" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Pesquisas}" SelectedValue="{Binding Pesquisa}" />
                                     <TextBlock Grid.Row="1" Text="Visão de tarefas" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding VisaoTarefas}" />
+                                    <ListBox AutomationProperties.Name="Visão de tarefas" Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding VisaoTarefas}" />
                                     <TextBlock Grid.Row="2" Text="Mostrar área de trabalho no canto" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding MostrarAreaDeTrabalho}" />
+                                    <ListBox AutomationProperties.Name="Mostrar área de trabalho no canto" Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding MostrarAreaDeTrabalho}" />
                                 </Grid>
                             </Border>
 
@@ -319,15 +331,15 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Agrupar botões" VerticalAlignment="Center" />
-                                    <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Agrupamentos}" SelectedValue="{Binding Agrupar}" />
+                                    <ListBox AutomationProperties.Name="Agrupar botões" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Agrupamentos}" SelectedValue="{Binding Agrupar}" />
                                     <TextBlock Grid.Row="1" Text="Ocultar automaticamente" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding OcultarAutomaticamente}" />
+                                    <ListBox AutomationProperties.Name="Ocultar automaticamente" Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding OcultarAutomaticamente}" />
                                     <TextBlock Grid.Row="2" Text="Barra em todos os monitores" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding TodosOsMonitores}" />
+                                    <ListBox AutomationProperties.Name="Barra em todos os monitores" Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding TodosOsMonitores}" />
                                     <TextBlock Grid.Row="3" Text="Selos nos ícones" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="3" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding Selos}" />
+                                    <ListBox AutomationProperties.Name="Selos nos ícones" Grid.Row="3" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding Selos}" />
                                     <TextBlock Grid.Row="4" Text="Piscar ao pedir atenção" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                    <ListBox Grid.Row="4" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding Piscar}" />
+                                    <ListBox AutomationProperties.Name="Piscar ao pedir atenção" Grid.Row="4" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.Escolhas}" SelectedValue="{Binding Piscar}" />
                                 </Grid>
                             </Border>
                             </StackPanel>
@@ -337,11 +349,11 @@
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <TextBlock Text="Ícones perto do relógio" VerticalAlignment="Center" />
-                                        <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.EscolherIcones}" SelectedValue="{Binding EscolherIcones}" />
+                                        <ListBox AutomationProperties.Name="Ícones perto do relógio" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.EscolherIcones}" SelectedValue="{Binding EscolherIcones}" />
                                     </Grid>
-                                    <TextBlock Text="Marcados ficam à mostra; os outros vão para a setinha ^." FontSize="11" Foreground="{StaticResource TextoSecundario}" Margin="0,6,0,8" />
+                                    <TextBlock Text="Marcados ficam à mostra; os outros vão para a setinha ^." FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,6,0,8" />
                                     <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
-                                        <ItemsControl ItemsSource="{Binding Icones}" Focusable="False">
+                                        <ItemsControl AutomationProperties.Name="Ícones à mostra" ItemsSource="{Binding Icones}" Focusable="False">
                                             <ItemsControl.Style>
                                                 <Style TargetType="ItemsControl">
                                                     <Setter Property="IsEnabled" Value="False" />
@@ -353,8 +365,7 @@
                                             </ItemsControl.Style>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <CheckBox Content="{Binding Nome}" IsChecked="{Binding Visivel}" Foreground="{StaticResource Texto}"
-                                                              FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,3" />
+                                                    <CheckBox Content="{Binding Nome}" IsChecked="{Binding Visivel}" Style="{StaticResource Caixa}" Margin="0,3" />
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
@@ -363,7 +374,7 @@
                             </Border>
 
                             <TextBlock Text="Transparência da barra: TranslucentTB. Com a barra do topo ligada, o relógio daqui some."
-                                       FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="4,4,0,8" />
+                                       FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="4,4,0,8" />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
@@ -381,10 +392,10 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <TextBlock Text="Barra do topo" VerticalAlignment="Center" />
-                                    <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding Barra}" />
+                                    <ListBox AutomationProperties.Name="Barra do topo" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.Ligada}" SelectedValue="{Binding Barra}" />
                                 </Grid>
-                                <TextBlock Text="Três ilhas de vidro no topo do monitor principal, com espaço reservado para as janelas não ficarem embaixo."
-                                           FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <TextBlock Text="O notch no meio e a ilha da direita, no alto do monitor principal. O espaço fica reservado: as janelas maximizadas não os cobrem."
+                                           FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource CartaoVidro}" IsEnabled="{Binding IlhasHabilitadas}">
@@ -394,11 +405,14 @@
                                         <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger></Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <TextBlock Text="Ilhas" Margin="0,0,0,8" />
-                                <CheckBox Content="Música no notch" IsChecked="{Binding Midia}" Foreground="{StaticResource Texto}" FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,4" />
-                                <CheckBox Content="Relógio" IsChecked="{Binding Relogio}" Foreground="{StaticResource Texto}" FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,4" />
-                                <CheckBox Content="Status (rede, volume, bateria)" IsChecked="{Binding Status}" Foreground="{StaticResource Texto}" FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,4" />
-                                <CheckBox Content="CPU e memória" IsChecked="{Binding Desempenho}" Foreground="{StaticResource Texto}" FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,4" />
+                                <TextBlock Text="O que aparece" Margin="0,0,0,6" />
+                                <CheckBox Content="Música no notch" IsChecked="{Binding Midia}" Style="{StaticResource Caixa}" Margin="0,3" />
+                                <CheckBox Content="Relógio no notch" IsChecked="{Binding Relogio}" Style="{StaticResource Caixa}" Margin="0,3" />
+                                <CheckBox Content="Rede, volume e bateria na ilha da direita" IsChecked="{Binding Status}" Style="{StaticResource Caixa}" Margin="0,3" />
+                                <CheckBox Content="CPU e memória na ilha da direita" IsChecked="{Binding Desempenho}" Style="{StaticResource Caixa}" Margin="0,3" />
+                                <!-- ControleBarra: o relógio é o conteúdo do notch, e a ilha da direita nasce com o status -->
+                                <TextBlock Text="Sem o relógio, o notch não aparece, nem a música e os avisos dele. CPU e memória só aparecem junto com rede, volume e bateria."
+                                           FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
                         <!-- Formas do notch e das ilhas (spec das formas; spec da interface §3.4) -->
@@ -407,21 +421,21 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                 <TextBlock Text="Formato do notch" VerticalAlignment="Center" />
-                                <ListBox Grid.Column="1" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.FormatosNotch}"
+                                <ListBox AutomationProperties.Name="Formato do notch" Grid.Column="1" Style="{StaticResource SeletorLinha}" ItemsSource="{x:Static ui:Opcoes.FormatosNotch}"
                                          SelectedValue="{Binding FormatoNotch, Converter={StaticResource NuloComoMarca}}" />
                                 <TextBlock Grid.Row="1" Text="Tamanho do notch" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                <ListBox Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.TamanhosNotch}"
+                                <ListBox AutomationProperties.Name="Tamanho do notch" Grid.Row="1" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.TamanhosNotch}"
                                          SelectedValue="{Binding TamanhoNotch, Converter={StaticResource NuloComoMarca}}" />
                                 <TextBlock Grid.Row="2" Text="Disposição das ilhas" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                <ListBox Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.DisposicoesIlhas}"
+                                <ListBox AutomationProperties.Name="Disposição das ilhas" Grid.Row="2" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.DisposicoesIlhas}"
                                          SelectedValue="{Binding DisposicaoIlhas, Converter={StaticResource NuloComoMarca}}" />
                                 <TextBlock Grid.Row="3" Text="Distância da borda" VerticalAlignment="Center" Margin="0,12,0,0" />
-                                <ListBox Grid.Row="3" Grid.Column="1" Style="{StaticResource SeletorPilula}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.DistanciasIlhas}"
+                                <ListBox AutomationProperties.Name="Distância da borda" Grid.Row="3" Grid.Column="1" Style="{StaticResource SeletorLinha}" Margin="0,12,0,0" ItemsSource="{x:Static ui:Opcoes.DistanciasIlhas}"
                                          SelectedValue="{Binding DistanciaIlhas, Converter={StaticResource NuloComoMarca}}" />
                             </Grid>
                         </Border>
                         <TextBlock Text="O arredondamento do notch segue os cantos da aba Aparência."
-                                   FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="4,0,0,8" />
+                                   FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="4,0,0,8" />
                     </StackPanel>
                     </ScrollViewer>
                 </TabItem>
@@ -440,22 +454,22 @@
 
                             <StackPanel Margin="0,0,16,0">
                                 <TextBlock Text="TEMA DA DOCA, DO NOTCH E DAS ILHAS" Style="{StaticResource Rotulo}" Margin="2,4,0,8" />
-                                <ListBox Style="{StaticResource GradeTemas}" ItemsSource="{x:Static ui:Opcoes.TemasAparencia}"
+                                <ListBox AutomationProperties.Name="Tema da doca, do notch e das ilhas" Style="{StaticResource GradeTemas}" ItemsSource="{x:Static ui:Opcoes.TemasAparencia}"
                                          SelectedValue="{Binding Tema, Converter={StaticResource NuloComoMarca}}" />
                                 <local:PreviaAparencia Valores="{Binding Previa}" Height="230" Margin="0,6,8,0"
                                                        Formas="{Binding DataContext.EditorFormas.Previa, RelativeSource={RelativeSource AncestorType=Window}}" />
                                 <TextBlock Text="A prévia usa o seu papel de parede. Para ver de verdade, use Testar (20 s)."
-                                           FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="2,6,0,0" />
+                                           FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="2,6,8,0" />
                                 <!-- O Menu Iniciar com o vidro da doca (spec do Iniciar §4.3) -->
                                 <Border Style="{StaticResource CartaoVidro}" Margin="0,16,8,0"
                                         DataContext="{Binding DataContext.EditorIniciar, RelativeSource={RelativeSource AncestorType=Window}}">
                                     <StackPanel>
                                         <TextBlock Text="MENU INICIAR" Style="{StaticResource Rotulo}" Margin="0,0,0,6" />
-                                        <ListBox Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.ModosIniciar}"
+                                        <ListBox AutomationProperties.Name="Menu Iniciar" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.ModosIniciar}"
                                                  SelectedValue="{Binding Modo, Converter={StaticResource NuloComoMarca}}" />
-                                        <TextBlock Text="Combinar com o Vitral usa o vidro, a cor, a borda e os cantos da doca."
-                                                   FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="2,6,0,0" />
-                                        <TextBlock Text="{Binding TextoEstado}" FontSize="12" TextWrapping="Wrap" Margin="2,10,0,0">
+                                        <TextBlock Text="“Igual à doca” usa o vidro, a cor, a borda e os cantos dela."
+                                                   FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="2,6,0,0" />
+                                        <TextBlock Text="{Binding TextoEstado}" FontSize="{StaticResource TextoApoio}" TextWrapping="Wrap" Margin="2,10,0,0">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Style.Triggers><DataTrigger Binding="{Binding TextoEstado}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
@@ -491,17 +505,17 @@
                                 <Border Style="{StaticResource CartaoVidro}">
                                     <StackPanel>
                                         <TextBlock Text="DIFERENCIAR" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                                        <CheckBox Content="Doca" IsChecked="{Binding Doca.Diferenciar}" Foreground="{StaticResource Texto}" FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,4" />
+                                        <CheckBox Content="Doca" IsChecked="{Binding Doca.Diferenciar}" Style="{StaticResource Caixa}" Margin="0,3" />
                                         <ContentControl Content="{Binding Doca}" ContentTemplate="{StaticResource CamposAparencia}" Focusable="False" Margin="22,0,0,10"
                                                         Visibility="{Binding Doca.Diferenciar, Converter={StaticResource BoolParaVisivel}}" />
-                                        <CheckBox Content="Notch" IsChecked="{Binding Notch.Diferenciar}" Foreground="{StaticResource Texto}" FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,4" />
+                                        <CheckBox Content="Notch" IsChecked="{Binding Notch.Diferenciar}" Style="{StaticResource Caixa}" Margin="0,3" />
                                         <ContentControl Content="{Binding Notch}" ContentTemplate="{StaticResource CamposAparencia}" Focusable="False" Margin="22,0,0,10"
                                                         Visibility="{Binding Notch.Diferenciar, Converter={StaticResource BoolParaVisivel}}" />
-                                        <CheckBox Content="Ilhas e painéis" IsChecked="{Binding Ilhas.Diferenciar}" Foreground="{StaticResource Texto}" FocusVisualStyle="{StaticResource FocoVitral}" Margin="0,4" />
+                                        <CheckBox Content="Ilhas e painéis" IsChecked="{Binding Ilhas.Diferenciar}" Style="{StaticResource Caixa}" Margin="0,3" />
                                         <ContentControl Content="{Binding Ilhas}" ContentTemplate="{StaticResource CamposAparencia}" Focusable="False" Margin="22,0,0,10"
                                                         Visibility="{Binding Ilhas.Diferenciar, Converter={StaticResource BoolParaVisivel}}" />
                                         <TextBlock Text="Marcar abre os mesmos campos só para aquela parte; o resto segue o geral."
-                                                   FontSize="11" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                   FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

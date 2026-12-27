@@ -25,13 +25,13 @@
 
     <Style x:Key="TituloSecao" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FonteCorpo}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{StaticResource TextoApoio}" />
         <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
         <Setter Property="Margin" Value="0,0,0,6" />
     </Style>
 
     <Style x:Key="Rotulo" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontSize" Value="{StaticResource TextoRotulo}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
         <Setter Property="Margin" Value="6,10,0,6" />
@@ -42,7 +42,7 @@
         <Setter Property="tema:Efeitos.Afundar" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
         <Setter Property="FontFamily" Value="{StaticResource FonteCorpo}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{StaticResource TextoCorpo}" />
         <Setter Property="Padding" Value="16,7" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -106,14 +106,14 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
         <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
         <Setter Property="FontFamily" Value="{StaticResource FonteIcones}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{StaticResource TextoApoio}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Width" Value="26" />
         <Setter Property="Height" Value="26" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Fundo" CornerRadius="7" Background="Transparent">
+                    <Border x:Name="Fundo" CornerRadius="{StaticResource RaioPequeno}" Background="Transparent">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -157,6 +157,38 @@
         </Setter>
     </Style>
 
+    <!-- Caixa de marcar (spec do acabamento, ponto 1): marcada, âmbar com o sinal escuro -->
+    <Style x:Key="Caixa" TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="FontSize" Value="{StaticResource TextoCorpo}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel Background="Transparent" MinHeight="24">
+                        <Border x:Name="Quadro" Width="18" Height="18" CornerRadius="{StaticResource RaioPequeno}" Background="{DynamicResource Superficie}"
+                                BorderBrush="{DynamicResource TextoSecundario}" BorderThickness="1" VerticalAlignment="Center">
+                            <Path x:Name="Sinal" Data="M 3.5,8 L 6.7,11.2 L 12.5,4.8" Stroke="{DynamicResource TextoSobreAmbar}" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Hidden" />
+                        </Border>
+                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Quadro" Property="BorderBrush" Value="{DynamicResource Texto}" /></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Quadro" Property="Background" Value="{DynamicResource Ambar}" />
+                            <Setter TargetName="Quadro" Property="BorderBrush" Value="{DynamicResource Ambar}" />
+                            <Setter TargetName="Sinal" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Abas: um sublinhado âmbar com brilho que desliza até a ativa (spec do ajuste visual §4.4) -->
     <Style x:Key="AbasVitral" TargetType="TabControl">
         <Setter Property="Background" Value="Transparent" />
@@ -176,7 +208,8 @@
                                 </Canvas>
                             </Grid>
                         </Border>
-                        <ContentPresenter ContentSource="SelectedContent" Margin="{TemplateBinding Padding}" />
+                        <!-- O nome é o que o WPF procura para mostrar o conteúdo da aba ao leitor de tela -->
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="{TemplateBinding Padding}" />
                     </DockPanel>
                 </ControlTemplate>
             </Setter.Value>
@@ -186,7 +219,7 @@
     <Style x:Key="AbaVitral" TargetType="TabItem">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
         <Setter Property="Foreground" Value="{DynamicResource Texto}" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{StaticResource TextoCorpo}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
@@ -214,6 +247,7 @@
     </Style>
 
     <Style x:Key="ItemListaPerfil" TargetType="ListBoxItem">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Nome}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
         <Setter Property="Foreground" Value="{DynamicResource Texto}" />
         <Setter Property="Margin" Value="0,1" />
@@ -221,15 +255,15 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Grid MinHeight="32">
-                        <Border x:Name="Fundo" CornerRadius="8" Background="Transparent" Padding="10,6">
+                        <Border x:Name="Fundo" CornerRadius="{StaticResource RaioBotao}" Background="Transparent" Padding="10,6">
                             <DockPanel>
                                 <Rectangle DockPanel.Dock="Left" Width="9" Height="9" RadiusX="2" RadiusY="2" Margin="0,0,10,0"
                                            Fill="{Binding CorGema, Converter={StaticResource CorParaPincel}}" RenderTransformOrigin="0.5,0.5">
                                     <Rectangle.RenderTransform><RotateTransform Angle="45" /></Rectangle.RenderTransform>
                                 </Rectangle>
-                                <TextBlock DockPanel.Dock="Right" Text="ativo" FontSize="10" Foreground="{DynamicResource Ambar}" VerticalAlignment="Center"
+                                <TextBlock DockPanel.Dock="Right" Text="ativo" FontSize="{StaticResource TextoRotulo}" Foreground="{DynamicResource Ambar}" VerticalAlignment="Center"
                                            Visibility="{Binding Ativo, Converter={StaticResource BoolParaVisivel}}" />
-                                <TextBlock Text="{Binding Nome}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Nome}" FontSize="{StaticResource TextoCorpo}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>
                     </Grid>
@@ -240,6 +274,9 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Ativo}" Value="True"><Setter Property="AutomationProperties.ItemStatus" Value="ativo" /></DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Cartão de vidro -->
@@ -255,8 +292,7 @@
 
     <!-- Seletor em pílula alta (ListBox horizontal, setas trocam a opção): a escolhida é um indicador âmbar que
          desliza até ela (spec do ajuste visual §4.4; forma C, escolhida pelo Gustavo em 25/10) -->
-    <!-- Escolha segmentada neutra (spec da interface §4.3): a marcada num cinza claro que desliza até ela; "Não mexer"
-         aparece como "—" (com a dica "Não mexer") -->
+    <!-- Escolha segmentada neutra (spec da interface §4.3): a marcada num cinza claro que desliza até ela -->
     <Style x:Key="SeletorPilula" TargetType="ListBox">
         <Setter Property="SelectedValuePath" Value="Valor" />
         <Setter Property="HorizontalAlignment" Value="Left" />
@@ -265,25 +301,17 @@
         <Setter Property="ItemTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <TextBlock x:Name="Rotulo" Text="{Binding Rotulo}" />
-                    <DataTemplate.Triggers>
-                        <DataTrigger Binding="{Binding Rotulo}" Value="Não mexer">
-                            <Setter TargetName="Rotulo" Property="Text" Value="—" />
-                            <Setter TargetName="Rotulo" Property="ToolTip" Value="Não mexer" />
-                            <Setter TargetName="Rotulo" Property="MinWidth" Value="14" />
-                            <Setter TargetName="Rotulo" Property="TextAlignment" Value="Center" />
-                        </DataTrigger>
-                    </DataTemplate.Triggers>
+                    <TextBlock Text="{Binding Rotulo}" />
                 </DataTemplate>
             </Setter.Value>
         </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
-                    <Border CornerRadius="8" Background="{DynamicResource Superficie}" Padding="2">
+                    <Border CornerRadius="{StaticResource RaioBotao}" Background="{DynamicResource Superficie}" Padding="2">
                         <Grid>
                             <Canvas IsHitTestVisible="False">
-                                <Border x:Name="Indicador" CornerRadius="6" Background="{DynamicResource Selecao}" Visibility="Hidden" />
+                                <Border x:Name="Indicador" CornerRadius="{StaticResource RaioPequeno}" Background="{DynamicResource Selecao}" Visibility="Hidden" />
                             </Canvas>
                             <ItemsPresenter x:Name="PainelItens" />
                         </Grid>
@@ -297,14 +325,15 @@
         <Setter Property="ItemContainerStyle">
             <Setter.Value>
                 <Style TargetType="ListBoxItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Rotulo}" />
                     <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
                     <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
-                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="FontSize" Value="{StaticResource TextoApoio}" />
                     <Setter Property="Cursor" Value="Hand" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Pilula" CornerRadius="6" Padding="11,5" Background="Transparent">
+                                <Border x:Name="Pilula" CornerRadius="{StaticResource RaioPequeno}" Padding="11,5" Background="Transparent">
                                     <ContentPresenter />
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -323,6 +352,11 @@
         </Setter>
     </Style>
 
+    <!-- O seletor na coluna da direita de uma linha: todos terminam junto da borda do cartão -->
+    <Style x:Key="SeletorLinha" TargetType="ListBox" BasedOn="{StaticResource SeletorPilula}">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+
     <!-- Caixa de texto de vidro (cor livre) -->
     <Style x:Key="CaixaVidro" TargetType="TextBox">
         <Setter Property="Foreground" Value="{DynamicResource Texto}" />
@@ -331,7 +365,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Fundo" CornerRadius="8" Background="{DynamicResource Superficie}" BorderBrush="{DynamicResource Linha}" BorderThickness="1" Padding="8,5">
+                    <Border x:Name="Fundo" CornerRadius="{StaticResource RaioBotao}" Background="{DynamicResource Superficie}" BorderBrush="{DynamicResource Linha}" BorderThickness="1" Padding="8,5">
                         <ScrollViewer x:Name="PART_ContentHost" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -344,6 +378,7 @@
 
     <!-- Quadrado de cor da paleta -->
     <Style x:Key="BotaoCor" TargetType="Button">
+        <Setter Property="AutomationProperties.Name" Value="{Binding StringFormat=Cor {0}}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Width" Value="24" />
@@ -353,8 +388,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <!-- Quadrado 20×20, cantos 5; a cor escolhida ganha um anel de 2 px (spec da interface §4.3) -->
-                    <Border x:Name="Anel" CornerRadius="7" BorderThickness="2" BorderBrush="Transparent" Padding="0">
-                        <Border x:Name="Q" Width="18" Height="18" CornerRadius="5" Background="{Binding Converter={StaticResource CorParaPincel}}"
+                    <Border x:Name="Anel" CornerRadius="{StaticResource RaioPequeno}" BorderThickness="2" BorderBrush="Transparent" Padding="0">
+                        <Border x:Name="Q" Width="18" Height="18" CornerRadius="{StaticResource RaioPequeno}" Background="{Binding Converter={StaticResource CorParaPincel}}"
                                 BorderBrush="{DynamicResource Linha}" BorderThickness="1" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -381,12 +416,12 @@
         <Setter Property="HasDropShadow" Value="False" />
         <Setter Property="Foreground" Value="{DynamicResource Texto}" />
         <Setter Property="FontFamily" Value="{StaticResource FonteCorpo}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{StaticResource TextoCorpo}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
                     <!-- A margem dá espaço para a sombra dentro do popup -->
-                    <Border Margin="12" Background="{DynamicResource FundoMenu}" BorderBrush="{DynamicResource BordaVidro}" BorderThickness="1" CornerRadius="12" Padding="6">
+                    <Border Margin="12" Background="{DynamicResource FundoMenu}" BorderBrush="{DynamicResource BordaVidro}" BorderThickness="1" CornerRadius="{StaticResource RaioCartao}" Padding="6">
                         <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.45" /></Border.Effect>
                         <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
                     </Border>
@@ -402,19 +437,19 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
-                    <Border x:Name="Fundo" Height="32" MinWidth="190" CornerRadius="8" Padding="10,0" Background="Transparent">
+                    <Border x:Name="Fundo" Height="32" MinWidth="190" CornerRadius="{StaticResource RaioBotao}" Padding="10,0" Background="Transparent">
                         <DockPanel>
                             <Grid DockPanel.Dock="Left" Width="16" Margin="0,0,10,0">
                                 <ContentPresenter x:Name="Icone" ContentSource="Icon" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                                  TextElement.FontFamily="{StaticResource FonteIcones}" TextElement.FontSize="13"
+                                                  TextElement.FontFamily="{StaticResource FonteIcones}" TextElement.FontSize="{StaticResource TextoCorpo}"
                                                   TextElement.Foreground="{DynamicResource TextoSecundario}">
                                     <ContentPresenter.RenderTransform><TranslateTransform x:Name="Passo" /></ContentPresenter.RenderTransform>
                                 </ContentPresenter>
-                                <TextBlock x:Name="Marcado" Text="&#xE73E;" FontFamily="{StaticResource FonteIcones}" FontSize="12"
+                                <TextBlock x:Name="Marcado" Text="&#xE73E;" FontFamily="{StaticResource FonteIcones}" FontSize="{StaticResource TextoApoio}"
                                            Foreground="{DynamicResource Ambar}" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" />
                             </Grid>
                             <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource TextoSecundario}"
-                                       FontSize="11" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                       FontSize="{StaticResource TextoRotulo}" Margin="16,0,0,0" VerticalAlignment="Center" />
                             <ContentPresenter x:Name="Texto" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>
@@ -477,6 +512,7 @@
         <Setter Property="ItemContainerStyle">
             <Setter.Value>
                 <Style TargetType="ListBoxItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Rotulo}" />
                     <Setter Property="ToolTip" Value="{Binding Rotulo}" />
                     <Setter Property="Cursor" Value="Hand" />
                     <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
@@ -484,10 +520,10 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Aro" CornerRadius="8" BorderThickness="2" BorderBrush="Transparent" Padding="2">
-                                    <Border x:Name="Q" MinWidth="22" Height="22" CornerRadius="5" BorderBrush="{DynamicResource Linha}" BorderThickness="1"
+                                <Border x:Name="Aro" CornerRadius="{StaticResource RaioBotao}" BorderThickness="2" BorderBrush="Transparent" Padding="2">
+                                    <Border x:Name="Q" MinWidth="22" Height="22" CornerRadius="{StaticResource RaioPequeno}" BorderBrush="{DynamicResource Linha}" BorderThickness="1"
                                             Background="{Binding Valor, Converter={StaticResource CorParaPincel}}">
-                                        <TextBlock x:Name="T" Text="{Binding Rotulo}" FontSize="11" Foreground="{DynamicResource Texto}" Margin="8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                        <TextBlock x:Name="T" Text="{Binding Rotulo}" FontSize="{StaticResource TextoApoio}" Foreground="{DynamicResource Texto}" Margin="8,0" VerticalAlignment="Center" Visibility="Collapsed" />
                                     </Border>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -521,16 +557,17 @@
         <Setter Property="ItemContainerStyle">
             <Setter.Value>
                 <Style TargetType="ListBoxItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Rotulo}" />
                     <Setter Property="Cursor" Value="Hand" />
                     <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
                     <Setter Property="Margin" Value="0,0,8,8" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Aro" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Linha}" Background="{DynamicResource Superficie}" Padding="5">
+                                <Border x:Name="Aro" CornerRadius="{StaticResource RaioBotao}" BorderThickness="1" BorderBrush="{DynamicResource Linha}" Background="{DynamicResource Superficie}" Padding="5">
                                     <StackPanel>
                                         <local:PreviaAparencia Height="50" Raio="6" Tema="{Binding Valor}" />
-                                        <TextBlock Text="{Binding Rotulo}" FontSize="11.5" Foreground="{DynamicResource Texto}" HorizontalAlignment="Center" Margin="0,5,0,1" />
+                                        <TextBlock Text="{Binding Rotulo}" FontSize="{StaticResource TextoApoio}" Foreground="{DynamicResource Texto}" HorizontalAlignment="Center" Margin="0,5,0,1" />
                                     </StackPanel>
                                 </Border>
                                 <ControlTemplate.Triggers>

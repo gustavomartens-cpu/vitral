@@ -16,6 +16,9 @@ public sealed partial class EditorAjustesAparencia : ObservableObject
     [ObservableProperty] private CantosParte? _cantos;
     [ObservableProperty] private bool _diferenciar;
 
+    /// Mostra, junto da transparência, o atalho para o "Sem fundo" da ilha da direita (o PrincipalViewModel decide).
+    [ObservableProperty] private bool _sugereSemFundo;
+
     // As cores do perfil carregado: a personalizada continua na lista depois de escolher outra, para dar para voltar.
     private string? _fundoDoPerfil, _destaqueDoPerfil;
 

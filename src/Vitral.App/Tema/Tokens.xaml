@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:s="clr-namespace:System;assembly=System.Runtime">
     <!-- Vidro fumê da janela principal (spec da interface §4.2); a doca, o notch e as ilhas redefinem por parte -->
     <Color x:Key="CorNoite">#FF0E0E10</Color>
     <Color x:Key="CorNoiteVidro">#8C0C0C0E</Color>
@@ -58,6 +59,15 @@
         <GradientStop Color="{StaticResource CorLinha}" Offset="1" />
     </LinearGradientBrush>
 
+    <!-- Escala de letras das janelas (spec do acabamento, ponto 7): rótulo em maiúsculas, apoio, corpo e títulos -->
+    <s:Double x:Key="TextoRotulo">11</s:Double>
+    <s:Double x:Key="TextoApoio">12</s:Double>
+    <s:Double x:Key="TextoCorpo">13</s:Double>
+    <s:Double x:Key="TextoSubtitulo">18</s:Double>
+    <s:Double x:Key="TextoTitulo">22</s:Double>
+
+    <!-- Cantos: peças pequenas (caixa, cor, opção), controles e cartões -->
+    <CornerRadius x:Key="RaioPequeno">6</CornerRadius>
     <CornerRadius x:Key="RaioCartao">12</CornerRadius>
     <CornerRadius x:Key="RaioBotao">8</CornerRadius>
     <CornerRadius x:Key="RaioPilula">999</CornerRadius>
