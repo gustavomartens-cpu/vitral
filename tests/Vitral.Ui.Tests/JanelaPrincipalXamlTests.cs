@@ -73,4 +73,18 @@ public sealed class JanelaPrincipalXamlTests
     [Fact]
     public void O_texto_da_barra_do_topo_fala_do_que_existe_hoje() =>
         Assert.DoesNotContain("Três ilhas", File.ReadAllText(Caminho("JanelaPrincipal.xaml")));
+
+    /// Os campos do "personalizar" se repetem na doca, no notch e nas ilhas: o nome diz de qual parte é cada um.
+    [Fact]
+    public void Campos_da_aparencia_dizem_de_qual_parte_sao()
+    {
+        var campos = Todos(Ler("JanelaPrincipal.xaml"), "DataTemplate").Single(e => (string?)e.Attribute(X + "Key") == "CamposAparencia");
+        var controles = campos.Descendants().Where(e => e.Name.LocalName is "ListBox" or "Slider" || (string?)e.Attribute("Click") == "TransparenciaDoTema_Click").ToList();
+        Assert.Equal(6, controles.Count);
+        Assert.All(controles, e => Assert.Contains("{Binding DeQuem, StringFormat=", Nome(e) ?? ""));
+    }
+
+    [Fact]
+    public void A_grade_de_temas_se_ajusta_a_largura() =>
+        Assert.Contains("ColunasDeTemas", (string?)Todos(Ler("Tema/Estilos.xaml"), "UniformGrid").Single(e => ((string?)e.Attribute("Columns"))?.Contains("Colunas") ?? false).Attribute("Columns"));
 }

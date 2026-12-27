@@ -11,6 +11,7 @@
     <BooleanToVisibilityConverter x:Key="BoolParaVisivel" />
     <local:NuloComoMarca x:Key="NuloComoMarca" />
     <local:TransparenciaNoDeslizante x:Key="TransparenciaNoDeslizante" />
+    <local:ColunasDeTemas x:Key="ColunasDeTemas" />
 
     <!-- Foco de teclado sempre visível: contorno branco de 2 px (spec da interface §4.2) -->
     <Style x:Key="FocoVitral">
@@ -548,7 +549,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-        <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></Setter.Value></Setter>
+        <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource ColunasDeTemas}}" /></ItemsPanelTemplate></Setter.Value></Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox"><ItemsPresenter /></ControlTemplate>

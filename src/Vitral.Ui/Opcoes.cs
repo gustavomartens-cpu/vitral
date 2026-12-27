@@ -44,6 +44,10 @@ public static class Opcoes
         new("Grafite", Core.Perfis.TemaAparencia.Grafite), new("Cristal", Core.Perfis.TemaAparencia.Cristal),
     ];
 
+    /// Colunas da grade de temas na largura dada: quatro enquanto "Vidro colorido" cabe inteiro na miniatura; na janela
+    /// estreita, duas (três deixariam um buraco no fim das oito). Zero é antes da primeira medida.
+    public static int ColunasDeTemas(double largura) => largura is > 0 and < 4 * 96 ? 2 : 4;
+
     public static IReadOnlyList<Opcao<object>> MateriaisAparencia { get; } =
         [new("Do tema", Nulo), new("Vidro", Core.Perfis.MaterialParte.Vidro), new("Sólido", Core.Perfis.MaterialParte.Solido)];
 

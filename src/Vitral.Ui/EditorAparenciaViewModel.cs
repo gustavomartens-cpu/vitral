@@ -7,8 +7,11 @@ namespace Vitral.Ui;
 
 /// Os campos do "personalizar" de uma parte (ou do geral). Nulo = "do tema". <see cref="Diferenciar"/> só vale para
 /// doca, notch e ilhas: desmarcado, a parte segue o geral.
-public sealed partial class EditorAjustesAparencia : ObservableObject
+public sealed partial class EditorAjustesAparencia(string deQuem = "") : ObservableObject
 {
+    /// " da doca", " do notch"…, para o leitor de tela distinguir os campos repetidos; vazio no geral.
+    public string DeQuem { get; } = deQuem;
+
     [ObservableProperty] private MaterialParte? _material;
     [ObservableProperty] private string? _corFundo;
     [ObservableProperty] private int? _transparencia;
@@ -77,9 +80,9 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     public IReadOnlyList<TemaAparencia?> Temas { get; } = [null, .. Enum.GetValues<TemaAparencia>().Cast<TemaAparencia?>()];
 
     public EditorAjustesAparencia Geral { get; } = new();
-    public EditorAjustesAparencia Doca { get; } = new();
-    public EditorAjustesAparencia Notch { get; } = new();
-    public EditorAjustesAparencia Ilhas { get; } = new();
+    public EditorAjustesAparencia Doca { get; } = new(" da doca");
+    public EditorAjustesAparencia Notch { get; } = new(" do notch");
+    public EditorAjustesAparencia Ilhas { get; } = new(" das ilhas e painéis");
 
     public void Carregar(AparenciaPerfil? a)
     {

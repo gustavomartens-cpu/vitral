@@ -14,24 +14,24 @@
         <DataTemplate x:Key="CamposAparencia">
             <StackPanel>
                 <TextBlock Text="Material" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,6,0,4" />
-                <ListBox AutomationProperties.Name="Material" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.MateriaisAparencia}"
+                <ListBox AutomationProperties.Name="{Binding DeQuem, StringFormat='Material{0}'}" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.MateriaisAparencia}"
                          SelectedValue="{Binding Material, Converter={StaticResource NuloComoMarca}}" />
                 <TextBlock Text="Cor do fundo" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,10,0,4" />
-                <ListBox AutomationProperties.Name="Cor do fundo" Style="{StaticResource SeletorCor}" ItemsSource="{Binding CoresFundo}"
+                <ListBox AutomationProperties.Name="{Binding DeQuem, StringFormat='Cor do fundo{0}'}" Style="{StaticResource SeletorCor}" ItemsSource="{Binding CoresFundo}"
                          SelectedValue="{Binding CorFundo, Converter={StaticResource NuloComoMarca}}" />
                 <DockPanel Margin="0,6,0,4">
                     <TextBlock DockPanel.Dock="Right" FontSize="{StaticResource TextoApoio}" Text="{Binding Transparencia, StringFormat={}{0}%, TargetNullValue='do tema'}" />
                     <TextBlock Text="Transparência" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" />
                 </DockPanel>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="do tema" Click="TransparenciaDoTema_Click" Padding="10,3" FontSize="{StaticResource TextoApoio}" Margin="8,0,0,0" ToolTip="Volta à transparência do tema">
+                    <Button DockPanel.Dock="Right" Content="do tema" AutomationProperties.Name="{Binding DeQuem, StringFormat='Transparência{0}: voltar à do tema'}" Click="TransparenciaDoTema_Click" Padding="10,3" FontSize="{StaticResource TextoApoio}" Margin="8,0,0,0" ToolTip="Volta à transparência do tema">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource BotaoVidro}">
                                 <Style.Triggers><DataTrigger Binding="{Binding Transparencia}" Value="{x:Null}"><Setter Property="Visibility" Value="Hidden" /></DataTrigger></Style.Triggers>
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Slider AutomationProperties.Name="Transparência" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center"
+                    <Slider AutomationProperties.Name="{Binding DeQuem, StringFormat='Transparência{0}'}" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center"
                             Value="{Binding Transparencia, Converter={StaticResource TransparenciaNoDeslizante}}">
                         <Slider.Style>
                             <Style TargetType="Slider" BasedOn="{StaticResource DeslizanteVitral}">
@@ -52,10 +52,10 @@
                     </StackPanel>
                 </Border>
                 <TextBlock Text="Destaque" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,10,0,4" />
-                <ListBox AutomationProperties.Name="Destaque" Style="{StaticResource SeletorCor}" ItemsSource="{Binding CoresDestaque}"
+                <ListBox AutomationProperties.Name="{Binding DeQuem, StringFormat='Destaque{0}'}" Style="{StaticResource SeletorCor}" ItemsSource="{Binding CoresDestaque}"
                          SelectedValue="{Binding CorDestaque, Converter={StaticResource NuloComoMarca}}" />
                 <TextBlock Text="Cantos" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="0,8,0,4" />
-                <ListBox AutomationProperties.Name="Cantos" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.CantosAparencia}"
+                <ListBox AutomationProperties.Name="{Binding DeQuem, StringFormat='Cantos{0}'}" Style="{StaticResource SeletorPilula}" ItemsSource="{x:Static ui:Opcoes.CantosAparencia}"
                          SelectedValue="{Binding Cantos, Converter={StaticResource NuloComoMarca}}" />
             </StackPanel>
         </DataTemplate>
