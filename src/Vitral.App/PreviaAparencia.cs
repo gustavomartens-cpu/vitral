@@ -290,7 +290,8 @@ public sealed class PreviaAparencia : FrameworkElement
         try
         {
             using var desktop = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
-            string? caminho = desktop?.GetValue("WallPaper") as string;
+            // Com uma imagem por monitor, o registro só tem uma delas: vale a do principal.
+            string? caminho = ServicoAparencia.Instancia.PapelNaTela() ?? desktop?.GetValue("WallPaper") as string;
             if (string.IsNullOrWhiteSpace(caminho) || !File.Exists(caminho)) return _fundo = null;
             var imagem = Vitral.App.Papel.ImagemDoPapel.Abrir(caminho, LarguraFundo * 2);
             BitmapSource origem = imagem;

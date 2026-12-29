@@ -44,7 +44,7 @@ internal sealed class ServicoAparencia : IControleAparencia
                     Recalcular();
                 });
             else if (e.Category is UserPreferenceCategory.Desktop)
-                Application.Current?.Dispatcher.BeginInvoke(AoMudarPapel);
+                Application.Current?.Dispatcher.BeginInvoke(PapelMudou);
         };
     }
 
@@ -60,8 +60,8 @@ internal sealed class ServicoAparencia : IControleAparencia
         catch (Exception e) when (e is not OutOfMemoryException) { return null; } // o Windows não respondeu: valem as do tema
     }
 
-    /// Com as cores saindo do papel de parede, a doca, o notch e as ilhas acompanham a imagem nova.
-    private void AoMudarPapel()
+    /// O papel de parede trocou (aviso do Windows ou do ObservadorPapel). Com as cores saindo dele, a doca, o notch e as ilhas acompanham a imagem nova.
+    internal void PapelMudou()
     {
         if (_perfil.CoresDoPapel is not null && CoresDe(null) != _cores) Recalcular();
         PapelDeParedeMudou?.Invoke();

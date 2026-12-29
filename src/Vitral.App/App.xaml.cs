@@ -191,11 +191,14 @@ public partial class App : Application
     }
 
     private System.Windows.Threading.DispatcherTimer? _relogioDoPapel, _relogioDosMonitores;
+    private Papel.ObservadorPapel? _observadorPapel;
 
     /// O monitor ligado depois recebe a imagem dele. E, no login, o Wallpaper Engine abre depois do Vitral e cobre o papel
     /// do perfil: por 3 minutos, o Vitral confere; depois disso, quem o reabrir à mão fica com ele.
     private void AcompanharPapel(Core.Papel.ServicoPapel papel, bool peloWindows)
     {
+        _observadorPapel = new Papel.ObservadorPapel(() => Dispatcher.BeginInvoke(Tema.ServicoAparencia.Instancia.PapelMudou));
+        _observadorPapel.Iniciar();
         papel.MonitoresMudaram(); // guarda quais estão ligados agora
         _relogioDosMonitores = new() { Interval = TimeSpan.FromSeconds(2) }; // o aviso vem várias vezes, antes de o Windows assentar
         _relogioDosMonitores.Tick += (_, _) => { _relogioDosMonitores.Stop(); papel.MonitoresMudaram(); };
@@ -248,7 +251,7 @@ public partial class App : Application
         // O balão do Windows volta primeiro, e nada mais o cala: um passo que falhe depois não pode deixá-lo calado.
         Passo("Notificacoes", () => ServicoDeNotificacoes?.Dispose());
         Passo("Quieto", () => _quieto?.Encerrar());
-        Passo("Papel", () => { _relogioDoPapel?.Stop(); _relogioDosMonitores?.Stop(); });
+        Passo("Papel", () => { _relogioDoPapel?.Stop(); _relogioDosMonitores?.Stop(); _observadorPapel?.Dispose(); });
         Passo("Atualizacao", () => _relogioAtualizacao?.Stop());
         // Sair no meio de um teste volta ao anterior, como se a contagem tivesse acabado.
         Passo("Contagem", () => Principal.Contagem?.VoltarCommand.Execute(null));
