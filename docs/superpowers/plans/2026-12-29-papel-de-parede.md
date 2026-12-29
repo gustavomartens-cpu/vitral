@@ -15,10 +15,10 @@ Engine), com falsos nos testes. O App liga as implementações reais. A CLI segu
 
 ## Tarefas
 
-- [ ] 1. Core: modelo, escolha da imagem e imagens do repositório.
-- [ ] 2. Core: `ServicoPapel` (retratar, aplicar, restaurar, conferir) e o encaixe em `Aplicador` e `ServicoRetratos`.
-- [ ] 3. Core: `CoresDaImagem` e `ResolverAparencia`.
-- [ ] 4. Core: pacote com as imagens.
-- [ ] 5. Ui: `EditorPapelViewModel`, `CoresDoPapel` no editor da aparência, Spotlight na volta.
-- [ ] 6. App: COM, Wallpaper Engine, leitura da imagem, aba, prévia, login e monitores.
+- [x] 1. Core: modelo, escolha da imagem e imagens do repositório.
+- [x] 2. Core: `ServicoPapel` (retratar, aplicar, restaurar, conferir) e o encaixe em `Aplicador` e `ServicoRetratos`.
+- [x] 3. Core: `CoresDaImagem` e `ResolverAparencia`.
+- [x] 4. Core: pacote com as imagens.
+- [x] 5. Ui: `EditorPapelViewModel`, `CoresDoPapel` no editor da aparência, Spotlight na volta.
+- [x] 6. App: COM, Wallpaper Engine, leitura da imagem, aba, prévia, login e monitores.
 - [ ] 7. Suíte completa, prova na tela e revisão final (Opus).

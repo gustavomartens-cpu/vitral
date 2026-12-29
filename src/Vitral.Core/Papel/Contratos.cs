@@ -11,12 +11,15 @@ public sealed record SlidesPapel(IReadOnlyList<string> Itens, int Opcoes, uint I
 /// O papel de parede do Windows agora: a imagem de cada monitor ligado (vazia sem imagem), o ajuste e a cor (COLORREF).
 public sealed record EstadoPapel(TipoPapel Tipo, IReadOnlyDictionary<string, string> Imagens, int Posicao, uint Cor, SlidesPapel? Slides);
 
-/// O papel de parede do Windows (IDesktopWallpaper no App). Falha lança exceção.
+/// O papel de parede do Windows (IDesktopWallpaper no App). Falha lança exceção; cada mudança só volta quando já vale, para a
+/// leitura seguinte (o retrato, as cores) não pegar o estado antigo. Gravar a imagem de um monitor desfaz o "Estender": o ajuste
+/// vem depois das imagens.
 public interface IPapelWindows
 {
     IReadOnlyList<MonitorDaTela> Monitores();
     EstadoPapel Ler();
-    void DefinirImagem(string monitor, string caminho);
+    /// <param name="monitor">Nulo = todos, com uma imagem só (o "Estender" pede assim).</param>
+    void DefinirImagem(string? monitor, string caminho);
     void DefinirPosicao(int posicao);
     void DefinirCor(uint cor);
     void DefinirCorSolida(uint cor);

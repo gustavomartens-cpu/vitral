@@ -26,6 +26,9 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
     /// Começo do nome da foto que o Wallpaper Engine grava como papel do Windows ao abrir e ao retomar.
     private const string FotoDoMotor = "WallpaperEngineOverride";
 
+    /// O ajuste do Windows em que uma imagem só cobre todos os monitores.
+    private const int Estender = 5;
+
     /// Os monitores vistos ligados desde que o Vitral abriu. Só cresce: um monitor que dorme e volta não é novo, e o papel
     /// que o usuário trocou nele à mão continua.
     private HashSet<string>? _vistos;
@@ -83,9 +86,10 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         if (imagens.Count == 0) return false;
         var agora = windows.Ler();
         int posicao = EscolhaDoPapel.Posicao(papel);
-        if (agora.Posicao != posicao) windows.DefinirPosicao(posicao);
-        foreach (var (id, imagem) in imagens)
-            if (agora.Tipo != TipoPapel.Imagem || !Igual(agora.Imagens.GetValueOrDefault(id), imagem)) windows.DefinirImagem(id, imagem!);
+        var trocar = imagens.Where(x => agora.Tipo != TipoPapel.Imagem || !Igual(agora.Imagens.GetValueOrDefault(x.Id), x.Imagem)).ToList();
+        if (posicao == Estender && (trocar.Count > 0 || agora.Posicao != posicao)) windows.DefinirImagem(null, imagens[0].Imagem!);
+        else foreach (var (id, imagem) in trocar) windows.DefinirImagem(id, imagem!);
+        if (windows.Ler().Posicao != posicao) windows.DefinirPosicao(posicao); // depois das imagens, que podem mudá-lo
         return true;
     }
 
@@ -130,13 +134,19 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         {
             var monitores = windows.Monitores();
             Ver(monitores);
-            windows.DefinirPosicao(r.Posicao);
             switch (r.Tipo)
             {
-                case TipoPapel.CorSolida: windows.DefinirCorSolida(r.Cor); return;
-                case TipoPapel.Slides when r.Slides is { Itens.Count: > 0 } s: windows.DefinirCor(r.Cor); windows.DefinirSlides(s); return;
+                case TipoPapel.CorSolida: windows.DefinirCorSolida(r.Cor); windows.DefinirPosicao(r.Posicao); return;
+                case TipoPapel.Slides when r.Slides is { Itens.Count: > 0 } s: windows.DefinirCor(r.Cor); windows.DefinirSlides(s); windows.DefinirPosicao(r.Posicao); return;
             }
             windows.DefinirCor(r.Cor);
+            if (r.Posicao == Estender && r.Imagens.Select(i => i.Caminho).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1 && Arquivo(r.Imagens[0]) is { } paraTodos)
+            {
+                windows.DefinirImagem(null, paraTodos);
+                windows.DefinirPosicao(r.Posicao);
+                if (r.Tipo == TipoPapel.Slides) falhas.Add(NomePapel);
+                return;
+            }
             string? primeira = null;
             foreach (var i in r.Imagens)
             {
@@ -152,6 +162,7 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
             // Um monitor ligado depois do retrato não pode ficar com a imagem do perfil que saiu.
             foreach (var m in monitores.Where(m => m.Conectado && !r.Imagens.Any(i => Igual(i.Monitor, m.Id))))
                 if (primeira is not null) windows.DefinirImagem(m.Id, primeira);
+            windows.DefinirPosicao(r.Posicao); // depois das imagens, que podem mudá-lo
             if (r.Tipo == TipoPapel.Slides && !falhas.Contains(NomePapel)) falhas.Add(NomePapel); // os itens não vieram no retrato
         });
         if (r.Tipo == TipoPapel.Spotlight) falhas.Add(NomeSpotlight);

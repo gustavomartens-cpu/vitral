@@ -246,6 +246,9 @@
                                     <TextBlock Text="PAPEL DE PAREDE DESTE PERFIL" Style="{StaticResource Rotulo}" Margin="0,0,0,8" />
                                     <ListBox AutomationProperties.Name="Papel de parede deste perfil" Style="{StaticResource SeletorPilula}" HorizontalAlignment="Left"
                                              ItemsSource="{x:Static ui:Opcoes.ModosPapel}" SelectedValue="{Binding Modo}" />
+                                    <TextBlock Visibility="{Binding MotorAberto, Converter={StaticResource BoolParaVisivel}}" TextWrapping="Wrap" Margin="2,8,0,0"
+                                               FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}"
+                                               Text="O Wallpaper Engine está aberto. Com uma imagem neste perfil, o Vitral para o papel dele e o retoma quando você voltar ou usar um perfil em “Não mexer”. A configuração dele não muda." />
                                     <StackPanel Visibility="{Binding Mexe, Converter={StaticResource BoolParaVisivel}}">
                                         <!-- Os monitores na posição real, com a imagem de cada um -->
                                         <ItemsControl ItemsSource="{Binding Telas}" Focusable="False" HorizontalAlignment="Left" Margin="0,16,0,8">
@@ -266,7 +269,7 @@
                                                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Caminho, Converter={StaticResource MiniaturaDoPapel}}" />
                                                                 </Border.Background>
                                                             </Border>
-                                                            <Border CornerRadius="9" Background="{StaticResource NoiteVidro}" Padding="7,1,7,2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Border CornerRadius="9" Background="{StaticResource Noite}" Padding="7,1,7,2" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding Numero}" FontSize="{StaticResource TextoApoio}" />
                                                             </Border>
                                                         </Grid>
@@ -313,11 +316,6 @@
                                     <TextBlock Text="A imagem é copiada para o perfil: pode apagar ou mover a original. Desfazer e Voltar ao original devolvem o papel que estava antes."
                                                FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="2,10,0,0" />
                                 </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CartaoVidro}" Visibility="{Binding MotorAberto, Converter={StaticResource BoolParaVisivel}}">
-                                <TextBlock Text="O Wallpaper Engine está aberto. Com uma imagem neste perfil, o Vitral para o papel dele e o retoma quando você voltar ou usar um perfil em “Não mexer”. A configuração dele não muda."
-                                           TextWrapping="Wrap" />
                             </Border>
                         </StackPanel>
                     </ScrollViewer>

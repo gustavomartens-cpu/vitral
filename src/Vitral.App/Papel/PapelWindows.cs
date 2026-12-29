@@ -70,14 +70,21 @@ internal sealed class PapelWindows : IPapelWindows
         finally { Marshal.ReleaseComObject(itens); }
     }
 
-    public void DefinirImagem(string monitor, string caminho) => Com(d => Conferir(d.SetWallpaper(monitor, caminho)));
+    public void DefinirImagem(string? monitor, string caminho) => Com(d =>
+    {
+        Conferir(d.SetWallpaper(monitor, caminho));
+        return Esperar(() => !TemSlides(d) && d.GetWallpaper(monitor, out string agora) == 0 && string.Equals(agora, caminho, StringComparison.OrdinalIgnoreCase));
+    });
+
     public void DefinirPosicao(int posicao) => Com(d => Conferir(d.SetPosition(posicao)));
     public void DefinirCor(uint cor) => Com(d => Conferir(d.SetBackgroundColor(cor)));
 
     public void DefinirCorSolida(uint cor) => Com(d =>
     {
         Conferir(d.SetBackgroundColor(cor));
-        return Conferir(d.SetWallpaper(null, ""));
+        Conferir(d.SetWallpaper(null, ""));
+        return Esperar(() => !TemSlides(d) && d.GetWallpaper(null, out string agora) >= 0 && string.IsNullOrEmpty(agora)
+            && Monitores(d).Where(m => m.Conectado).All(m => d.GetWallpaper(m.Id, out string dele) >= 0 && string.IsNullOrEmpty(dele)));
     });
 
     public void DefinirSlides(SlidesPapel slides) => Com(d =>
@@ -93,12 +100,27 @@ internal sealed class PapelWindows : IPapelWindows
             try
             {
                 Conferir(d.SetSlideshow(itens));
-                return Conferir(d.SetSlideshowOptions(slides.Opcoes, slides.Intervalo));
+                Conferir(d.SetSlideshowOptions(slides.Opcoes, slides.Intervalo));
+                return Esperar(() => TemSlides(d));
             }
             finally { Marshal.ReleaseComObject(itens); }
         }
         finally { foreach (var id in ids) Marshal.FreeCoTaskMem(id); }
     });
+
+    private static bool TemSlides(IDesktopWallpaper d) => Conferir(d.GetStatus(out int estado)) >= 0 && (estado & ComSlides) != 0;
+
+    /// O Windows troca de tipo (imagem, cor, slides) depois de a chamada voltar: uns 0,4 s, medidos em 29/12/2026.
+    private static bool Esperar(Func<bool> valendo)
+    {
+        var relogio = System.Diagnostics.Stopwatch.StartNew();
+        while (!valendo())
+        {
+            if (relogio.ElapsedMilliseconds > 4000) throw new TimeoutException("O Windows não trocou o papel de parede.");
+            Thread.Sleep(20);
+        }
+        return true;
+    }
 
     /// Um objeto por operação: ele mora no Explorer, e um guardado morreria quando o Explorer reiniciasse.
     private static T Com<T>(Func<IDesktopWallpaper, T> usar)

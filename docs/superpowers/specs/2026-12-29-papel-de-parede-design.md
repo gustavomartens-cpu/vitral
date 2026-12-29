@@ -29,6 +29,10 @@ Wallpaper Engine.
 - Imagem por monitor, cor sólida e slides voltam pelo `IDesktopWallpaper`. O `BackgroundType` do registro **não** muda
   quando a troca é pela interface: slides se reconhecem pelo `GetStatus` (2) e cor sólida pelo caminho vazio.
 - O modo de ajuste é um só para todos os monitores.
+- Gravar a imagem de um monitor desfaz o "Estender" (vira "Preencher"): o ajuste vai depois das imagens, e "Estender" usa
+  uma gravação só para todos.
+- A troca entre imagem, cor e slides leva uns 0,4 s para valer: o Vitral espera, para o retrato seguinte não ler o antigo.
+- Não provado na tela: Spotlight, monitor desligado e religado, e o login de verdade.
 
 ## 4. Modelo
 
@@ -88,7 +92,7 @@ Falha no papel não interrompe o resto do perfil: vira "Em parte".
 ## 8. Tela
 
 - Aba "Papel de parede", a segunda: modo, monitores desenhados na posição real, botões "Escolher imagem…", "Usar a que
-  está na tela" e "Não mexer neste monitor", ajuste, e o aviso do Wallpaper Engine quando ele está aberto.
+  está na tela" e "Não mexer neste monitor", ajuste (os cinco do desenho e "Estender", o que o Gustavo usa hoje), e o aviso do Wallpaper Engine quando ele está aberto.
 - Aba Aparência: cartão "Cores do papel de parede", e a prévia sobre a imagem do perfil.
 
 ## 9. Testes

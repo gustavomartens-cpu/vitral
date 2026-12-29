@@ -197,6 +197,16 @@ public sealed class PapelTests : IDisposable
         Assert.True(_motor.Desenhando);
     }
 
+    [Fact]
+    public void Estender_volta_mesmo_com_o_perfil_em_estender()
+    {
+        string antes = _windows.Imagens[M1], img = Guardar("p", 2);
+        _servico.IniciarTeste(Salvar("p", new PapelPerfil(img, null, AjustePapel.Estender)));
+        Assert.Equal((Caminho("p", img), 5), (_windows.Imagens[M2], _windows.Posicao));
+        Assert.Empty(_servico.CancelarTeste());
+        Assert.Equal((antes, antes, 5), (_windows.Imagens[M1], _windows.Imagens[M2], _windows.Posicao));
+    }
+
     [Theory, InlineData(true), InlineData(false)]
     public void Original_apagado_ou_trocado_volta_pela_copia(bool apagar)
     {
@@ -468,12 +478,18 @@ public sealed class PapelTests : IDisposable
             Mudancas++;
         }
 
-        public void DefinirImagem(string monitor, string caminho)
+        /// Como o Windows de verdade (medido em 29/12/2026): gravar por monitor desfaz o "Estender".
+        public void DefinirImagem(string? monitor, string caminho)
         {
             Mudar();
             Assert.True(File.Exists(caminho));
-            Assert.Contains(Monitores, m => m.Id == monitor);
-            Imagens[monitor] = caminho;
+            if (monitor is null) foreach (var m in Monitores) Imagens[m.Id] = caminho;
+            else
+            {
+                Assert.Contains(Monitores, m => m.Id == monitor);
+                Imagens[monitor] = caminho;
+                if (Posicao == 5) Posicao = 4;
+            }
             Tipo = TipoPapel.Imagem;
         }
 
