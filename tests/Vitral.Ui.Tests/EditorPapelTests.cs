@@ -102,7 +102,17 @@ public sealed class EditorPapelTests : IDisposable
         Assert.True(_e.Linhas[1].TemImagem);
         _e.TirarCommand.Execute(_e.Linhas[1]);
         Assert.False(_e.Linhas[1].TemImagem);
-        Assert.Null(_e.ParaPerfil());
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public void Mudar_um_monitor_nao_apaga_a_imagem_do_monitor_de_casa(bool tirar)
+    {
+        const string casa = @"\\?\DISPLAY#CASA001#1#{g}";
+        string nome = _a.Perfis.GuardarImagem("p", Arquivo(1));
+        _e.Carregar("p", new PapelPerfil(null, [new(casa, nome, true), new(M1, nome, true)]));
+        if (tirar) _e.TirarCommand.Execute(_e.Linhas[0]); else Escolher(0, 5);
+        Assert.Equal(!tirar, _e.Linhas[0].TemImagem);
+        Assert.Contains(_e.ParaPerfil()!.PorMonitor!, m => m.Monitor == casa && m.Imagem == nome);
     }
 
     [Fact]
@@ -168,6 +178,20 @@ public sealed class EditorPapelTests : IDisposable
         Assert.NotNull(_a.Perfis.Carregar("p").Papel?.Imagem);
         Assert.False(File.Exists(velha));
         Assert.True(File.Exists(vm.EditorPapel.ImagemDoPrincipal));
+    }
+
+    [Fact]
+    public void Salvar_em_nao_mexer_esquece_a_imagem_apagada()
+    {
+        var vm = Janela();
+        vm.EditorPapel.Modo = ModoPapel.Todos;
+        _d.ArquivoParaAbrir = Arquivo(1);
+        vm.EditorPapel.EscolherCommand.Execute(vm.EditorPapel.Linhas[0]);
+        vm.SalvarPerfilCommand.Execute(null);
+        vm.EditorPapel.Modo = ModoPapel.NaoMexer;
+        vm.SalvarPerfilCommand.Execute(null);
+        vm.EditorPapel.Modo = ModoPapel.Todos;
+        Assert.Null(vm.EditorPapel.ParaPerfil());
     }
 
     [Fact]

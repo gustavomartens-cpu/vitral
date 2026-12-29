@@ -44,11 +44,12 @@ internal sealed class PapelWindows : IPapelWindows
     });
 
     /// Não há leitura oficial do Spotlight. O valor do registro não muda quando um programa troca a imagem: com uma imagem
-    /// do Vitral na tela, ele é resto de antes.
+    /// do Vitral (ou a foto do Wallpaper Engine) na tela, ele é resto de antes.
     private static bool EhSpotlight(IEnumerable<string> imagens)
     {
         using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers");
-        return k?.GetValue("BackgroundType") is 3 && !imagens.Any(c => c.StartsWith(Pastas.Raiz, StringComparison.OrdinalIgnoreCase));
+        return k?.GetValue("BackgroundType") is 3 && !imagens.Any(c => c.StartsWith(Pastas.Raiz, StringComparison.OrdinalIgnoreCase)
+            || Path.GetFileName(c).StartsWith("WallpaperEngineOverride", StringComparison.OrdinalIgnoreCase));
     }
 
     private static SlidesPapel? Slides(IDesktopWallpaper d)

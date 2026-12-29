@@ -322,6 +322,114 @@ public sealed class PapelTests : IDisposable
         Assert.False(File.Exists(copia));
     }
 
+    // ---- revisão final ----
+
+    [Fact]
+    public void Desfazer_depois_do_login_volta_ao_papel_de_antes()
+    {
+        string antes = _windows.Imagens[M1];
+        _servico.Aplicar(Salvar("p", new PapelPerfil(Guardar("p", 2))));
+        for (int i = 0; i < 12; i++) _servico.AoIniciar(true);
+        Assert.Empty(_servico.Desfazer());
+        Assert.Equal(antes, _windows.Imagens[M1]);
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public void Depois_de_voltar_o_login_nao_reaplica_o_perfil(bool original)
+    {
+        string antes = _windows.Imagens[M1];
+        _servico.Aplicar(Salvar("p", new PapelPerfil(Guardar("p", 2))));
+        if (original) _servico.Original(); else _servico.Desfazer();
+        Assert.Null(_servico.PerfilAtivo);
+        _servico.AoIniciar(true);
+        Assert.Equal(antes, _windows.Imagens[M1]);
+    }
+
+    [Fact]
+    public void Original_retoma_o_motor_que_abriu_depois_do_retrato()
+    {
+        Salvar("p", new PapelPerfil(Guardar("p", 2)));
+        _config.Gravar(_config.Ler() with { PerfilAtivo = "p" });
+        _servico.AoIniciar(true); // o motor ainda não abriu
+        _motor.Desenhando = true;
+        _papel.Conferir();
+        Assert.False(_motor.Desenhando);
+        Assert.Empty(_servico.Original());
+        Assert.True(_motor.Desenhando);
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public void Voltar_enquanto_o_motor_ainda_esta_parando_o_retoma(bool original)
+    {
+        var p = Salvar("p", new PapelPerfil(Guardar("p", 2)));
+        _servico.Aplicar(p);
+        _motor.Lento = _motor.Desenhando = true; // abriu depois do Vitral
+        _papel.Conferir();
+        if (original) _servico.Original(); else _papel.Aplicar("nada", null);
+        _motor.Assentar();
+        Assert.True(_motor.Desenhando);
+    }
+
+    [Theory, InlineData("""{"imagem":"0123456789abcdef.jpg"}"""), InlineData("null"), InlineData("""{"monitor":" ","imagem":"0123456789abcdef.jpg"}""")]
+    public void Perfil_com_monitor_sem_nome_e_recusado(string entrada) =>
+        Assert.Throws<PerfilInvalidoException>(() => PerfilJson.Ler($$$"""{"esquema":4,"nome":"x","papel":{"porMonitor":[{{{entrada}}}]}}"""));
+
+    [Fact]
+    public void Monitor_desligado_ao_aplicar_recebe_a_imagem_quando_volta()
+    {
+        var todos = _windows.Monitores;
+        _papel.MonitoresMudaram();
+        _windows.Monitores = [todos[0]];
+        string img = Guardar("p", 2);
+        _servico.Aplicar(Salvar("p", new PapelPerfil(img)));
+        _windows.Monitores = todos;
+        _papel.MonitoresMudaram();
+        Assert.Equal(Caminho("p", img), _windows.Imagens[M2]);
+    }
+
+    [Fact]
+    public void Perfil_so_com_imagem_de_monitor_desligado_espera_por_ele()
+    {
+        var todos = _windows.Monitores;
+        _windows.Monitores = [todos[0]];
+        _motor.Desenhando = true;
+        string img = Guardar("p", 2);
+        Assert.True(_servico.Aplicar(Salvar("p", new PapelPerfil(null, [new(M2, img)]))).Ok);
+        _papel.Conferir();
+        Assert.True(_motor.Desenhando); // nada na tela ainda: o motor segue
+        _windows.Monitores = todos;
+        _papel.MonitoresMudaram();
+        Assert.Equal(Caminho("p", img), _windows.Imagens[M2]);
+        Assert.False(_motor.Desenhando);
+    }
+
+    [Fact]
+    public void Volta_recusada_em_monitor_desligado_e_avisada()
+    {
+        _windows.Posicao = 4; // em "Estender" a volta é uma gravação só, para todos
+        _servico.IniciarTeste(Salvar("p", new PapelPerfil(Guardar("p", 2))));
+        _windows.Monitores = [_windows.Monitores[0]];
+        _windows.Recusados.Add(M2);
+        Assert.Equal(ServicoPapel.NomeDesligado, Assert.Single(_servico.CancelarTeste()).Valor.Nome);
+    }
+
+    [Fact]
+    public void Sem_conseguir_copiar_a_imagem_de_antes_nao_troca()
+    {
+        string img = Guardar("p", 2);
+        using var preso = new FileStream(_windows.Imagens[M1], FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.False(_servico.Aplicar(Salvar("p", new PapelPerfil(img))).Ok);
+        Assert.Equal(0, _windows.Mudancas);
+    }
+
+    [Fact]
+    public void Dois_monitores_iguais_noutras_portas_recebem_cada_um_a_sua()
+    {
+        MonitorDaTela a = Principal with { Id = @"\\?\DISPLAY#IGU0001#a#{g}" }, b = Segundo with { Id = @"\\?\DISPLAY#IGU0001#b#{g}" };
+        var p = new PapelPerfil(null, [new(@"\\?\DISPLAY#IGU0001#x#{g}", "um"), new(@"\\?\DISPLAY#IGU0001#y#{g}", "dois")]);
+        Assert.Equal(("um", "dois"), (EscolhaDoPapel.Para(p, a, [a, b]), EscolhaDoPapel.Para(p, b, [a, b])));
+    }
+
     // ---- login e monitores ----
 
     [Fact]
@@ -455,8 +563,12 @@ public sealed class PapelTests : IDisposable
     {
         public bool Desenhando { get; set; }
         public Action? AoParar;
-        public void Parar() { AoParar?.Invoke(); Desenhando = false; }
+        /// Como o de verdade: sem esperar, ele ainda desenha por um instante e só para depois (Assentar).
+        public bool Lento;
+        private bool _parando;
+        public void Parar(bool esperar = true) { AoParar?.Invoke(); _parando = Lento && !esperar; Desenhando = _parando; }
         public void Retomar() => Desenhando = true;
+        public void Assentar() { if (_parando) Desenhando = _parando = false; }
     }
 
     private sealed class WindowsFalso : IPapelWindows
@@ -467,6 +579,7 @@ public sealed class PapelTests : IDisposable
         public uint Cor;
         public TipoPapel Tipo;
         public SlidesPapel? Slides;
+        public HashSet<string> Recusados = [];
         public bool Falhar, FalharAoLer;
 
         IReadOnlyList<MonitorDaTela> IPapelWindows.Monitores() => [.. Monitores];
@@ -486,7 +599,7 @@ public sealed class PapelTests : IDisposable
             if (monitor is null) foreach (var m in Monitores) Imagens[m.Id] = caminho;
             else
             {
-                Assert.Contains(Monitores, m => m.Id == monitor);
+                if (Recusados.Contains(monitor)) throw new IOException("monitor desligado");
                 Imagens[monitor] = caminho;
                 if (Posicao == 5) Posicao = 4;
             }

@@ -21,6 +21,7 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
 {
     public const string NomePapel = "o papel de parede";
     public const string NomeSpotlight = "o Windows Spotlight";
+    public const string NomeDesligado = "o papel do monitor desligado";
     public const string NomeMotor = "o Wallpaper Engine";
 
     /// Começo do nome da foto que o Wallpaper Engine grava como papel do Windows ao abrir e ao retomar.
@@ -32,6 +33,10 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
     /// Os monitores vistos ligados desde que o Vitral abriu. Só cresce: um monitor que dorme e volta não é novo, e o papel
     /// que o usuário trocou nele à mão continua.
     private HashSet<string>? _vistos;
+
+    /// Até quando uma parada pedida sem esperar ainda pode estar a caminho: nesse meio-tempo ele parece desenhar.
+    private long _parandoAte;
+    private bool Parando => Environment.TickCount64 < _parandoAte;
 
     /// O perfil muda o papel, ou desfaz o que um perfil anterior deixou: o retrato precisa dele.
     public bool VaiMexer(PapelPerfil? papel) => papel is not null || config.Ler().Papel is not null;
@@ -47,7 +52,7 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         if (papel is null)
         {
             if (anterior is null) return falhas;
-            if (anterior.ParouMotor) Tentar(falhas, NomeMotor, motor.Retomar);
+            if (anterior.ParouMotor) Tentar(falhas, NomeMotor, RetomarMotor);
             Guardar(null);
             return falhas;
         }
@@ -55,25 +60,37 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         // Só entram as imagens que existem: uma que falta não leva as outras.
         string? Caminho(string? nome) => nome is null ? null : caminhoDaImagem(perfil, nome);
         var completo = new PapelPerfil(Caminho(papel.Imagem),
-            [.. (papel.PorMonitor ?? []).Select(m => Caminho(m.Imagem) is { } c ? m with { Imagem = c } : null).OfType<PapelMonitor>()], papel.Ajuste);
+            [.. (papel.PorMonitor ?? []).Where(m => m.Imagem is null || Caminho(m.Imagem) is not null).Select(m => m with { Imagem = Caminho(m.Imagem) })], papel.Ajuste);
         if (completo.Imagens().Count() < papel.Imagens().Count()) falhas.Add(NomePapel);
 
-        bool mudou = false;
-        Tentar(falhas, NomePapel, () => mudou = PorNaTela(completo, _ => true));
-        if (!mudou)
-        {
-            if (falhas.Count == 0) falhas.Add(NomePapel); // nenhum monitor ligado tem imagem neste perfil
-            return falhas;
-        }
-        bool parou = anterior?.ParouMotor == true;
-        Tentar(falhas, NomeMotor, () =>
-        {
-            if (!motor.Desenhando) return;
-            motor.Parar();
-            parou = true;
-        });
-        Guardar(new PapelAplicado(completo, parou));
+        if (!completo.Imagens().Any()) return falhas;
+
+        bool? naTela = null;
+        _vistos = null; // o que está desligado agora recebe a imagem deste perfil quando voltar
+        Tentar(falhas, NomePapel, () => naTela = PorNaTela(completo, _ => true));
+        if (naTela is null) return falhas;
+        Guardar(new PapelAplicado(completo, anterior?.ParouMotor == true));
+        if (naTela == true) Tentar(falhas, NomeMotor, () => PararMotor(esperar: true));
         return falhas;
+    }
+
+    /// A marca vai antes: se ele demorar a parar, quem voltar ainda sabe que precisa retomá-lo.
+    private void PararMotor(bool esperar)
+    {
+        if (!motor.Desenhando) return;
+        if (config.Ler().Papel is { ParouMotor: false } a) Guardar(a with { ParouMotor = true });
+        motor.Parar(esperar);
+        _parandoAte = esperar ? 0 : Environment.TickCount64 + 5000;
+    }
+
+    /// Com uma parada a caminho, espera por ela antes: senão ela chegaria depois do pedido de retomar e ele ficaria parado.
+    private void RetomarMotor()
+    {
+        if (Parando && motor.Desenhando)
+            try { motor.Parar(); }
+            catch (TimeoutException) { /* não parou: segue desenhando, que é o que se quer */ }
+        _parandoAte = 0;
+        motor.Retomar();
     }
 
     /// Põe as imagens nos monitores ligados que passam no filtro; falso se nenhum tem imagem.
@@ -102,28 +119,25 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         {
             var e = windows.Ler();
             return new PapelRetrato(e.Tipo, [.. e.Imagens.Select(i => new ImagemRetratada(i.Key, i.Value, Copiar(i.Value)))],
-                e.Posicao, e.Cor, e.Slides, motor.Desenhando, config.Ler().Papel);
+                e.Posicao, e.Cor, e.Slides, motor.Desenhando && !Parando, config.Ler().Papel);
         }
         catch (Exception e) when (e is not OutOfMemoryException) { return null; }
     }
 
+    /// Nulo se o arquivo não existe mais. Existe e não deu para copiar (disco cheio, preso): lança, e o papel não é trocado.
     private string? Copiar(string caminho)
     {
-        if (caminho.Length == 0) return null;
-        try
+        if (!File.Exists(caminho)) return null;
+        byte[] conteudo = File.ReadAllBytes(caminho);
+        string nome = ArquivoImagem.Hash(conteudo) + (ArquivoImagem.Extensao(conteudo) ?? Path.GetExtension(caminho));
+        string destino = Path.Combine(pastaCopias, nome);
+        if (!File.Exists(destino))
         {
-            byte[] conteudo = File.ReadAllBytes(caminho);
-            string nome = ArquivoImagem.Hash(conteudo) + (ArquivoImagem.Extensao(conteudo) ?? Path.GetExtension(caminho));
-            string destino = Path.Combine(pastaCopias, nome);
-            if (!File.Exists(destino))
-            {
-                Directory.CreateDirectory(pastaCopias);
-                File.WriteAllBytes(destino + ".tmp", conteudo);
-                File.Move(destino + ".tmp", destino, overwrite: true);
-            }
-            return nome;
+            Directory.CreateDirectory(pastaCopias);
+            File.WriteAllBytes(destino + ".tmp", conteudo);
+            File.Move(destino + ".tmp", destino, overwrite: true);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        return nome;
     }
 
     public IReadOnlyList<string> Restaurar(PapelRetrato? r)
@@ -133,6 +147,7 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         Tentar(falhas, NomePapel, () =>
         {
             var monitores = windows.Monitores();
+            _vistos = null;
             Ver(monitores);
             switch (r.Tipo)
             {
@@ -157,7 +172,7 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
                     if (arquivo is not null) windows.DefinirImagem(i.Monitor, arquivo);
                     else if (!falhas.Contains(NomePapel)) falhas.Add(NomePapel);
                 }
-                else if (arquivo is not null) Tentar([], NomePapel, () => windows.DefinirImagem(i.Monitor, arquivo)); // desligado: se der
+                else if (arquivo is not null) Tentar(falhas, NomeDesligado, () => windows.DefinirImagem(i.Monitor, arquivo));
             }
             // Um monitor ligado depois do retrato não pode ficar com a imagem do perfil que saiu.
             foreach (var m in monitores.Where(m => m.Conectado && !r.Imagens.Any(i => Igual(i.Monitor, m.Id))))
@@ -169,7 +184,9 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         Tentar(falhas, NomeMotor, () =>
         {
             bool desenhando = motor.Desenhando;
-            if (r.MotorDesenhando && !desenhando) motor.Retomar();
+            // Aberto depois do retrato e parado pelo Vitral desde então: volta também.
+            bool parouDepois = config.Ler().Papel?.ParouMotor == true && r.Aplicado?.ParouMotor != true;
+            if ((r.MotorDesenhando || parouDepois) && (!desenhando || Parando)) RetomarMotor();
             else if (!r.MotorDesenhando && desenhando && r.Aplicado?.ParouMotor == true) motor.Parar();
         });
         Guardar(r.Aplicado);
@@ -208,11 +225,9 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         if (config.Ler().Papel is not { } aplicado) return;
         Tentar([], NomeMotor, () =>
         {
-            if (motor.Desenhando)
-            {
-                motor.Parar();
-                if (!aplicado.ParouMotor) Guardar(aplicado with { ParouMotor = true });
-            }
+            var monitores = windows.Monitores();
+            if (!monitores.Any(m => m.Conectado && EscolhaDoPapel.Para(aplicado.Papel, m, monitores) is not null)) return;
+            PararMotor(esperar: false); // roda de novo daqui a pouco, e não pode prender a janela
             var imagens = windows.Ler().Imagens;
             bool Foto(MonitorDaTela m) => imagens.GetValueOrDefault(m.Id) is { } c && Path.GetFileName(c).StartsWith(FotoDoMotor, StringComparison.OrdinalIgnoreCase);
             if (imagens.Keys.Any(id => Foto(new MonitorDaTela(id, true, false, 0, 0, 0, 0)))) PorNaTela(aplicado.Papel, Foto);
@@ -227,7 +242,7 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
             var antes = _vistos?.ToHashSet(StringComparer.OrdinalIgnoreCase);
             Ver(windows.Monitores());
             if (antes is null || config.Ler().Papel is not { } aplicado || _vistos!.IsSubsetOf(antes)) return;
-            PorNaTela(aplicado.Papel, m => !antes.Contains(m.Id));
+            if (PorNaTela(aplicado.Papel, m => !antes.Contains(m.Id))) PararMotor(esperar: false);
         });
     }
 

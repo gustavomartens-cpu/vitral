@@ -210,6 +210,7 @@ public partial class App : Application
         _relogioDoPapel.Tick += (_, _) =>
         {
             papel.Conferir();
+            Tema.ServicoAparencia.Instancia.ConferirCores();
             if (DateTime.UtcNow > ate) _relogioDoPapel.Stop();
         };
         _relogioDoPapel.Start();

@@ -27,11 +27,16 @@ try
             return 0;
 
         case Comando.Aplicar a:
-            return Relatar(aplicador.Aplicar(perfis.Carregar(a.Nome)));
+        {
+            var perfil = perfis.Carregar(a.Nome);
+            AvisarDoPapel(perfil.Papel is not null);
+            return Relatar(aplicador.Aplicar(perfil));
+        }
 
         case Comando.Testar t:
         {
             var perfil = perfis.Carregar(t.Nome);
+            AvisarDoPapel(perfil.Papel is not null);
             using var cancelar = new CancellationTokenSource();
             ConsoleCancelEventHandler aoCancelar = (_, e) => { e.Cancel = true; cancelar.Cancel(); }; // Ctrl+C = "não manter"
             Console.CancelKeyPress += aoCancelar;
@@ -58,13 +63,18 @@ try
         {
             var ultimo = retratos.Ultimo();
             if (ultimo is null) { Console.WriteLine("Não há mudança para desfazer."); return 0; }
+            AvisarDoPapel(ultimo.Papel is not null);
             return RelatarVolta(aplicador.Restaurar(ultimo, "(antes de desfazer)"),
                 $"Desfeito: voltou ao estado de {ultimo.Quando:dd/MM HH:mm:ss}. Rode de novo para refazer.");
         }
 
         case Comando.Original:
-            return RelatarVolta(aplicador.Restaurar(retratos.GarantirOriginal(), "(antes de original)"),
+        {
+            var original = retratos.GarantirOriginal();
+            AvisarDoPapel(original.Papel is not null);
+            return RelatarVolta(aplicador.Restaurar(original, "(antes de original)"),
                 "Voltou ao Windows original (como estava antes do primeiro uso do Vitral). Para voltar: vitral desfazer");
+        }
 
         case Comando.Exportar e:
             Pacote.Exportar(perfis, e.Nomes, e.Arquivo, versao, Environment.OSVersion.Version.ToString());
@@ -96,6 +106,12 @@ catch (Exception ex)
     }
     catch { /* sem log, a mensagem acima já foi mostrada */ }
     return 1;
+}
+
+// A linha de comando só mexe nos ajustes do Windows: o papel de parede (como a barra e a doca) é com o app aberto.
+static void AvisarDoPapel(bool tem)
+{
+    if (tem) Console.WriteLine("O papel de parede não muda pela linha de comando: use a janela do Vitral.");
 }
 
 static int RelatarVolta(IReadOnlyList<(Vitral.Core.Registro.ValorRegistro Valor, string Motivo)> naoVoltou, string mensagemOk)

@@ -336,7 +336,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
             catch (Exception e) when (e is not OutOfMemoryException) { }
             return true;
         });
-        if (ok) { SincronizarItens(); MarcarSemAlteracoes(); } // a gema acompanha a cor salva
+        if (ok) { EditorPapel.EsquecerOutroModo(); SincronizarItens(); MarcarSemAlteracoes(); } // a gema acompanha a cor salva
         return ok;
     }
 
@@ -402,6 +402,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
         if (Contagem is not null) { Mensagem = AvisoTesteEmCurso; return; }
         var naoVoltou = Executar(() => _servico.Desfazer());
         if (naoVoltou is not null) Mensagem = DescreverVolta(naoVoltou, "Desfeito: voltou ao estado anterior.");
+        PerfilAtivo = _servico.PerfilAtivo;
         OferecerSpotlight(naoVoltou);
     }
 
@@ -412,6 +413,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
         if (!_dialogos.Confirmar("Voltar o Windows ao estado de antes do primeiro uso do Vitral? (Dá para desfazer depois.)")) return;
         var naoVoltou = Executar(() => _servico.Original());
         if (naoVoltou is not null) Mensagem = DescreverVolta(naoVoltou, "Voltou ao Windows original.");
+        PerfilAtivo = _servico.PerfilAtivo;
         OferecerSpotlight(naoVoltou);
     }
 

@@ -63,8 +63,14 @@ internal sealed class ServicoAparencia : IControleAparencia
     /// O papel de parede trocou (aviso do Windows ou do ObservadorPapel). Com as cores saindo dele, a doca, o notch e as ilhas acompanham a imagem nova.
     internal void PapelMudou()
     {
-        if (_perfil.CoresDoPapel is not null && CoresDe(null) != _cores) Recalcular();
+        ConferirCores();
         PapelDeParedeMudou?.Invoke();
+    }
+
+    /// Refaz as cores se a imagem na tela não é mais a da última conta (no login, o Windows pode ainda não ter respondido).
+    internal void ConferirCores()
+    {
+        if (_perfil.CoresDoPapel is not null && CoresDe(null) != _cores) Recalcular();
     }
 
     public ValoresAparencia Atual { get; private set; } = null!;

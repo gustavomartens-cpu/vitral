@@ -38,10 +38,10 @@ internal sealed class WallpaperEngine : IMotorPapel
         }
     }
 
-    public void Parar()
+    public void Parar(bool esperar = true)
     {
         Comandar("stop");
-        if (!Esperar(false)) throw new TimeoutException("O Wallpaper Engine não parou.");
+        if (esperar && !Esperar(false)) throw new TimeoutException("O Wallpaper Engine não parou.");
     }
 
     /// Fechado, não é aberto: ele volta sozinho ao que mostrava quando o usuário abrir.

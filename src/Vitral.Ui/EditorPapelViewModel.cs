@@ -84,9 +84,16 @@ public sealed partial class EditorPapelViewModel(IDialogos dialogos, Repositorio
     public PapelPerfil? ParaPerfil() => Modo switch
     {
         ModoPapel.Todos when _imagem is not null => new PapelPerfil(_imagem, null, Ajuste),
-        ModoPapel.PorMonitor when _entradas.Count > 0 => new PapelPerfil(null, [.. _entradas], Ajuste),
+        ModoPapel.PorMonitor when _entradas.Any(e => e.Imagem is not null) => new PapelPerfil(null, [.. _entradas], Ajuste),
         _ => null,
     };
+
+    /// Depois de salvar: o que era de outro modo saiu do perfil, e a imagem dele, do disco.
+    public void EsquecerOutroModo()
+    {
+        if (Modo != ModoPapel.Todos) _imagem = null;
+        if (Modo != ModoPapel.PorMonitor) _entradas.Clear();
+    }
 
     /// Relê os monitores (a janela abriu, um monitor foi ligado) sem mudar o que o perfil escolheu.
     public void AtualizarMonitores()
@@ -193,9 +200,11 @@ public sealed partial class EditorPapelViewModel(IDialogos dialogos, Repositorio
         if (linha.Monitor is not { } m) _imagem = nome;
         else
         {
-            // Sai também a entrada de outra porta ou de outro computador que estava valendo para este monitor.
-            _entradas.RemoveAll(e => EscolhaDoPapel.Para(new PapelPerfil(null, [e]), m, _monitores) is not null);
-            if (nome is not null) _entradas.Add(new PapelMonitor(m.Id, nome, m.Principal));
+            _entradas.RemoveAll(e => string.Equals(e.Monitor, m.Id, StringComparison.OrdinalIgnoreCase));
+            // Sem imagem, uma de outra porta ou de outro computador ainda valeria aqui: a entrada vazia diz "não mexer" sem
+            // apagar a do outro monitor.
+            if (nome is not null || EscolhaDoPapel.Para(new PapelPerfil(null, _entradas), m, _monitores) is not null)
+                _entradas.Add(new PapelMonitor(m.Id, nome, m.Principal));
         }
         Mudou();
     }

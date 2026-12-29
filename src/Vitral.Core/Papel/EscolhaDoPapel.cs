@@ -11,7 +11,13 @@ public static class EscolhaDoPapel
         if (entradas.FirstOrDefault(e => Igual(e.Monitor, monitor.Id)) is { } exata) return exata.Imagem;
         // Só a entrada de um monitor que não está ligado pode ir para outro: dois iguais não trocam de imagem.
         var livres = entradas.Where(e => !monitores.Any(m => m.Conectado && Igual(m.Id, e.Monitor))).ToList();
-        if (Modelo(monitor.Id) is { } modelo && livres.FirstOrDefault(e => Igual(Modelo(e.Monitor), modelo)) is { } mesmo) return mesmo.Imagem;
+        if (Modelo(monitor.Id) is { } modelo)
+        {
+            // Dois monitores iguais que mudaram de porta: o primeiro fica com a primeira imagem, o segundo com a segunda.
+            int ordem = monitores.Where(m => m.Conectado && Igual(Modelo(m.Id), modelo) && !entradas.Any(e => Igual(e.Monitor, m.Id)))
+                .TakeWhile(m => !Igual(m.Id, monitor.Id)).Count();
+            if (livres.Where(e => Igual(Modelo(e.Monitor), modelo)).ElementAtOrDefault(ordem) is { } mesmo) return mesmo.Imagem;
+        }
         if (monitor.Principal && livres.FirstOrDefault(e => e.Principal) is { } principal) return principal.Imagem;
         return papel.Imagem;
     }

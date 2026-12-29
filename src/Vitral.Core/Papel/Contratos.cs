@@ -30,6 +30,7 @@ public interface IPapelWindows
 public interface IMotorPapel
 {
     bool Desenhando { get; }
-    void Parar();
+    /// <param name="esperar">Só volta quando parou de desenhar; se não parar, lança.</param>
+    void Parar(bool esperar = true);
     void Retomar();
 }

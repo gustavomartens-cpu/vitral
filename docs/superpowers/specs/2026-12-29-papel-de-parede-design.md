@@ -32,6 +32,11 @@ Wallpaper Engine.
 - Gravar a imagem de um monitor desfaz o "Estender" (vira "Preencher"): o ajuste vai depois das imagens, e "Estender" usa
   uma gravação só para todos.
 - A troca entre imagem, cor e slides leva uns 0,4 s para valer: o Vitral espera, para o retrato seguinte não ler o antigo.
+- Reaplicar no login não cria retrato: senão "Desfazer" devolveria o que já está na tela.
+- "Desfazer" e "Voltar ao original" deixam o Vitral sem perfil ativo: senão o login seguinte aplicaria o perfil de novo.
+- Uma parada do Wallpaper Engine pedida sem esperar (login) pode chegar depois de um pedido de retomar: quem retoma espera
+  por ela antes.
+- A linha de comando não muda o papel e avisa disso.
 - Não provado na tela: Spotlight, monitor desligado e religado, e o login de verdade.
 
 ## 4. Modelo

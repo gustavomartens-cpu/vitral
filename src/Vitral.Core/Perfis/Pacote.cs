@@ -67,7 +67,12 @@ public static class Pacote
                 return PerfilJson.Ler(Ler(entrada));
             }).ToList();
             foreach (var p in perfis)
-                foreach (var nome in p.Papel?.Imagens() ?? []) imagens.Add((p.Nome, nome, LerImagem(zip, p.Nome, nome)));
+                foreach (var nome in p.Papel?.Imagens() ?? [])
+                {
+                    imagens.Add((p.Nome, nome, LerImagem(zip, p.Nome, nome)));
+                    if (imagens.Sum(i => (long)i.Conteudo.Length) > 5 * ArquivoImagem.TamanhoMaximo)
+                        throw new PerfilInvalidoException("As imagens deste arquivo passam de 300 MB.");
+                }
         }
 
         if (!substituir)

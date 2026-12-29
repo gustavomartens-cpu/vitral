@@ -15,13 +15,15 @@ public sealed class Aplicador(IRegistro registro, ServicoRetratos retratos, INot
     Iniciar.EstadoIniciar? iniciar = null, Papel.ServicoPapel? papel = null)
 {
 
-    public Resultado Aplicar(Perfil p)
+    /// <param name="noHistorico">Falso ao reaplicar o mesmo perfil no login: um retrato do que já estava aplicado faria o
+    /// Desfazer não mudar nada e, em dez logins, apagaria o que importa.</param>
+    public Resultado Aplicar(Perfil p, bool noHistorico = true)
     {
         retratos.GarantirOriginal();
-        if (p.Papel is not null) retratos.GarantirPapelOriginal();
+        bool temOriginal = p.Papel is null || retratos.GarantirPapelOriginal();
         bool mexeNoPapel = papel?.VaiMexer(p.Papel) == true;
         var anterior = retratos.Tirar(p.Nome, mexeNoPapel);
-        string arquivoAnterior = retratos.Salvar(anterior);
+        string? arquivoAnterior = noHistorico ? retratos.Salvar(anterior) : null;
 
         var valores = new List<ValorRegistro>(p.Nativo is null ? [] : AjustesNativos.Calcular(p.Nativo));
         var aplicados = new List<ValorRegistro>();
@@ -58,7 +60,7 @@ public sealed class Aplicador(IRegistro registro, ServicoRetratos retratos, INot
 
         // O papel antes da aparência, que pode tirar as cores dele.
         if (mexeNoPapel) // sem o retrato dele não haveria como voltar: melhor não trocar
-            naoAplicados.AddRange((anterior.Papel is null ? [Papel.ServicoPapel.NomePapel] : papel!.Aplicar(p.Nome, p.Papel)).Select(SemPapel));
+            naoAplicados.AddRange((anterior.Papel is null || !temOriginal ? [Papel.ServicoPapel.NomePapel] : papel!.Aplicar(p.Nome, p.Papel)).Select(SemPapel));
         // Aparência e formas antes da barra e da doca: as janelas que ligam agora já nascem com elas.
         aparencia?.Aplicar(p.Aparencia);
         formas?.Aplicar(p.Formas);

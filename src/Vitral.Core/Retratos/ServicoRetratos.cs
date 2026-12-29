@@ -70,17 +70,19 @@ public sealed class ServicoRetratos(IRegistro registro, string pasta, Func<Barra
     }
 
     /// O papel entra no original só quando o Vitral vai trocá-lo pela primeira vez: até lá, a escolha é do usuário.
-    public void GarantirPapelOriginal()
+    /// Falso se não deu para guardá-lo.
+    public bool GarantirPapelOriginal()
     {
-        if (papel is null) return;
+        if (papel is null) return false;
         GarantirOriginal();
         string arquivo = Path.Combine(pasta, NomeOriginal);
         var original = LerArquivo(arquivo);
-        if (original.Papel is not null) return;
-        if (papel.Retratar() is not { } retratado) return;
+        if (original.Papel is not null) return true;
+        if (papel.Retratar() is not { } retratado) return false;
         string tmp = arquivo + ".tmp"; // queda no meio não pode estragar o original
         File.WriteAllText(tmp, Serializar(original with { Papel = retratado }));
         File.Move(tmp, arquivo, overwrite: true);
+        return true;
     }
 
     /// As cópias de imagem que nenhum retrato cita saem do disco.
