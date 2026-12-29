@@ -44,8 +44,27 @@ internal sealed class ServicoAparencia : IControleAparencia
                     Recalcular();
                 });
             else if (e.Category is UserPreferenceCategory.Desktop)
-                Application.Current?.Dispatcher.BeginInvoke(() => PapelDeParedeMudou?.Invoke());
+                Application.Current?.Dispatcher.BeginInvoke(AoMudarPapel);
         };
+    }
+
+    /// O arquivo que o monitor principal mostra agora; o App liga o Windows de verdade.
+    public Func<string?> PapelNaTela { get; set; } = () => null;
+
+    private CoresDaImagem? _cores;
+
+    /// As cores da imagem dada, ou da que está na tela.
+    public CoresDaImagem? CoresDe(string? arquivo)
+    {
+        try { return Papel.ImagemDoPapel.Cores(arquivo ?? PapelNaTela()); }
+        catch (Exception e) when (e is not OutOfMemoryException) { return null; } // o Windows não respondeu: valem as do tema
+    }
+
+    /// Com as cores saindo do papel de parede, a doca, o notch e as ilhas acompanham a imagem nova.
+    private void AoMudarPapel()
+    {
+        if (_perfil.CoresDoPapel is not null && CoresDe(null) != _cores) Recalcular();
+        PapelDeParedeMudou?.Invoke();
     }
 
     public ValoresAparencia Atual { get; private set; } = null!;
@@ -81,7 +100,8 @@ internal sealed class ServicoAparencia : IControleAparencia
 
     private void Recalcular()
     {
-        Atual = ResolverAparencia.Resolver(_perfil, VisualDoWindows);
+        _cores = _perfil.CoresDoPapel is null ? null : CoresDe(null);
+        Atual = ResolverAparencia.Resolver(_perfil, VisualDoWindows, _cores);
         foreach (var (parte, d) in _dicionarios) Preencher(d, Valores(parte));
         Mudou?.Invoke();
     }

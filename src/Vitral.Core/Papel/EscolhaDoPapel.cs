@@ -31,4 +31,15 @@ public static class EscolhaDoPapel
         AjustePapel.Estender when papel.PorMonitor is not { Count: > 0 } => 5,
         _ => 4,
     };
+
+    /// O caminho contrário, para "Usar a que está na tela".
+    public static AjustePapel Ajuste(int posicao) => posicao switch
+    {
+        0 => AjustePapel.Centralizar,
+        1 => AjustePapel.LadoALado,
+        2 => AjustePapel.Esticar,
+        3 => AjustePapel.Ajustar,
+        5 => AjustePapel.Estender,
+        _ => AjustePapel.Preencher,
+    };
 }

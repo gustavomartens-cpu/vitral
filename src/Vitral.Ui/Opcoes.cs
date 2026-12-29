@@ -44,6 +44,23 @@ public static class Opcoes
         new("Grafite", Core.Perfis.TemaAparencia.Grafite), new("Cristal", Core.Perfis.TemaAparencia.Cristal),
     ];
 
+    public static IReadOnlyList<Opcao<ModoPapel>> ModosPapel { get; } =
+        [new("Não mexer", ModoPapel.NaoMexer), new("Uma imagem em todos", ModoPapel.Todos), new("Uma por monitor", ModoPapel.PorMonitor)];
+
+    public static IReadOnlyList<Opcao<Core.Perfis.AjustePapel>> AjustesPapel { get; } =
+    [
+        new("Preencher", Core.Perfis.AjustePapel.Preencher), new("Ajustar", Core.Perfis.AjustePapel.Ajustar),
+        new("Esticar", Core.Perfis.AjustePapel.Esticar), new("Centralizar", Core.Perfis.AjustePapel.Centralizar),
+        new("Lado a lado", Core.Perfis.AjustePapel.LadoALado), new("Estender", Core.Perfis.AjustePapel.Estender),
+    ];
+
+    /// Aba Aparência: as cores que saem do papel de parede.
+    public static IReadOnlyList<Opcao<object>> CoresDoPapel { get; } =
+    [
+        new("Não usar", Nulo), new("Só o destaque", Core.Perfis.CoresDoPapel.Destaque),
+        new("Destaque e fundo", Core.Perfis.CoresDoPapel.DestaqueEFundo),
+    ];
+
     public static IReadOnlyList<Opcao<object>> MateriaisAparencia { get; } =
         [new("Do tema", Nulo), new("Vidro", Core.Perfis.MaterialParte.Vidro), new("Sólido", Core.Perfis.MaterialParte.Solido)];
 

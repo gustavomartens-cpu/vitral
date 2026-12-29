@@ -22,6 +22,16 @@ public sealed class PreviaAparencia : FrameworkElement
     public static readonly DependencyProperty RaioProperty = DependencyProperty.Register(nameof(Raio),
         typeof(double), typeof(PreviaAparencia), new FrameworkPropertyMetadata(10.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty PapelProperty = DependencyProperty.Register(nameof(Papel),
+        typeof(string), typeof(PreviaAparencia), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// A imagem que o perfil põe na tela; nula = o papel de parede de agora.
+    public string? Papel
+    {
+        get => (string?)GetValue(PapelProperty);
+        set => SetValue(PapelProperty, value);
+    }
+
     // O papel de parede trocou: a próxima prévia desenhada relê a imagem (antes das prévias redesenharem).
     static PreviaAparencia() => ServicoAparencia.Instancia.PapelDeParedeMudou += () => _fundoLido = false;
 
@@ -109,7 +119,7 @@ public sealed class PreviaAparencia : FrameworkElement
         if (w < 1 || h < 1) return;
         var area = new Rect(0, 0, w, h);
         dc.PushClip(new RectangleGeometry(area, Raio, Raio));
-        var fundo = Fundo();
+        var fundo = Papel is { } papel ? FundoDoPerfil(papel) : Fundo();
         Rect cheio = Preencher(area);
         if (fundo is { } f) dc.DrawImage(f.Nitido, cheio);
         else dc.DrawRectangle(Gradiente(), null, area);
@@ -256,6 +266,23 @@ public sealed class PreviaAparencia : FrameworkElement
         return g;
     }
 
+    // A última imagem de perfil desenhada: o nome dela é o hash, então o caminho basta para saber se é a mesma.
+    private static (string Arquivo, (ImageSource, ImageSource)? Fundo)? _doPerfil;
+
+    private static (ImageSource Nitido, ImageSource Desfocado)? FundoDoPerfil(string arquivo)
+    {
+        if (_doPerfil is { } d && d.Arquivo == arquivo) return d.Fundo;
+        (ImageSource, ImageSource)? fundo = null;
+        try
+        {
+            var imagem = Vitral.App.Papel.ImagemDoPapel.Abrir(arquivo, LarguraFundo * 2);
+            fundo = (Cortar(imagem, 0), Cortar(imagem, 22));
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { /* ilegível: fica o gradiente */ }
+        _doPerfil = (arquivo, fundo);
+        return fundo;
+    }
+
     private static (ImageSource Nitido, ImageSource Desfocado)? Fundo()
     {
         if (_fundoLido) return _fundo;
@@ -265,15 +292,7 @@ public sealed class PreviaAparencia : FrameworkElement
             using var desktop = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
             string? caminho = desktop?.GetValue("WallPaper") as string;
             if (string.IsNullOrWhiteSpace(caminho) || !File.Exists(caminho)) return _fundo = null;
-            var imagem = new BitmapImage();
-            imagem.BeginInit();
-            imagem.UriSource = new Uri(caminho);
-            imagem.DecodePixelWidth = LarguraFundo * 2;
-            imagem.CacheOption = BitmapCacheOption.OnLoad;
-            // Apresentação e Spotlight gravam cada imagem no mesmo arquivo: sem IgnoreImageCache, o WPF devolve a antiga.
-            imagem.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.IgnoreImageCache;
-            imagem.EndInit();
-            imagem.Freeze();
+            var imagem = Vitral.App.Papel.ImagemDoPapel.Abrir(caminho, LarguraFundo * 2);
             BitmapSource origem = imagem;
             // "Estender" (22): uma imagem só cobre todos os monitores; a prévia mostra o pedaço do monitor principal.
             if (desktop?.GetValue("WallpaperStyle") as string == "22" && SystemParameters.VirtualScreenWidth > 0)

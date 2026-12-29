@@ -59,6 +59,15 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     [ObservableProperty] private TemaAparencia? _tema;
     [ObservableProperty] private ValoresAparencia? _previa;
 
+    /// Quais cores saem do papel de parede; nulo = não usar.
+    [ObservableProperty] private CoresDoPapel? _coresDoPapel;
+
+    /// A imagem que o perfil põe no monitor principal; nula = a que está na tela.
+    [ObservableProperty] private string? _papel;
+
+    /// As cores da imagem dada (nula = a que está na tela); o App liga o leitor real.
+    public Func<string?, CoresDaImagem?> LerCores { get; set; } = _ => null;
+
     public EditorAparenciaViewModel()
     {
         foreach (var e in new[] { Geral, Doca, Notch, Ilhas }) e.PropertyChanged += AoMudarCampo;
@@ -84,6 +93,7 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     public void Carregar(AparenciaPerfil? a)
     {
         Tema = a?.Tema;
+        CoresDoPapel = a?.CoresDoPapel;
         Geral.Carregar(a?.Geral);
         Doca.Carregar(a?.Doca);
         Notch.Carregar(a?.Notch);
@@ -92,11 +102,13 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     }
 
     public AparenciaPerfil? ParaPerfil() => Tema is not { } tema ? null
-        : new AparenciaPerfil(tema, Geral.ParaPerfil(), Parte(Doca), Parte(Notch), Parte(Ilhas));
+        : new AparenciaPerfil(tema, Geral.ParaPerfil(), Parte(Doca), Parte(Notch), Parte(Ilhas), CoresDoPapel);
 
     private static AjustesAparencia? Parte(EditorAjustesAparencia e) => e.Diferenciar ? e.ParaPerfil() : null;
 
     partial void OnTemaChanged(TemaAparencia? value) => Recalcular();
+    partial void OnCoresDoPapelChanged(CoresDoPapel? value) => Recalcular();
+    partial void OnPapelChanged(string? value) => Recalcular();
 
     /// Repassa a mudança para quem acompanha o editor (o "Alterações não salvas"), mesmo quando a prévia não muda.
     private void AoMudarCampo(object? s, PropertyChangedEventArgs e)
@@ -106,5 +118,5 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     }
 
     /// A prévia usa a mesma regra que a tela; sem tema ("Não mexer"), não há prévia.
-    public void Recalcular() => Previa = ParaPerfil() is { } a ? ResolverAparencia.Resolver(a, LerWindows()) : null;
+    public void Recalcular() => Previa = ParaPerfil() is { } a ? ResolverAparencia.Resolver(a, LerWindows(), a.CoresDoPapel is null ? null : LerCores(Papel)) : null;
 }

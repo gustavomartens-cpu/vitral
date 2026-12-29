@@ -37,6 +37,14 @@ public sealed partial class PrincipalViewModel : ObservableObject
     public EditorFormasViewModel EditorFormas { get; } = new();
     public EditorIniciarViewModel EditorIniciar { get; } = new();
 
+    public EditorPapelViewModel EditorPapel { get; }
+
+    /// Os arquivos de papel de parede em uso (na tela ou do perfil aplicado): não saem na limpeza ao salvar. O App liga.
+    public Func<IReadOnlyCollection<string>> PapeisEmUso { get; set; } = () => [];
+
+    /// Abre a tela de papel de parede do Windows (só lá dá para religar o Spotlight). O App liga.
+    public Action AbrirPapelDoWindows { get; set; } = () => { };
+
     /// Os cantos do notch da aparência em vigor (o App liga o serviço real).
     public Func<Core.Perfis.CantosParte> CantosEmVigor { get; set; } = () => Core.Perfis.CantosParte.Redondos;
 
@@ -63,11 +71,14 @@ public sealed partial class PrincipalViewModel : ObservableObject
         _dialogos = dialogos;
         _relogio = relogio;
         EditorBarraTarefas = new EditorBarraTarefasViewModel(programasBandeja ?? (() => []));
+        EditorPapel = new EditorPapelViewModel(dialogos, perfis);
+        // A prévia da aba Aparência mostra a imagem do perfil, e as cores dela.
+        EditorPapel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(EditorPapel.ImagemDoPrincipal)) EditorAparencia.Papel = EditorPapel.ImagemDoPrincipal; };
         // O raio do notch vem dos cantos da aparência: a prévia das formas segue a aparência do editor, ou a em vigor
         // com "Não mexer".
         EditorFormas.CantosNotch = () => EditorAparencia.Previa?.Notch.Cantos ?? CantosEmVigor();
         EditorAparencia.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(EditorAparencia.Previa)) EditorFormas.Recalcular(); };
-        foreach (var editor in new System.ComponentModel.INotifyPropertyChanged[] { Editor, EditorBarra, EditorBarraTarefas, EditorDoca, EditorAparencia, EditorFormas, EditorIniciar })
+        foreach (var editor in new System.ComponentModel.INotifyPropertyChanged[] { Editor, EditorBarra, EditorBarraTarefas, EditorDoca, EditorAparencia, EditorFormas, EditorIniciar, EditorPapel })
             editor.PropertyChanged += (_, _) => AtualizarAlteracoes();
         EditorAparencia.PropertyChanged += (_, _) => AtualizarSugestaoSemFundo();
         EditorFormas.PropertyChanged += (_, _) => AtualizarSugestaoSemFundo();
@@ -97,7 +108,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
     private string Assinatura() => System.Text.Json.JsonSerializer.Serialize(new object?[]
     {
         Editor.ParaPerfil(), EditorBarra.ParaPerfil(), EditorBarraTarefas.ParaPerfil(), EditorDoca.ParaPerfil(),
-        EditorAparencia.ParaPerfil(), EditorFormas.ParaPerfil(), EditorIniciar.ParaPerfil(),
+        EditorAparencia.ParaPerfil(), EditorFormas.ParaPerfil(), EditorIniciar.ParaPerfil(), EditorPapel.ParaPerfil(),
     });
 
     private void AtualizarAlteracoes()
@@ -218,6 +229,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
             EditorAparencia.Carregar(p?.Aparencia);
             EditorFormas.Carregar(p?.Formas);
             EditorIniciar.Carregar(p?.Iniciar);
+            EditorPapel.Carregar(p?.Nome, p?.Papel);
         }
         finally { _carregando = false; }
         MarcarSemAlteracoes();
@@ -292,6 +304,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
         var aparencia = EditorAparencia.ParaPerfil();
         var formas = EditorFormas.ParaPerfil();
         var iniciar = EditorIniciar.ParaPerfil();
+        var papel = EditorPapel.ParaPerfil();
         if (ajustes.CorDestaque is { } cor)
         {
             try { Cor.DeHex(cor); }
@@ -315,8 +328,12 @@ public sealed partial class PrincipalViewModel : ObservableObject
                 Aparencia = aparencia,
                 Formas = formas,
                 Iniciar = iniciar,
+                Papel = papel,
             };
             _perfis.Salvar(p);
+            // O perfil já está salvo: uma imagem que não deu para apagar fica para a próxima vez.
+            try { _perfis.LimparImagens(p, PapeisEmUso()); }
+            catch (Exception e) when (e is not OutOfMemoryException) { }
             return true;
         });
         if (ok) { SincronizarItens(); MarcarSemAlteracoes(); } // a gema acompanha a cor salva
@@ -361,6 +378,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
                 var naoVoltou = Executar(() => _servico.CancelarTeste());
                 if (naoVoltou is not null) Mensagem = DescreverVolta(naoVoltou, "Voltou ao anterior.");
                 Contagem = null;
+                OferecerSpotlight(naoVoltou);
             });
         return resultado;
     }
@@ -384,6 +402,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
         if (Contagem is not null) { Mensagem = AvisoTesteEmCurso; return; }
         var naoVoltou = Executar(() => _servico.Desfazer());
         if (naoVoltou is not null) Mensagem = DescreverVolta(naoVoltou, "Desfeito: voltou ao estado anterior.");
+        OferecerSpotlight(naoVoltou);
     }
 
     [RelayCommand]
@@ -393,6 +412,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
         if (!_dialogos.Confirmar("Voltar o Windows ao estado de antes do primeiro uso do Vitral? (Dá para desfazer depois.)")) return;
         var naoVoltou = Executar(() => _servico.Original());
         if (naoVoltou is not null) Mensagem = DescreverVolta(naoVoltou, "Voltou ao Windows original.");
+        OferecerSpotlight(naoVoltou);
     }
 
     [RelayCommand]
@@ -455,6 +475,14 @@ public sealed partial class PrincipalViewModel : ObservableObject
             _dialogos.Avisar(e.Message);
             return default;
         }
+    }
+
+    /// Nenhum programa consegue religar o Windows Spotlight: ficou a última imagem dele, e o resto é na tela do Windows.
+    private void OferecerSpotlight(IReadOnlyList<(ValorRegistro Valor, string Motivo)>? naoVoltou)
+    {
+        if (naoVoltou?.Any(n => n.Valor.Nome == Core.Papel.ServicoPapel.NomeSpotlight) == true
+            && _dialogos.Confirmar("O papel de parede era o Windows Spotlight, e só o Windows pode ligá-lo de novo. Por enquanto ficou a última imagem dele. Abrir a tela do Windows para religar?"))
+            AbrirPapelDoWindows();
     }
 
     private static string Descrever(Resultado r, string ok) =>
