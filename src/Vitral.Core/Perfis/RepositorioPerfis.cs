@@ -1,3 +1,5 @@
+using Vitral.Core.Papel;
+
 namespace Vitral.Core.Perfis;
 
 /// Perfis em disco: <pasta>\<nome do perfil, sem caracteres inválidos>\perfil.json.
@@ -46,6 +48,44 @@ public sealed class RepositorioPerfis(string pastaPerfis)
     {
         var invalidos = Path.GetInvalidFileNameChars();
         return new string(nome.Trim().Select(c => invalidos.Contains(c) ? '_' : c).ToArray());
+    }
+
+    // ---- imagens do papel de parede: <pasta do perfil>\papel\<hash>.<ext> ----
+
+    private string PastaDeImagens(string perfil) => Path.Combine(Pasta, NomeDePasta(perfil), "papel");
+
+    /// O caminho completo da imagem do perfil; nulo se ela não existe ou se o nome não é um dos que o Vitral dá.
+    public string? CaminhoDaImagem(string perfil, string nome) =>
+        ArquivoImagem.NomeValido(nome) && Path.Combine(PastaDeImagens(perfil), nome) is var c && File.Exists(c) ? c : null;
+
+    /// Copia a imagem para a pasta do perfil e devolve o nome dela.
+    public string GuardarImagem(string perfil, string origem)
+    {
+        if (new FileInfo(origem).Length > ArquivoImagem.TamanhoMaximo) throw new PerfilInvalidoException("A imagem passa de 60 MB.");
+        byte[] conteudo = File.ReadAllBytes(origem);
+        string extensao = ArquivoImagem.Extensao(conteudo) ?? throw new PerfilInvalidoException("Use uma imagem JPG, PNG ou BMP.");
+        string nome = ArquivoImagem.Hash(conteudo) + extensao;
+        GravarImagem(perfil, nome, conteudo);
+        return nome;
+    }
+
+    internal void GravarImagem(string perfil, string nome, byte[] conteudo)
+    {
+        if (CaminhoDaImagem(perfil, nome) is not null) return; // o nome é o hash: já é a mesma
+        string destino = Path.Combine(PastaDeImagens(perfil), nome);
+        Directory.CreateDirectory(PastaDeImagens(perfil));
+        File.WriteAllBytes(destino + ".tmp", conteudo);
+        File.Move(destino + ".tmp", destino, overwrite: true);
+    }
+
+    /// Apaga as imagens que o perfil salvo não usa mais, menos as que estão na tela.
+    public void LimparImagens(Perfil p, IReadOnlyCollection<string> naTela)
+    {
+        string pasta = PastaDeImagens(p.Nome);
+        if (!Directory.Exists(pasta)) return;
+        var usadas = p.Papel?.Imagens().ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+        foreach (var f in Directory.GetFiles(pasta))
+            if (!usadas.Contains(Path.GetFileName(f)) && !naTela.Contains(f, StringComparer.OrdinalIgnoreCase)) File.Delete(f);
     }
 
     private string ArquivoDe(string nome) => Path.Combine(Pasta, NomeDePasta(nome), "perfil.json");
