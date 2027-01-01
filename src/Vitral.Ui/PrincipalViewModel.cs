@@ -160,7 +160,12 @@ public sealed partial class PrincipalViewModel : ObservableObject
     /// e o editor perderia o que não foi salvo.
     public void AtualizarLista(string? selecionar = null)
     {
-        var nomes = _perfis.Nomes();
+        Sincronizar(_perfis.Nomes());
+        if (selecionar is not null && selecionar != Selecionado) Selecionado = selecionar;
+    }
+
+    private void Sincronizar(IReadOnlyList<string> nomes)
+    {
         for (int i = Perfis.Count - 1; i >= 0; i--)
             if (!nomes.Contains(Perfis[i], StringComparer.OrdinalIgnoreCase)) Perfis.RemoveAt(i);
         for (int i = 0; i < nomes.Count; i++)
@@ -171,7 +176,6 @@ public sealed partial class PrincipalViewModel : ObservableObject
             else Perfis.Insert(i, nomes[i]);
         }
         SincronizarItens();
-        if (selecionar is not null && selecionar != Selecionado) Selecionado = selecionar;
     }
 
     partial void OnPerfilAtivoChanged(string? value) => SincronizarItens();
@@ -241,6 +245,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
     partial void OnSelecionadoChanged(string? oldValue, string? newValue)
     {
         if (_revertendo) return;
+        if (!_mantemGaleria) Galeria = null; // escolher um perfil na lista sai da galeria
         // Trocar com alteração pendente pergunta antes (spec da interface §3.6); Cancelar (ou salvar com erro) fica onde estava.
         bool descartou = false;
         if (oldValue is not null && TemAlteracoes)

@@ -40,6 +40,8 @@ internal sealed class DialogosWpf : IDialogos
             ? MessageBox.Show(dono, texto, "Vitral", botoes, icone)
             : MessageBox.Show(texto, "Vitral", botoes, icone);
 
+    public bool ConfirmarExclusao(string titulo, string texto) => throw new NotImplementedException();
+
     public string? PedirTexto(string pergunta, string sugestao)
     {
         var caixa = new TextBox { Text = sugestao, Margin = new Thickness(0, 8, 0, 12), MinWidth = 280 };

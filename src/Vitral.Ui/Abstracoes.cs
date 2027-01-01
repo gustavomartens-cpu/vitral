@@ -7,6 +7,10 @@ public interface IDialogos
     string? EscolherArquivoParaSalvar(string filtro, string nomeSugerido);
     bool Confirmar(string pergunta);
     void Avisar(string mensagem);
+
+    /// A pergunta de excluir um perfil, com os botões Excluir e Cancelar (o padrão).
+    bool ConfirmarExclusao(string titulo, string texto);
+
     string? PedirTexto(string pergunta, string sugestao);
 
     /// "Salvar as mudanças em 'X'?" ao trocar de perfil com alteração pendente (spec da interface §3.6).

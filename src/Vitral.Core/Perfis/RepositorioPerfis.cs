@@ -91,5 +91,54 @@ public sealed class RepositorioPerfis(string pastaPerfis)
             if (!usadas.Contains(Path.GetFileName(f)) && !naTela.Contains(f, StringComparer.OrdinalIgnoreCase)) File.Delete(f);
     }
 
+    public bool TemImagens(string perfil) =>
+        PastaDeImagens(perfil) is var p && Directory.Exists(p) && Directory.EnumerateFiles(p).Any();
+
+    // ---- excluir (spec de 01/01/2027) ----
+
+    /// Manda a pasta do perfil para a Lixeira (<paramref name="lixeira"/> lança se não puder, sem apagar nada). Uma imagem
+    /// dele que está em uso volta ao mesmo caminho, para a tela não mudar; <see cref="LimparSobras"/> a tira depois.
+    public void Excluir(string nome, Action<string> lixeira, IReadOnlyCollection<string> emUso)
+    {
+        if (!Existe(nome)) throw new FileNotFoundException($"Perfil \"{nome}\" não encontrado.", ArquivoDe(nome));
+        string pasta = Path.GetDirectoryName(ArquivoDe(nome))!, guardada = $"{pasta}.{Guid.NewGuid():N}";
+        string imagens = PastaDeImagens(nome);
+        var ficam = Directory.Exists(imagens) ? Directory.GetFiles(imagens).Where(f => emUso.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList() : [];
+        try
+        {
+            if (ficam.Count > 0) Directory.CreateDirectory(Path.Combine(guardada, "papel"));
+            foreach (string f in ficam) File.Copy(f, Path.Combine(guardada, "papel", Path.GetFileName(f)));
+            lixeira(pasta);
+            if (Existe(nome)) throw new IOException("O Windows não mandou o perfil para a Lixeira.");
+        }
+        finally
+        {
+            try
+            {
+                if (ficam.Count > 0 && !Directory.Exists(pasta)) Directory.Move(guardada, pasta);
+                else if (Directory.Exists(guardada)) Directory.Delete(guardada, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a limpeza da próxima abertura a tira */ }
+        }
+    }
+
+    /// Apaga as pastas que só têm imagens dadas pelo Vitral, sem perfil.json, quando nenhuma está em uso: são de perfis
+    /// excluídos com a imagem ainda na tela. Qualquer outra coisa na pasta a deixa como está.
+    public void LimparSobras(IReadOnlyCollection<string> emUso)
+    {
+        if (!Directory.Exists(Pasta)) return;
+        foreach (string pasta in Directory.GetDirectories(Pasta))
+        {
+            try
+            {
+                string imagens = Path.Combine(pasta, "papel");
+                if (Directory.GetFileSystemEntries(pasta) is not [var unica] || !Directory.Exists(imagens) || !Path.GetFileName(unica).Equals("papel", StringComparison.OrdinalIgnoreCase)) continue;
+                if (Directory.GetFileSystemEntries(imagens).All(f => File.Exists(f) && ArquivoImagem.NomeValido(Path.GetFileName(f)) && !emUso.Contains(f, StringComparer.OrdinalIgnoreCase)))
+                    Directory.Delete(pasta, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* fica para a próxima */ }
+        }
+    }
+
     private string ArquivoDe(string nome) => Path.Combine(Pasta, NomeDePasta(nome), "perfil.json");
 }

@@ -18,6 +18,16 @@ public sealed class ServicoVitral(Aplicador aplicador, ServicoRetratos retratos,
     /// Estado guardado da barra do topo, para o App mostrá-la ao abrir. Sem registro, desligada.
     public BarraTopoPerfil BarraAtual() => config.Ler().BarraTopo ?? BarraTopoPerfil.Desligada;
 
+    /// O mesmo para a doca.
+    public BarraBaixoPerfil DocaAtual() => config.Ler().BarraBaixo ?? BarraBaixoPerfil.Desligada;
+
+    /// O perfil é o ativo ou o do teste em andamento: excluí-lo deixaria o próximo login (ou o Manter) sem ele.
+    public bool EmUso(string perfil)
+    {
+        var c = config.Ler();
+        return new[] { c.PerfilAtivo, c.TesteEmAndamento?.Perfil }.Any(p => string.Equals(p, perfil, StringComparison.OrdinalIgnoreCase));
+    }
+
     public Resultado Aplicar(string perfil)
     {
         var resultado = aplicador.Aplicar(perfis.Carregar(perfil));
