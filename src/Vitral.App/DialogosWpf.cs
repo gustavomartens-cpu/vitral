@@ -40,7 +40,8 @@ internal sealed class DialogosWpf : IDialogos
             ? MessageBox.Show(dono, texto, "Vitral", botoes, icone)
             : MessageBox.Show(texto, "Vitral", botoes, icone);
 
-    public bool ConfirmarExclusao(string titulo, string texto) => throw new NotImplementedException();
+    public bool ConfirmarExclusao(string titulo, string texto) =>
+        new JanelaExcluir(titulo, texto) { Owner = Application.Current.Windows.OfType<JanelaPrincipal>().FirstOrDefault(j => j.IsVisible) }.ShowDialog() == true;
 
     public string? PedirTexto(string pergunta, string sugestao)
     {

@@ -102,6 +102,51 @@ public sealed class PreviaAparencia : FrameworkElement
         set => SetValue(RaioProperty, value);
     }
 
+    public static readonly DependencyProperty ProporcaoProperty = DependencyProperty.Register(nameof(Proporcao),
+        typeof(double), typeof(PreviaAparencia), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+    /// Altura sobre largura; 0 = a altura vem de fora.
+    public double Proporcao
+    {
+        get => (double)GetValue(ProporcaoProperty);
+        set => SetValue(ProporcaoProperty, value);
+    }
+
+    protected override Size MeasureOverride(Size disponivel) =>
+        Proporcao > 0 && double.IsFinite(disponivel.Width) ? new Size(disponivel.Width, disponivel.Width * Proporcao) : base.MeasureOverride(disponivel);
+
+    /// Galeria dos visuais: a imagem é lida e desfocada fora da linha da tela e fica presa só a esta prévia, para sair da
+    /// memória junto com ela.
+    public bool EmSegundoPlano { get; set; }
+
+    private string? _arquivoProprio;
+    private (ImageSource Nitido, ImageSource Desfocado)? _fundoProprio;
+
+    /// Uma por vez: seis imagens abertas juntas pesariam na memória.
+    private static readonly object VezDeLer = new();
+
+    private (ImageSource Nitido, ImageSource Desfocado)? FundoProprio(string arquivo)
+    {
+        if (_arquivoProprio == arquivo) return _fundoProprio;
+        (_arquivoProprio, _fundoProprio) = (arquivo, null);
+        // O desfoque é do WPF, que pede uma thread STA com o próprio Dispatcher.
+        var t = new Thread(() =>
+        {
+            (ImageSource, ImageSource)? lido;
+            lock (VezDeLer) lido = Ler(arquivo, LarguraFundo);
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown();
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_arquivoProprio != arquivo) return;
+                _fundoProprio = lido;
+                InvalidateVisual();
+            });
+        }) { IsBackground = true };
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        return null;
+    }
+
     // Largura e altura de referência do desenho: as partes são posicionadas nessa escala.
     private const double LarguraBase = 420, AlturaBase = 200;
     private const int LarguraFundo = 640, AlturaFundo = 360;
@@ -119,7 +164,7 @@ public sealed class PreviaAparencia : FrameworkElement
         if (w < 1 || h < 1) return;
         var area = new Rect(0, 0, w, h);
         dc.PushClip(new RectangleGeometry(area, Raio, Raio));
-        var fundo = Papel is { } papel ? FundoDoPerfil(papel) : Fundo();
+        var fundo = Papel is not { } papel ? Fundo() : EmSegundoPlano ? FundoProprio(papel) : FundoDoPerfil(papel);
         Rect cheio = Preencher(area);
         if (fundo is { } f) dc.DrawImage(f.Nitido, cheio);
         else dc.DrawRectangle(Gradiente(), null, area);
@@ -173,10 +218,11 @@ public sealed class PreviaAparencia : FrameworkElement
         Peca(dc, v.Doca, Arredondado(doca, raioDoca, raioDoca, raioDoca, raioDoca), fundo, cheio);
 
         double xIcones = w / 2 - larguraIcones / 2;
+        bool cinza = fd.CorIcones == Core.Perfis.CorIconesDoca.PretoEBranco;
         for (int i = 0; i < CoresIcones.Length; i++)
         {
             var r = new Rect(xIcones + i * (icone + vao), doca.Y + (alturaDoca - icone) / 2, icone, icone);
-            dc.DrawRoundedRectangle(new SolidColorBrush(CoresIcones[i]), null, r, icone * 0.27, icone * 0.27);
+            dc.DrawRoundedRectangle(new SolidColorBrush(cinza ? Cinza(CoresIcones[i]) : CoresIcones[i]), null, r, icone * 0.27, icone * 0.27);
         }
         // O app em foco: a marca embaixo do segundo ícone, na cor de destaque da doca.
         var marca = new Rect(xIcones + icone + vao + icone / 2 - 5 * s, doca.Bottom - 4 * s, 10 * s, Math.Max(1, 2 * s));
@@ -208,6 +254,14 @@ public sealed class PreviaAparencia : FrameworkElement
                     new Point(ilhaDireita.Right - 8 * s - i * 9 * s, ilhaDireita.Y + alturaIlha / 2), 2.5 * s, 2.5 * s);
         }
         dc.Pop();
+    }
+
+    /// A mesma conta dos ícones da doca em preto e branco.
+    private static Color Cinza(Color c)
+    {
+        byte[] p = [c.B, c.G, c.R, 255];
+        Core.Formas.TonsDeCinza.Converter(p);
+        return Color.FromRgb(p[2], p[1], p[0]);
     }
 
     /// Uma parte: o desfoque do papel de parede embaixo (vidro), o fundo da parte por cima e a borda.
@@ -272,15 +326,20 @@ public sealed class PreviaAparencia : FrameworkElement
     private static (ImageSource Nitido, ImageSource Desfocado)? FundoDoPerfil(string arquivo)
     {
         if (_doPerfil is { } d && d.Arquivo == arquivo) return d.Fundo;
-        (ImageSource, ImageSource)? fundo = null;
-        try
-        {
-            var imagem = Vitral.App.Papel.ImagemDoPapel.Abrir(arquivo, LarguraFundo * 2);
-            fundo = (Cortar(imagem, 0), Cortar(imagem, 22));
-        }
-        catch (Exception e) when (e is not OutOfMemoryException) { /* ilegível: fica o gradiente */ }
+        var fundo = Ler(arquivo, LarguraFundo * 2);
         _doPerfil = (arquivo, fundo);
         return fundo;
+    }
+
+    /// Nulo se a imagem não abre: fica o gradiente.
+    private static (ImageSource Nitido, ImageSource Desfocado)? Ler(string arquivo, int largura)
+    {
+        try
+        {
+            var imagem = Vitral.App.Papel.ImagemDoPapel.Abrir(arquivo, largura);
+            return (Cortar(imagem, 0), Cortar(imagem, 22));
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { return null; }
     }
 
     private static (ImageSource Nitido, ImageSource Desfocado)? Fundo()

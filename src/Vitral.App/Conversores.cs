@@ -63,6 +63,15 @@ public sealed class ColunasDeTemas : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
 }
 
+/// Largura da galeria → quantos visuais por linha (a regra fica em <see cref="Ui.Opcoes.ColunasDeVisuais"/>).
+public sealed class ColunasDeVisuais : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Ui.Opcoes.ColunasDeVisuais(value is double largura ? largura : 0);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
 /// Dois textos iguais, sem diferenciar maiúsculas (a cor do quadradinho é a cor escolhida no perfil).
 public sealed class Iguais : IMultiValueConverter
 {

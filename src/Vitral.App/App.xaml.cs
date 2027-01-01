@@ -167,6 +167,8 @@ public partial class App : Application
         Principal.EditorPapel.LerMotorAberto = () => Papel.WallpaperEngine.Aberto;
         Principal.EditorPapel.AtualizarMonitores();
         Principal.PapeisEmUso = papel.EmUso;
+        Principal.MandarParaLixeira = Lixeira.Enviar;
+        Principal.LimparSobras(); // imagens de perfis excluídos que já saíram da tela
         Principal.AbrirPapelDoWindows = () => System.Diagnostics.Process.Start(
             new System.Diagnostics.ProcessStartInfo("ms-settings:personalization-background") { UseShellExecute = true })?.Dispose();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Principal.EditorPapel.AtualizarMonitores);
