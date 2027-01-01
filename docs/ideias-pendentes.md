@@ -23,6 +23,13 @@ mesmos arquivos ao mesmo tempo:
 
 ## Próximos projetos (escolhidos pelo Gustavo em 27/10/2026)
 
+- **Papel de parede, segunda etapa:** uma pasta de imagens que vai trocando, por perfil (spec do papel de parede de
+  29/12/2026).
+- **Papel de parede, o que ficou sem teste na tela** (o resto foi provado no Vitral completo em 01/01/2027):
+  - **Spotlight:** nenhum programa consegue religá-lo; o Vitral devolve a última imagem, avisa e oferece abrir a tela do
+    Windows. Falta ver isso acontecer.
+  - **Desligar e religar um monitor:** ele deve receber a imagem dele ao voltar.
+  - **Login de verdade:** o Wallpaper Engine abre depois do Vitral, e o Vitral precisa pará-lo.
 - **Sobras das perguntas no notch** (revisão final):
   - **Altura da ficha:** a ficha de pergunta sobra uns 22 px embaixo, porque a margem é medida duas vezes.
   - **Pergunta fora do formato:** um item que não é objeto lança exceção e a pergunta nem chega ao notch (o certo é

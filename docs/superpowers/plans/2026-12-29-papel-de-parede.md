@@ -21,4 +21,4 @@ Engine), com falsos nos testes. O App liga as implementações reais. A CLI segu
 - [x] 4. Core: pacote com as imagens.
 - [x] 5. Ui: `EditorPapelViewModel`, `CoresDoPapel` no editor da aparência, Spotlight na volta.
 - [x] 6. App: COM, Wallpaper Engine, leitura da imagem, aba, prévia, login e monitores.
-- [ ] 7. Suíte completa, prova na tela e revisão final (Opus).
+- [x] 7. Suíte completa, prova na tela e revisão final (Opus).

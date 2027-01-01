@@ -54,6 +54,15 @@ public sealed class TransparenciaNoDeslizante : IValueConverter
         value is double d ? (int)Math.Round(d) : null;
 }
 
+/// Largura da grade de temas → quantas colunas cabem (a regra fica em <see cref="Ui.Opcoes.ColunasDeTemas"/>).
+public sealed class ColunasDeTemas : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Ui.Opcoes.ColunasDeTemas(value is double largura ? largura : 0);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
 /// Dois textos iguais, sem diferenciar maiúsculas (a cor do quadradinho é a cor escolhida no perfil).
 public sealed class Iguais : IMultiValueConverter
 {
