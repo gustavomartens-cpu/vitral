@@ -26,6 +26,9 @@ public sealed class RepositorioPerfis(string pastaPerfis)
         catch (Exception e) when (e is PerfilInvalidoException or IOException or UnauthorizedAccessException) { return null; }
     }
 
+    /// Há um perfil nessa pasta, mesmo que ele não abra: o nome está usado.
+    public bool Existe(string nome) => File.Exists(ArquivoDe(nome));
+
     public Perfil Carregar(string nome)
     {
         string arquivo = ArquivoDe(nome);

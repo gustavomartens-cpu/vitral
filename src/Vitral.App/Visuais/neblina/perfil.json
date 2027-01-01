@@ -1,0 +1,39 @@
+{
+  "esquema": 4,
+  "nome": "Neblina",
+  "nativo": {
+    "modoSistema": "claro",
+    "modoApps": "claro",
+    "corDestaque": "#3F7480"
+  },
+  "aparencia": {
+    "tema": "claro",
+    "geral": {
+      "corFundo": "#F3F7F7",
+      "transparencia": 12,
+      "corDestaque": "#235A66"
+    },
+    "notch": {
+      "corFundo": "#F3F7F7"
+    }
+  },
+  "formas": {
+    "doca": {
+      "formato": "corrida",
+      "icones": "medio",
+      "corIcones": "originais"
+    },
+    "notch": {
+      "formato": "semOrelhas",
+      "tamanho": "normal"
+    },
+    "ilhas": {
+      "disposicao": "barraUnica",
+      "distancia": "encostadas"
+    }
+  },
+  "papel": {
+    "imagem": "6fa3af1e212bbd76.jpg",
+    "ajuste": "preencher"
+  }
+}
