@@ -277,9 +277,7 @@ internal sealed partial class JanelaNotch
             FecharMensagem();
             PararBarra(false);
             double falta = Math.Max(0, EstadoNotch.TempoResposta - (DateTime.Now - (_estado.ChegadaDaResposta ?? DateTime.Now)).TotalSeconds);
-            _tempoResposta.BeginAnimation(ScaleTransform.ScaleXProperty, Movimento.Ligado && !_estado.Digitando
-                ? new DoubleAnimation(falta / EstadoNotch.TempoResposta, 0, new Duration(TimeSpan.FromSeconds(falta)))
-                : new DoubleAnimation(1, new Duration(TimeSpan.Zero)));
+            Efeitos.Esvaziar(_tempoResposta, falta / EstadoNotch.TempoResposta, falta, Movimento.Ligado && !_estado.Digitando);
         }
         var fila = _estado.NaFilaResposta > 0 ? $"  +{_estado.NaFilaResposta}" : "";
         _respostaSessao.Text = $"{p.Sessao} · {p.Hora:HH:mm}{fila}";

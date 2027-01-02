@@ -632,9 +632,7 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
         _botaoSempre.Visibility = p.AlcanceSempre is null ? Visibility.Collapsed : Visibility.Visible;
         double falta = Math.Max(0, EstadoNotch.TempoPedido - (DateTime.Now - (_estado.ChegadaDoAtual ?? DateTime.Now)).TotalSeconds);
         double inicio = falta / EstadoNotch.TempoPedido;
-        _tempoRestante.BeginAnimation(ScaleTransform.ScaleXProperty, Movimento.Ligado
-            ? new DoubleAnimation(inicio, 0, new Duration(TimeSpan.FromSeconds(falta)))
-            : new DoubleAnimation(1, new Duration(TimeSpan.Zero)));
+        Efeitos.Esvaziar(_tempoRestante, inicio, falta, Movimento.Ligado);
     }
 
     /// Leva o corpo e o conteúdo ao estado atual.

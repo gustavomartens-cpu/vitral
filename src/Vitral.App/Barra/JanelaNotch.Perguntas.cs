@@ -127,9 +127,7 @@ internal sealed partial class JanelaNotch
         // A barra esvazia no tempo que falta dos 5 min.
         double tempo = _estado.TempoDoAtual;
         double falta = Math.Max(0, tempo - (DateTime.Now - (_estado.ChegadaDoAtual ?? DateTime.Now)).TotalSeconds);
-        _tempoPergunta.BeginAnimation(ScaleTransform.ScaleXProperty, Movimento.Ligado
-            ? new DoubleAnimation(falta / tempo, 0, new Duration(TimeSpan.FromSeconds(falta)))
-            : new DoubleAnimation(1, new Duration(TimeSpan.Zero)));
+        Efeitos.Esvaziar(_tempoPergunta, falta / tempo, falta, Movimento.Ligado);
     }
 
     /// A pergunta ficou esquecida na ficha (R7): o som de aviso do Windows toca uma vez e o texto da pergunta pisca duas
