@@ -21,6 +21,18 @@ public static class RegrasNotificacoes
             .OrderByDescending(g => g.Itens[0].Chegou)
             .ToList();
 
+    /// Os avisos de um app com o mesmo título e texto viram um só (spec de 01/01/2027 §3): cada lista da mais recente para
+    /// a mais antiga, e as listas pela mais recente de cada uma.
+    public static IReadOnlyList<IReadOnlyList<NotificacaoApp>> JuntarIguais(IEnumerable<NotificacaoApp> doApp) =>
+        doApp.OrderByDescending(n => n.Chegou)
+            .GroupBy(n => (Titulo: n.Titulo?.Trim() ?? "", Texto: n.Texto?.Trim() ?? ""))
+            .Select(g => (IReadOnlyList<NotificacaoApp>)g.ToList())
+            .ToList();
+
+    /// A letra que faz as vezes do ícone; nula num nome sem letra nem número.
+    public static string? Inicial(string nome) =>
+        nome.Where(char.IsLetterOrDigit).Select(c => char.ToUpperInvariant(c).ToString()).FirstOrDefault();
+
     /// O que chegou e o que sumiu (limpo no Windows) entre duas leituras.
     public static (IReadOnlyList<NotificacaoApp> Novas, IReadOnlyList<uint> Sumidas) Diferenca(
         IReadOnlyCollection<NotificacaoApp> antes, IReadOnlyCollection<NotificacaoApp> agora)

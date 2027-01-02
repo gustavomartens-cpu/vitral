@@ -430,6 +430,79 @@ public sealed class PapelTests : IDisposable
         Assert.Equal(("um", "dois"), (EscolhaDoPapel.Para(p, a, [a, b]), EscolhaDoPapel.Para(p, b, [a, b])));
     }
 
+    // ---- Wallpaper Engine já parado antes do perfil (relato de 01/01/2027) ----
+
+    /// Aberto e parado, com a foto que ele grava ainda como papel do Windows.
+    private void MotorParadoComAFotoDele()
+    {
+        string foto = Imagem("WallpaperEngineOverride_randomX.jpg", 30);
+        _windows.Imagens = new() { [M1] = foto, [M2] = foto };
+        _motor.Desenhando = false;
+    }
+
+    [Fact]
+    public void Sair_do_perfil_com_imagem_retoma_o_motor_que_ja_estava_parado_com_a_foto_dele()
+    {
+        MotorParadoComAFotoDele();
+        _servico.Aplicar(Salvar("p", new PapelPerfil(Guardar("p", 2))));
+        _servico.Aplicar(Salvar("q", null));
+        Assert.True(_motor.Desenhando);
+    }
+
+    [Theory, InlineData("desfazer"), InlineData("testar"), InlineData("original")]
+    public void Voltar_ao_papel_do_motor_o_retoma_mesmo_que_ja_estivesse_parado(string como)
+    {
+        MotorParadoComAFotoDele();
+        var p = Salvar("p", new PapelPerfil(Guardar("p", 2)));
+        if (como == "testar") { _servico.IniciarTeste(p); _servico.CancelarTeste(); }
+        else { _servico.Aplicar(p); if (como == "original") _servico.Original(); else _servico.Desfazer(); }
+        Assert.True(_motor.Desenhando);
+        Assert.Null(_config.Ler().Papel);
+    }
+
+    [Theory, InlineData("nao mexer"), InlineData("desfazer"), InlineData("testar"), InlineData("original")]
+    public void Motor_parado_com_imagem_propria_na_tela_continua_parado(string como)
+    {
+        var p = Salvar("p", new PapelPerfil(Guardar("p", 2)));
+        if (como == "testar") { _servico.IniciarTeste(p); _servico.CancelarTeste(); }
+        else _servico.Aplicar(p);
+        if (como == "nao mexer") _servico.Aplicar(Salvar("q", null));
+        if (como == "desfazer") _servico.Desfazer();
+        if (como == "original") _servico.Original();
+        Assert.False(_motor.Desenhando);
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public void Desfazer_de_volta_ao_perfil_com_imagem_para_o_motor_e_sair_de_novo_o_retoma(bool retratoAntigo)
+    {
+        MotorParadoComAFotoDele();
+        string img = Guardar("p", 2);
+        _servico.Aplicar(Salvar("p", new PapelPerfil(img)));
+        // Na 0.26.1 e antes, a marca ficava falsa neste caso.
+        if (retratoAntigo) _config.Atualizar(c => c with { Papel = c.Papel! with { ParouMotor = false } });
+        _servico.Aplicar(Salvar("q", null));
+        _motor.Desenhando = true;
+        _servico.Desfazer();
+        Assert.False(_motor.Desenhando);
+        Assert.Equal(Caminho("p", img), _windows.Imagens[M1]);
+        _servico.Aplicar("q");
+        Assert.True(_motor.Desenhando);
+    }
+
+    [Fact]
+    public void Motor_parado_volta_tambem_quando_a_imagem_so_entrou_com_o_monitor_ligado_depois()
+    {
+        MotorParadoComAFotoDele();
+        var todos = _windows.Monitores;
+        _windows.Monitores = [todos[0]];
+        _servico.Aplicar(Salvar("p", new PapelPerfil(null, [new(M2, Guardar("p", 2))])));
+        Assert.False(_config.Ler().Papel!.ParouMotor); // nada na tela ainda
+        _windows.Monitores = todos;
+        _papel.MonitoresMudaram();
+        _servico.Aplicar(Salvar("q", null));
+        Assert.True(_motor.Desenhando);
+    }
+
     // ---- login e monitores ----
 
     [Fact]

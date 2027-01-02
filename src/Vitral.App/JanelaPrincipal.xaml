@@ -110,6 +110,7 @@
                             <ContextMenu>
                                 <MenuItem Header="Importar perfil…" Command="{Binding ImportarCommand}" />
                                 <MenuItem Header="Exportar perfil…" Command="{Binding ExportarCommand}" />
+                                <MenuItem Header="Renomear…" Command="{Binding RenomearPerfilCommand}" />
                                 <MenuItem Header="Excluir perfil…" Command="{Binding ExcluirPerfilCommand}" />
                                 <Separator />
                                 <MenuItem Header="Desfazer última mudança" Command="{Binding DesfazerCommand}" />
@@ -126,7 +127,10 @@
                          ContextMenuOpening="ListaPerfis_ContextMenuOpening"
                          Style="{StaticResource ListaPerfis}" ItemContainerStyle="{StaticResource ItemListaPerfil}">
                     <ListBox.ContextMenu>
-                        <ContextMenu><MenuItem Header="Excluir perfil…" InputGestureText="Del" Click="ExcluirPerfil_Click" /></ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Renomear…" InputGestureText="F2" Click="RenomearPerfil_Click" />
+                            <MenuItem Header="Excluir perfil…" InputGestureText="Del" Click="ExcluirPerfil_Click" />
+                        </ContextMenu>
                     </ListBox.ContextMenu>
                 </ListBox>
             </DockPanel>

@@ -65,7 +65,10 @@ depois a imagem geral; senão, não mexe.
 2. Registro; depois o papel; depois a aparência, que já lê as cores da imagem nova.
 3. Papel: ajuste, imagens, e só então para o Wallpaper Engine (sem piscar a imagem antiga).
 
-Perfil em "Não mexer" retoma o Wallpaper Engine se foi o Vitral que o parou.
+Perfil em "Não mexer" retoma o Wallpaper Engine se foi o Vitral que o parou ou se, antes do perfil, o papel do Windows era
+a foto dele (`WallpaperEngineOverride*`), mesmo com ele já parado (regra de 01/01/2027, aprovada pelo Gustavo). Fechado, não
+é aberto. Quem o parou de propósito o verá voltar. Com imagem própria na tela antes do perfil, ele continua parado. Nesse
+caso e no de quem não usa o Wallpaper Engine, a imagem do perfil fica em "Não mexer", e Desfazer traz a anterior.
 
 | Antes era | Ao voltar |
 |---|---|
@@ -73,7 +76,7 @@ Perfil em "Não mexer" retoma o Wallpaper Engine se foi o Vitral que o parou.
 | Cor sólida | a cor |
 | Slides | as mesmas imagens ou pasta, intervalo e ordem; a foto do momento pode ser outra |
 | Windows Spotlight | a última imagem, com aviso e a oferta de abrir a tela do Windows (não há forma oficial de religar) |
-| Wallpaper Engine desenhando | retoma |
+| Wallpaper Engine desenhando, ou parado com a foto dele na tela | retoma |
 
 **Windows original:** o papel entra no `original.json` na primeira vez que o Vitral vai trocá-lo. Se ele nunca trocou,
 "Voltar ao original" não mexe no papel.

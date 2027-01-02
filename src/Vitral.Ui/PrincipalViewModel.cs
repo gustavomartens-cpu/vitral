@@ -287,7 +287,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
     {
         string? nome = _dialogos.PedirTexto("Nome do novo perfil:", "Novo perfil")?.Trim();
         if (string.IsNullOrEmpty(nome)) return;
-        if (Perfis.Contains(nome, StringComparer.OrdinalIgnoreCase)) { _dialogos.Avisar($"Já existe um perfil \"{nome}\"."); return; }
+        if (NomeUsado(nome) is { } aviso) { _dialogos.Avisar(aviso); return; }
         if (!ResolverPendencia()) return;
         bool ok = Executar(() => { _perfis.Salvar(new Perfil(PerfilJson.EsquemaSuportado, nome, null, new AjustesNativosPerfil(null, null, null, null, null, null, null, null))); return true; });
         if (ok) AtualizarLista(nome);
@@ -324,6 +324,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
             catch (Exception e) when (e is not OutOfMemoryException) { /* perfil novo ou ilegível: começa do zero */ }
             var p = (existente ?? new Perfil(PerfilJson.EsquemaSuportado, nome, null, null)) with
             {
+                Nome = nome, // o de dentro do arquivo pode ser outro: uma troca de nome pela metade
                 Esquema = PerfilJson.EsquemaSuportado,
                 BuildTestada = Environment.OSVersion.Version.ToString(),
                 Nativo = ajustes,
