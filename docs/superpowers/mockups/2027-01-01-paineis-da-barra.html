@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painéis da barra: hoje e três direções</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#17181c;color:#e9eaee;font:14px/1.5 "Segoe UI Variable Text","Segoe UI",sans-serif;padding:28px 24px 60px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}h2{font-size:19px;margin:44px 0 2px;font-weight:600}
+.leg{color:#a9acb6;max-width:110ch;margin:0 0 14px}
+.par{display:flex;flex-wrap:wrap;gap:16px}
+.mesa{display:flex;gap:16px;align-items:flex-start;padding:20px;border-radius:12px;flex:0 0 auto}
+.mesa.escuro{background:radial-gradient(120% 90% at 15% 0,#4b3d78,transparent 60%),radial-gradient(90% 90% at 100% 100%,#1d5f70,transparent 60%),#1b2140}
+.mesa.claro{background:radial-gradient(120% 90% at 10% 0,#ffd9b8,transparent 60%),radial-gradient(90% 90% at 100% 100%,#9fc6e8,transparent 60%),#dfe3ee}
+/* as cores de cada tema, as mesmas do app (ResolverAparencia / ServicoAparencia) */
+.escuro{--fundo:rgba(10,15,32,.74);--t:#eceef2;--t2:rgba(236,238,242,.62);--linha:rgba(255,255,255,.10);--sup:rgba(236,238,242,.06);--hover:rgba(236,238,242,.10);--bot:rgba(236,238,242,.13);--d:#f2b544;--sobre:#1b1406;--sel:rgba(242,181,68,.20);--b1:rgba(255,255,255,.16);--b2:rgba(255,255,255,.06)}
+.claro{--fundo:rgba(250,250,252,.78);--t:#1b1d22;--t2:rgba(27,29,34,.66);--linha:rgba(0,0,0,.09);--sup:rgba(27,29,34,.055);--hover:rgba(27,29,34,.10);--bot:rgba(27,29,34,.10);--d:#2f6fed;--sobre:#fff;--sel:rgba(47,111,237,.16);--b1:rgba(0,0,0,.05);--b2:rgba(0,0,0,.14)}
+.p{width:300px;background:var(--fundo);color:var(--t);border-radius:8px;padding:14px 16px;font-size:12px;line-height:1.35;border:1px solid var(--b2);border-top-color:var(--b1);backdrop-filter:blur(28px) saturate(1.3)}
+.p.w280{width:280px}.p.w320{width:320px;padding:14px}
+i{font:normal 14px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";display:inline-block;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--t);outline-offset:2px;border-radius:8px}
+.l{display:flex;align-items:center;gap:8px}.g{flex:1;min-width:0}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{color:var(--t2)}.peq{font-size:11px}.d{color:var(--d)}.num{font-variant-numeric:tabular-nums}
+/* hoje */
+.cap{font-size:10px;color:var(--t2);margin:2px 0 8px}
+.ln{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border-radius:8px;margin:1px 0}.ln:hover{background:var(--hover)}.ln.on{background:var(--sel)}
+.fino{position:relative;height:20px;--v:50}.fino:before,.fino:after{content:"";position:absolute;top:8px;height:4px;border-radius:2px;left:0;right:0;background:var(--linha)}
+.fino:after{right:auto;width:calc(var(--v)*1%);background:var(--d)}
+.fino input{position:absolute;inset:0;width:100%;opacity:0;margin:0;cursor:pointer;z-index:2}
+.fino b{position:absolute;top:3px;width:14px;height:14px;border-radius:50%;background:var(--t);left:calc(var(--v)*1% - var(--v)*.14px);z-index:1}
+.chave{width:36px;height:20px;border-radius:10px;background:var(--d);position:relative;flex:none}.chave:after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--sobre)}
+/* peças novas */
+.bola{width:32px;height:32px;border-radius:50%;background:var(--bot);display:grid;place-items:center;flex:none}.bola.on{background:var(--d);color:var(--sobre)}
+.bola.m{width:28px;height:28px}.bola.m i{font-size:13px}
+.app{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;flex:none}
+.nome{font-size:13px;font-weight:600}
+.cartao{background:var(--sup);border:1px solid var(--linha);border-radius:10px;padding:10px;margin-bottom:8px}.cartao:last-child{margin-bottom:0}
+.sub{font-weight:600;font-size:12px;margin:0 0 6px}
+.it{display:flex;align-items:center;gap:10px;width:100%;padding:5px 6px;border-radius:8px;min-height:40px}.it:hover{background:var(--hover)}
+.cartao .it{margin:0 -4px;width:calc(100% + 8px)}
+.pil{background:var(--bot);border-radius:13px;height:26px;padding:0 11px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;flex:none}.pil:hover{background:var(--hover)}
+.mudo{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--t2)}.mudo:hover{background:var(--hover)}
+/* barra cheia da direção B */
+.cheia{position:relative;height:42px;border-radius:12px;background:var(--bot);overflow:hidden;--v:50}
+.cheia .c{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px;pointer-events:none}
+.cheia .c i{font-size:17px}.cheia .c b{font-size:15px;font-weight:600}
+.cheia .f{background:var(--d);color:var(--sobre);clip-path:inset(0 calc(100% - var(--v)*1%) 0 0)}
+.cheia .vivo{position:absolute;left:0;bottom:0;height:3px;background:var(--sobre);opacity:.45;animation:som 1.7s ease-in-out infinite alternate;border-radius:2px}
+@keyframes som{0%{width:calc(var(--v)*.42%)}30%{width:calc(var(--v)*.8%)}55%{width:calc(var(--v)*.55%)}80%{width:calc(var(--v)*.9%)}100%{width:calc(var(--v)*.63%)}}
+.cheia input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.cheia.baixa{height:30px;border-radius:9px}.cheia.baixa .c i{font-size:13px}.cheia.baixa .c b{font-size:12px}.cheia.baixa .c{padding:0 10px}
+.cheia.cinza .f{background:var(--hover);color:var(--t)}
+details summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
+details[open] .vira{transform:rotate(180deg)}.vira{transition:transform .18s cubic-bezier(.2,.8,.2,1);font-size:10px;color:var(--t2)}
+details[open]>.abre{animation:desce .2s cubic-bezier(.2,.8,.2,1)}@keyframes desce{from{opacity:0;transform:translateY(-6px)}}
+.div{height:1px;background:var(--linha);margin:12px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--bot);border-radius:7px;padding:3px 8px;font-size:11px}
+.graf{display:block;width:100%;height:36px;margin-top:10px}
+/* blocos da direção C */
+.bl{display:grid;gap:8px}.bloco{background:var(--sup);border:1px solid var(--linha);border-radius:10px;padding:10px;min-width:0}
+.mesa-som{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.vert{position:relative;width:100%;height:136px;border-radius:12px;background:var(--bot);overflow:hidden}.vert>.enche{position:absolute;left:0;right:0;bottom:0;background:var(--t2);opacity:.45}.vert.g1>.enche{background:var(--d);opacity:1}
+.vert>*:not(.enche){position:absolute;left:50%;transform:translateX(-50%);bottom:9px}
+.vert b{bottom:auto!important;top:8px;font-size:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<h1>Painéis da barra do topo: hoje e três direções</h1>
+<p class="leg">Os controles de volume arrastam. Na direção B, a linha de cima do som e a da internet abrem. Nomes de rede e de apps são de exemplo; no Vitral entram os ícones de verdade. Cores: temas Vidro escuro e Claro, e mudam com o perfil.</p>
+<div id="tudo"></div>
+<script>
+const I={v:'\uE995',vm:'\uE993',mudo:'\uE74F',mic:'\uE720',fone:'\uE7F6',cx:'\uE7F5',tv:'\uE7F4',cad:'\uE72E',w4:'\uE701',w3:'\uE874',w2:'\uE873',w1:'\uE872',baixo:'\uE70D',ok:'\uE73E',cfg:'\uE713',dir:'\uE76C',des:'\uE74B',sob:'\uE74A',bt:'\uE702',av:'\uE709',lua:'\uE708',luz:'\uF08C',bri:'\uE706',raio:'\uE945',folha:'\uEC0A'};
+const i=(n,c='')=>`<i class="${c}" aria-hidden="true">${I[n]}</i>`;
+const fino=(v,n)=>`<div class="fino" style="--v:${v}"><b></b><input type="range" value="${v}" aria-label="${n}"></div>`;
+const cheia=(v,ic,n,c='',vivo='')=>`<div class="cheia ${c}" style="--v:${v}"><div class="c">${i(ic)}<b class="num">${v}</b></div><div class="c f">${i(ic)}<b class="num">${v}</b></div>${vivo?'<div class="vivo"></div>':''}<input type="range" value="${v}" aria-label="${n}"></div>`;
+const apps=[['Spotify','#1f9d55','S',82],['Chrome','#c8472f','C',46],['Discord','#5865c9','D',100]];
+const ic=a=>`<span class="app" style="background:${a[1]}">${a[2]}</span>`;
+const saidas=[['cx','Alto-falantes','HyperX DuoCast',1],['tv','Odyssey G50SF','Monitor'],['tv','MN101','Monitor'],['cx','Alto-falantes','Realtek Audio']];
+const redes=[['w3','Casa 2G','Salva',0],['w3','Apto 302','',1],['w2','Padaria Central','Aberta',0],['w1','Vivo-7C10','',1]];
+const S={},N={};
+S.hoje=()=>`<div class="p w280"><div class="cap">VOLUME</div><div class="l">${i('v')}<b class="g" style="font-size:14px;font-weight:600">64</b><span class="s">Mudo</span></div>${fino(64,'Volume')}
+<div class="cap" style="margin-top:12px">APPS</div>${apps.map(a=>`<div class="l" style="margin-bottom:8px">${ic(a)}<div class="g"><div class="l"><span class="g">${a[0]}</span><span class="s">${a[3]}</span></div>${fino(a[3],a[0])}</div>${i('v','s')}</div>`).join('')}
+<div class="cap" style="margin-top:12px">SAÍDA</div>${['Alto-falantes (HyperX DuoCast)','Odyssey G50SF (NVIDIA High Definition Audio)','MN101 (HD Audio Driver for Display Audio)','Altofalantes (Realtek(R) Audio)'].map((n,k)=>`<button class="ln"><span class="g cut">${n}</span>${k?'':'<span class="d">●</span>'}</button>`).join('')}
+<div class="l" style="margin:12px 0 4px"><span class="cap g" style="margin:0">MICROFONE</span><span class="s">Mudo</span></div>${['Microfone (HyperX DuoCast)','Grupo de microfones (Tecnologia Intel)','Microfone (Iriun Webcam)','EMEET Virtual Audio (EMEET Virtual Camera)'].map((n,k)=>`<button class="ln">${i('mic')}<span class="g cut">${n}</span>${k?'':'<span class="d">●</span>'}</button>`).join('')}</div>`;
+N.hoje=()=>`<div class="p w280"><div class="l" style="margin-bottom:6px"><span class="cap g" style="margin:0">WI-FI</span><span class="chave"></span></div><button class="ln on">${i('w4')}<span class="g">Casa 5G</span><span class="d">Conectado</span></button>${redes.map(r=>`<button class="ln">${i(r[0])}<span class="g">${r[1]}</span>${r[2]!='Aberta'?i('cad','s'):''}</button>`).join('')}<div class="s peq" style="margin-top:10px">Mais configurações de rede…</div></div>`;
+const itS=(s,on)=>`<button class="it"><span class="bola m ${on?'on':''}">${i(s[0])}</span><span class="g"><span class="cut" style="display:block">${s[1]}</span><span class="s peq">${s[2]}</span></span>${on?i('ok','d'):''}</button>`;
+const itR=r=>`<button class="it"><span class="bola m">${i(r[0])}</span><span class="g"><span class="cut" style="display:block">${r[1]}</span>${r[2]?`<span class="s peq">${r[2]}</span>`:''}</span>${r[3]?i('cad','s'):''}</button>`;
+const pe=t=>`<div class="l s peq" style="padding:8px 2px 0"><span class="g">${t}</span>${i('cfg')}</div>`;
+const graf=()=>`<svg class="graf" viewBox="0 0 280 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 L18 31 36 32 54 22 72 25 90 12 108 16 126 8 144 19 162 23 180 14 198 17 216 6 234 12 252 20 280 15 V36 H0Z" fill="var(--sel)"/><path d="M0 34 L18 31 36 32 54 22 72 25 90 12 108 16 126 8 144 19 162 23 180 14 198 17 216 6 234 12 252 20 280 15" fill="none" stroke="var(--d)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+// A: cartões
+S.A=()=>`<div class="p w320"><div class="cartao"><div class="l" style="gap:10px"><span class="bola on">${i('v')}</span><div class="g"><div class="nome">Volume</div><div class="s peq">HyperX DuoCast</div></div><b style="font-size:18px;font-weight:600">64</b></div><div style="margin-top:6px">${fino(64,'Volume')}</div></div>
+<div class="cartao"><div class="sub">Apps</div>${apps.map(a=>`<div class="l" style="margin-top:4px">${ic(a)}<div class="g"><div class="l"><span class="g">${a[0]}</span><span class="s num">${a[3]}</span></div>${fino(a[3],a[0])}</div><button class="mudo" aria-label="Mudo">${i('v')}</button></div>`).join('')}</div>
+<div class="cartao"><div class="sub">Saída</div>${saidas.map((s,k)=>itS(s,!k)).join('')}</div>
+<div class="cartao"><div class="l" style="gap:10px"><span class="bola m">${i('mic')}</span><div class="g"><div>Microfone</div><div class="s peq">HyperX DuoCast</div></div><button class="pil">Trocar</button><button class="mudo" aria-label="Mudo">${i('mic')}</button></div></div></div>`;
+N.A=()=>`<div class="p w320"><div class="cartao"><div class="l" style="gap:10px"><span class="bola on">${i('w4')}</span><div class="g"><div class="nome">Wi-Fi</div><div class="s peq">Ligado</div></div><span class="chave"></span></div></div>
+<div class="cartao"><div class="sub">Conectado</div><div class="l" style="gap:10px"><span class="bola m on">${i('w4')}</span><div class="g"><div>Casa 5G</div><div class="s peq">5 GHz, com internet</div></div><button class="pil">Desconectar</button></div></div>
+<div class="cartao"><div class="sub">Redes por perto</div>${redes.map(itR).join('')}</div>${pe('Configurações de rede do Windows')}</div>`;
+// B: destaque vivo
+S.B=()=>`<div class="p w320"><details><summary class="l" style="gap:10px;margin-bottom:12px"><span class="bola">${i('cx')}</span><div class="g"><div class="nome">Alto-falantes</div><div class="s peq">HyperX DuoCast</div></div><span class="s peq">4 saídas</span>${i('baixo','vira')}</summary><div class="abre" style="margin:-4px -4px 10px">${saidas.map((s,k)=>itS(s,!k)).join('')}</div></details>
+${cheia(64,'v','Volume','',1)}
+<div style="margin-top:16px;display:grid;gap:10px">${apps.map(a=>`<div class="l" style="gap:10px">${ic(a)}<div class="g"><div class="l" style="margin-bottom:-2px"><span class="g">${a[0]}</span><span class="s num">${a[3]}</span></div>${fino(a[3],a[0])}</div><button class="mudo" aria-label="Mudo de ${a[0]}">${i('v')}</button></div>`).join('')}</div>
+<div class="div"></div><details><summary class="l" style="gap:10px"><span class="bola m">${i('mic')}</span><div class="g"><div>Microfone</div><div class="s peq">HyperX DuoCast</div></div>${i('baixo','vira')}</summary><div class="abre" style="margin:8px -4px 0">${[['mic','Microfone','HyperX DuoCast'],['mic','Grupo de microfones','Tecnologia Intel'],['mic','Microfone','Iriun Webcam']].map((s,k)=>itS(s,!k)).join('')}</div></details><div style="margin-top:8px">${cheia(75,'mic','Microfone','baixa cinza')}</div></div>`;
+N.B=()=>`<div class="p w320"><details open><summary class="l" style="gap:10px"><span class="bola on">${i('w4')}</span><div class="g"><div class="nome">Casa 5G</div><div class="s peq">Conectado, com internet</div></div>${i('baixo','vira')}<span class="chave"></span></summary>
+<div class="abre">${graf()}<div class="l num" style="margin:6px 0 10px"><span class="l g" style="gap:5px"><i class="s" style="font-size:11px">${I.des}</i>18,4 Mb/s</span><span class="l" style="gap:5px"><i class="s" style="font-size:11px">${I.sob}</i>2,1 Mb/s</span></div><div class="l"><div class="chips g"><span class="chip">5 GHz</span><span class="chip">Wi-Fi 5</span><span class="chip">780 Mb/s</span></div><button class="pil">Desconectar</button></div></div></details>
+<div class="div"></div><div class="l" style="margin-bottom:4px"><span class="sub g" style="margin:0">Outras redes</span><span class="s peq">Procurando…</span></div><div style="margin:0 -4px">${redes.map(itR).join('')}</div>${pe('Configurações de rede do Windows')}</div>`;
+// C: blocos
+S.C=()=>`<div class="p w320 "><div class="bl"><div class="bloco"><div class="mesa-som">${[['Geral','', '',64],...apps].map((a,k)=>`<div class="col"><div class="vert ${k?'':'g1'}"><span class="enche" style="height:${a[3]}%"></span><b class="num">${a[3]}</b>${k?ic(a):i('v').replace('class=""','style="font-size:18px;color:var(--sobre)"')}</div><span class="peq cut">${a[0]}</span></div>`).join('')}</div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${saidas.map((s,k)=>`<button class="bloco" style="${k?'':'background:var(--sel);border-color:var(--d)'}">${i(s[0],k?'s':'d')}<div class="cut" style="margin-top:6px">${s[1]}</div><div class="s peq cut">${s[2]}</div></button>`).join('')}</div>
+<div class="bloco l" style="gap:10px">${i('mic')}<span class="g">Microfone<br><span class="s peq">HyperX DuoCast</span></span><button class="pil">Mudo</button></div></div></div>`;
+N.C=()=>`<div class="p w320"><div class="bl"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="bloco" style="background:var(--sel);border-color:var(--d);grid-row:span 2"><div class="l">${i('w4','d')}<span class="g"></span><span class="chave"></span></div><div class="nome" style="margin-top:34px">Casa 5G</div><div class="s peq">Com internet</div></div><div class="bloco"><div class="s peq">Banda</div><div class="nome">5 GHz</div></div><div class="bloco"><div class="s peq">Velocidade</div><div class="nome num">780 Mb/s</div></div></div>
+<div class="bloco">${redes.map(itR).join('')}</div></div>${pe('Configurações de rede do Windows')}</div>`;
+// B nos demais
+const bloc=(n,t,e,on)=>`<button class="l" style="gap:10px;padding:10px;border-radius:12px;background:${on?'var(--sel)':'var(--sup)'}"><span class="bola m ${on?'on':''}">${i(n)}</span><span class="g"><span style="display:block" class="cut">${t}</span><span class="peq s">${e}</span></span></button>`;
+const bat=()=>`<div class="p w320"><div class="l" style="gap:10px;margin-bottom:12px"><span class="bola on">${i('raio')}</span><div class="g"><div class="nome">Na tomada</div><div class="s peq">Carga completa</div></div></div><div class="cheia" style="--v:100"><div class="c f">${i('raio')}<b>100%</b></div></div><div class="l" style="margin-top:12px"><span class="g s">Saúde da bateria</span><span class="num">75%</span></div><div class="div"></div><div class="sub">Modo de energia</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--sup);border-radius:10px;padding:3px;text-align:center">${['Economia','Equilibrado','Desempenho'].map((x,k)=>`<button style="text-align:center;padding:7px 0;border-radius:8px;${k==1?'background:var(--sel);font-weight:600':''}">${x}</button>`).join('')}</div></div>`;
+const ctr=()=>`<div class="p w320"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${bloc('bt','Bluetooth','2 conectados',1)+bloc('av','Modo avião','Desligado')+bloc('lua','Não perturbe','Desligado')+bloc('luz','Luz noturna','Ligada',1)}</div><div class="div"></div><div class="sub">Brilho</div><div style="display:grid;gap:8px"><div>${cheia(70,'bri','Brilho')}<div class="s peq" style="margin:4px 2px 0">Tela do notebook</div></div><div>${cheia(45,'bri','Brilho')}<div class="s peq" style="margin:4px 2px 0">Odyssey G50SF</div></div></div></div>`;
+const secoes=[['hoje','Hoje','Recriação dos painéis atuais, com os dispositivos deste PC.'],['A','Direção A: cartões','A mesma arrumação das notificações: um cartão por assunto, tudo à vista. É a mudança mais segura, mas o painel de som fica alto.'],['B','Direção B: destaque vivo (recomendada)','Cada painel começa pela resposta que importa: onde o som sai e quanto, em que rede estou e se ela funciona. O controle principal é grande e se mexe com o som e a internet de verdade. As trocas ocasionais abrem com um clique.'],['C','Direção C: blocos','Tudo em blocos, com os volumes em pé, como numa mesa de som. É a mais diferente. Cabem poucos apps, e os nomes compridos cortam.']];
+document.getElementById('tudo').innerHTML=secoes.map(([k,t,l])=>`<section id="s${k}"><h2>${t}</h2><p class="leg">${l}</p><div class="par">${['escuro','claro'].map(m=>`<div class="mesa ${m}">${S[k]()+N[k]()}</div>`).join('')}</div></section>`).join('')+`<section id="sBx"><h2>A direção B em outros painéis</h2><p class="leg">Bateria e controles, para ver se a linguagem se repete bem. A saúde da bateria é a deste notebook.</p><div class="par">${['escuro','claro'].map(m=>`<div class="mesa ${m}">${bat()+ctr()}</div>`).join('')}</div></section>`;
+document.addEventListener('input',e=>{const c=e.target.parentElement,v=e.target.value;c.style.setProperty('--v',v);c.querySelectorAll('.num').forEach(n=>n.textContent=v);if(c.classList.contains('fino')){const n=c.parentElement.querySelector('.num');if(n)n.textContent=v}});
+</script></body></html>
