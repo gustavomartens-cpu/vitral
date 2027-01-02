@@ -117,7 +117,7 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
         _aberto = true;
         _fonteApps.Mudou += LerApps;
         _fonteApps.Abrir();
-        LerApps();
+        if (_aberto) LerApps(); // a fonte espera um pouco ao abrir, e o painel pode ter fechado nesse meio
     }
 
     /// O painel fechou: solta os apps; a próxima abertura começa do zero.

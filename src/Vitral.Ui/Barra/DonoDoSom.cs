@@ -25,6 +25,7 @@ public static class DonoDoSom
         if (string.Equals(caminho, pai, StringComparison.OrdinalIgnoreCase)) return true;
         var nome = Path.GetFileNameWithoutExtension(caminho);
         if (nome.Equals("msedgewebview2", StringComparison.OrdinalIgnoreCase)) return true; // o miolo web de outro app
+        if (caminho.Contains(@"\steamapps\", StringComparison.OrdinalIgnoreCase)) return false; // jogo, mesmo com nome de "Steam…"
         return (Path.GetDirectoryName(caminho) + "\\").StartsWith(Path.GetDirectoryName(pai) + "\\", StringComparison.OrdinalIgnoreCase)
             && nome.StartsWith(Path.GetFileNameWithoutExtension(pai), StringComparison.OrdinalIgnoreCase);
     }

@@ -29,7 +29,7 @@ internal sealed class FonteVolumeAppsWindows(Dispatcher ui) : IFonteVolumeApps, 
         var e = _atual = new Execucao(this);
         e.Comecar();
         // O painel se mede ao abrir: uma espera curta pela primeira foto evita que ele cresça já na tela.
-        if (e.Primeira.Wait(EsperaPrimeiraMs)) Sessoes = e.Foto;
+        if (e.Primeira.Wait(EsperaPrimeiraMs) && _atual == e) Sessoes = e.Foto;
     }
 
     public void Fechar()
@@ -91,15 +91,21 @@ internal sealed class FonteVolumeAppsWindows(Dispatcher ui) : IFonteVolumeApps, 
             _pedidos++; // thread da interface
             Pedir(() =>
             {
-                foreach (var s in _sessoes.Where(s => s.App.Chave == chave))
+                try
                 {
-                    // Uma sessão que acabou de encerrar recusa; as outras do app seguem.
-                    int erro = mudanca(s.Som, Nossa);
-                    if (erro < 0) LogBarra.Info($"VolumeApps: uma sessão recusou a mudança (0x{erro:X8})");
-                    s.Ler();
+                    foreach (var s in _sessoes.Where(s => s.App.Chave == chave))
+                    {
+                        // Uma sessão que acabou de encerrar recusa; as outras do app seguem.
+                        int erro = mudanca(s.Som, Nossa);
+                        if (erro < 0) LogBarra.Info($"VolumeApps: uma sessão recusou a mudança (0x{erro:X8})");
+                        s.Ler();
+                    }
                 }
-                _atendidos++;
-                Publicar();
+                finally
+                {
+                    _atendidos++; // mesmo com falha: sem isto nenhuma foto valeria mais
+                    Publicar();
+                }
             });
         }
 
@@ -125,6 +131,8 @@ internal sealed class FonteVolumeAppsWindows(Dispatcher ui) : IFonteVolumeApps, 
                     _enumerador.UnregisterEndpointNotificationCallback(this);
                     Marshal.ReleaseComObject(_enumerador);
                 });
+                // Ler um ícone cria um Dispatcher (com janela oculta) nesta thread: sem encerrar, ele sobraria a cada abertura.
+                Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
             }
         }
 
@@ -141,9 +149,10 @@ internal sealed class FonteVolumeAppsWindows(Dispatcher ui) : IFonteVolumeApps, 
             if (!_ligada || _enumerador is null) return;
             SoltarSessoes();
             IReadOnlyDictionary<uint, uint>? pais = null;
-            Marshal.ThrowExceptionForHR(_enumerador.EnumAudioEndpoints(Saida, DispositivoAtivo, out var saidas));
+            IMMDeviceCollection? saidas = null;
             try
             {
+                Marshal.ThrowExceptionForHR(_enumerador.EnumAudioEndpoints(Saida, DispositivoAtivo, out saidas));
                 saidas.GetCount(out uint quantas);
                 for (uint i = 0; i < quantas; i++)
                 {
@@ -151,8 +160,11 @@ internal sealed class FonteVolumeAppsWindows(Dispatcher ui) : IFonteVolumeApps, 
                     Fazer(() => LerSaida(saidas, indice, () => pais ??= IdentidadeDoSom.Pais()));
                 }
             }
-            finally { Marshal.ReleaseComObject(saidas); }
-            Publicar();
+            finally
+            {
+                if (saidas is not null) Marshal.ReleaseComObject(saidas);
+                Publicar(); // numa falha geral, a lista vazia: as linhas antigas não mandam em mais nada
+            }
         }
 
         private void LerSaida(IMMDeviceCollection saidas, uint indice, Func<IReadOnlyDictionary<uint, uint>> pais)

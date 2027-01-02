@@ -45,6 +45,17 @@ public sealed class PainelVolumeAppsTests
     }
 
     [Fact]
+    public void Fechado_no_meio_da_abertura_fica_vazio()
+    {
+        _apps.Sessoes = [S("a")];
+        using var vm = new PainelVolumeViewModel(new VolumeParado(), new SemDispositivos(), null, _apps);
+        _apps.AoAbrir = vm.Fechar;
+        vm.Abrir();
+        Assert.Empty(vm.Apps);
+        Assert.False(vm.MostrarApps);
+    }
+
+    [Fact]
     public void Descartar_com_o_painel_aberto_solta_a_fonte()
     {
         Aberto(S("a")).Dispose();
@@ -182,7 +193,8 @@ public sealed class PainelVolumeAppsTests
         public List<string> Pedidos { get; } = [];
         public event Action? Mudou;
         public void Disparar() => Mudou?.Invoke();
-        public void Abrir() => Aberturas++;
+        public Action? AoAbrir;
+        public void Abrir() { Aberturas++; AoAbrir?.Invoke(); }
         public void Fechar() => Fechamentos++;
         public void Definir(string chave, int volume) => Pedidos.Add($"{chave}={volume}");
         public void DefinirMudo(string chave, bool mudo) => Pedidos.Add($"{chave} mudo={mudo}");

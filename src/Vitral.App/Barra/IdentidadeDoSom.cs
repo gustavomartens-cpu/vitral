@@ -108,7 +108,8 @@ internal sealed partial class IdentidadeDoSom
         try
         {
             icone = (dono.AppId is null ? null : IconeDoIniciar(dono.AppId))
-                ?? (dono.Caminho.Length == 0 ? null : IconImageConverter.GetImageFromAssociatedIcon(dono.Caminho, IconSize.Large));
+                // "\Device\…" (processo que o Windows não deixou ler) não abre: fica o símbolo genérico da tela.
+                ?? (dono.Caminho.Length == 0 || dono.Caminho.StartsWith(@"\Device\", StringComparison.OrdinalIgnoreCase) ? null : IconImageConverter.GetImageFromAssociatedIcon(dono.Caminho, IconSize.Large));
             if (icone is { CanFreeze: true, IsFrozen: false }) icone.Freeze(); // vai para a thread da interface
         }
         catch (Exception e) when (e is not OutOfMemoryException) { LogBarra.Erro("IdentidadeDoSom.Icone", e); }

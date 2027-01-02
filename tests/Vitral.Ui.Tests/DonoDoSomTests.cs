@@ -23,6 +23,10 @@ public sealed class DonoDoSomTests
         Assert.Equal(0, DonoDoSom.Escolher([P(@"G:\Steam\steamapps\common\Jogo\jogo.exe"), P(@"G:\Steam\steam.exe")]));
 
     [Fact]
+    public void Jogo_da_Steam_com_nome_parecido_continua_sendo_o_jogo() =>
+        Assert.Equal(0, DonoDoSom.Escolher([P(@"G:\Steam\steamapps\common\SteamWorld Dig\SteamWorldDig.exe"), P(@"G:\Steam\steam.exe")]));
+
+    [Fact]
     public void Nome_parecido_em_outra_pasta_nao_junta() =>
         Assert.Equal(0, DonoDoSom.Escolher([P(@"G:\Steam2\steamgame.exe"), P(@"G:\Steam\steam.exe")]));
 

@@ -366,6 +366,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
             if (aberto == Painel.Nenhum) return;
 
             var janelaPainel = JanelaDoPainel(aberto);
+            if (_coordenador.Aberto != aberto) return; // fechou ou trocou enquanto este se preparava
             Window? ilha = aberto switch { Painel.Calendario or Painel.Pendencias or Painel.Notificacoes => _relogio, _ => _status };
             if (janelaPainel is null || ilha is null)
             {
