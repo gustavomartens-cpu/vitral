@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -6,7 +7,11 @@ using Vitral.Core.Agenda;
 namespace Vitral.Ui.Barra;
 
 public sealed record DiaCalendario(int Numero, bool DoMes, bool Hoje, bool TemCompromisso = false, DateOnly Data = default,
-    bool Escolhido = false);
+    bool Escolhido = false)
+{
+    /// Para o leitor de tela.
+    public string Nome => Data.ToString("d 'de' MMMM", CultureInfo.GetCultureInfo("pt-BR")) + (Hoje ? ", hoje" : "") + (TemCompromisso ? ", com compromisso" : "");
+}
 
 /// Um compromisso na lista do dia. <paramref name="Horario"/>: "Dia inteiro" ou "14:30–15:30". <paramref name="Falta"/>: só no
 /// próximo de hoje.
@@ -36,7 +41,7 @@ public sealed partial class CalendarioViewModel : ObservableObject, IDisposable
     /// O mês ou o dia à vista não é o de hoje: aparece o "Hoje".
     [ObservableProperty] private bool _foraDeHoje;
     [ObservableProperty] private string _dataPorExtenso = "";
-    [ObservableProperty] private IReadOnlyList<DiaCalendario> _dias = [];
+    public ObservableCollection<DiaCalendario> Dias { get; } = [];
     [ObservableProperty] private DateOnly _diaEscolhido;
     [ObservableProperty] private string _tituloDoDia = "Hoje";
     [ObservableProperty] private IReadOnlyList<ItemCompromisso> _doDia = [];
@@ -88,12 +93,12 @@ public sealed partial class CalendarioViewModel : ObservableObject, IDisposable
         var hoje = _agora.Agora.Date;
         var inicio = _mes.AddDays(-(int)_mes.DayOfWeek);
         var marcados = _agenda is null ? null : RegrasAgenda.DiasComCompromisso(_agenda.Compromissos, _mes.Year, _mes.Month, _agenda.Fuso);
-        Dias = Enumerable.Range(0, 42)
+        Dias.Igualar(Enumerable.Range(0, 42)
             .Select(i => inicio.AddDays(i))
             .Select(d => new DiaCalendario(d.Day, d.Month == _mes.Month, d == hoje,
                 d.Month == _mes.Month && marcados?.Contains(d.Day) == true, DateOnly.FromDateTime(d),
                 _agenda is not null && DateOnly.FromDateTime(d) == DiaEscolhido))
-            .ToList();
+            .ToList());
         Titulo = _mes.ToString("MMMM 'de' yyyy", PtBr);
         NumeroDeHoje = hoje.Day;
         string semana = hoje.ToString("dddd", PtBr);

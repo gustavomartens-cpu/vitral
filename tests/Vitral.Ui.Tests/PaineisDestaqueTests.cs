@@ -10,6 +10,8 @@ public sealed class AparelhosDeSomTests
     [InlineData("Alto-falantes (HyperX DuoCast)", TipoSom.AltoFalante, "HyperX DuoCast", "Alto-falantes", "HyperX DuoCast")]
     [InlineData("Alto-falantes (Realtek(R) Audio)", TipoSom.AltoFalante, "Realtek(R) Audio", "Alto-falantes", "Realtek Audio")]
     [InlineData("Odyssey G50SF (NVIDIA High Definition Audio)", TipoSom.Tela, "NVIDIA High Definition Audio", "Odyssey G50SF", "Monitor")]
+    [InlineData("Altofalantes (2- Realtek(R) Audio)", TipoSom.AltoFalante, "Realtek(R) Audio", "Altofalantes", "Realtek Audio")]
+    [InlineData("Fone (USB) Realtek)", TipoSom.Fone, "Realtek", "Fone (USB) Realtek)", null)]
     [InlineData("Fone do Gustavo", TipoSom.Fone, null, "Fone do Gustavo", null)]
     [InlineData("Saída (A)", TipoSom.Outro, "B", "Saída (A)", null)]
     [InlineData(" (X)", TipoSom.Outro, "X", " (X)", null)]

@@ -18,6 +18,12 @@ internal static class CoreAudio
     /// PKEY_Device_FriendlyName
     public static readonly PropertyKey NomeAmigavel = new(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 14);
 
+    /// PKEY_DeviceInterface_FriendlyName: a placa ("HyperX DuoCast").
+    public static readonly PropertyKey NomeDaPlaca = new(new Guid("b3f8fa53-0004-438e-9003-51a46e139bfc"), 6);
+
+    /// PKEY_AudioEndpoint_FormFactor: alto-falante, fone, tela...
+    public static readonly PropertyKey Formato = new(new Guid("1da5d803-d492-4edd-8c23-e0c0ffee7f0e"), 0);
+
     [DllImport("ole32.dll")] public static extern int PropVariantClear(ref PropVariant valor);
 }
 
@@ -100,6 +106,12 @@ internal interface IAudioEndpointVolume
     [PreserveSig] int GetChannelVolumeLevelScalar(uint canal, out float nivel);
     [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mudo, ref Guid contexto);
     [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mudo);
+}
+
+[ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IAudioMeterInformation
+{
+    [PreserveSig] int GetPeakValue(out float pico);
 }
 
 [ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")]

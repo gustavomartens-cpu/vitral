@@ -18,7 +18,11 @@ internal sealed partial class JanelaPainel : Window
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static partial IntPtr GetLong(IntPtr h, int i);
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static partial IntPtr SetLong(IntPtr h, int i, IntPtr v);
 
+    /// Abaixo disto a tela é baixa: as listas abrem inteiras e só o painel rola, em vez de uma rolagem dentro da outra.
+    private const double TelaBaixa = 720;
+
     private readonly Border _casca;
+    private readonly ScrollViewer _rolagem;
     private System.Windows.Threading.DispatcherTimer? _vigiaMenu;
     private DateTime _inicioMenu;
     private bool _vistoMenu;
@@ -56,6 +60,9 @@ internal sealed partial class JanelaPainel : Window
             BorderThickness = new Thickness(1),
             Padding = new Thickness(16, 14, 16, 14),
         };
+        // O conteúdo ocupa também a faixa da barra, que só aparece quando o painel não cabe na tela.
+        _rolagem = new ScrollViewer { Style = (Style)Application.Current.Resources["RolagemDoPainel"], Margin = new Thickness(0, 0, -11, 0) };
+        _casca.Child = _rolagem;
         Content = _casca;
         VidroIlha.Preparar(this, _casca);
         SourceInitialized += (_, _) =>
@@ -134,14 +141,22 @@ internal sealed partial class JanelaPainel : Window
 
     public object? Conteudo
     {
-        get => _casca.Child;
-        set => _casca.Child = (UIElement?)value;
+        get => _rolagem.Content;
+        set
+        {
+            if (value is FrameworkElement e) e.Margin = new Thickness(0, 0, 11, 0); // a faixa da barra de rolagem fica fora do conteúdo
+            _rolagem.Content = value;
+        }
     }
 
     /// Mostra em <paramref name="posicao"/> (DIPs do monitor de escala <paramref name="dpi"/>), assentando de cima com o
     /// conteúdo em cascata. Sem <paramref name="ativar"/> (aberto pelo mouse), não tira o foco de onde se está digitando.
-    public void Mostrar(Retangulo posicao, uint dpi, bool ativar = true)
+    public void Mostrar(Retangulo posicao, uint dpi, double alturaMaxima, bool ativar = true)
     {
+        MaxHeight = alturaMaxima;
+        if (alturaMaxima < TelaBaixa) Resources["AlturaLista"] = double.PositiveInfinity;
+        else Resources.Remove("AlturaLista");
+        _rolagem.ScrollToTop();
         PosicaoNativa.Colocar(this, posicao.X, posicao.Y, dpi);
         ShowActivated = ativar;
         Show();

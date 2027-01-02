@@ -61,7 +61,7 @@ internal sealed class FonteDispositivosAudioWindows : IFonteDispositivosAudio, I
                     try
                     {
                         dispositivo.GetId(out string id);
-                        lista.Add(new DispositivoAudio(id, Nome(dispositivo) ?? id, id == padrao));
+                        lista.Add(Ler(dispositivo, id, id == padrao));
                     }
                     finally { Marshal.ReleaseComObject(dispositivo); }
                 }
@@ -72,18 +72,43 @@ internal sealed class FonteDispositivosAudioWindows : IFonteDispositivosAudio, I
         return lista;
     }
 
-    private static string? Nome(IMMDevice dispositivo)
+    private static DispositivoAudio Ler(IMMDevice dispositivo, string id, bool padrao)
     {
-        if (dispositivo.OpenPropertyStore(CoreAudio.SomenteLeitura, out var propriedades) != 0) return null;
+        if (dispositivo.OpenPropertyStore(CoreAudio.SomenteLeitura, out var propriedades) != 0) return new DispositivoAudio(id, id, padrao);
         try
         {
-            var chave = CoreAudio.NomeAmigavel;
-            if (propriedades.GetValue(ref chave, out var valor) != 0) return null;
-            try { return valor.Tipo == 31 /* VT_LPWSTR */ ? Marshal.PtrToStringUni(valor.Ponteiro) : null; }
-            finally { CoreAudio.PropVariantClear(ref valor); }
+            return new DispositivoAudio(id, Valor(propriedades, CoreAudio.NomeAmigavel) as string ?? id, padrao,
+                Tipo(Valor(propriedades, CoreAudio.Formato) as uint?), Valor(propriedades, CoreAudio.NomeDaPlaca) as string);
         }
         finally { Marshal.ReleaseComObject(propriedades); }
     }
+
+    /// Texto ou número; null quando o aparelho não informa.
+    private static object? Valor(IPropertyStore propriedades, PropertyKey chave)
+    {
+        if (propriedades.GetValue(ref chave, out var valor) != 0) return null;
+        try
+        {
+            return valor.Tipo switch
+            {
+                31 /* VT_LPWSTR */ => Marshal.PtrToStringUni(valor.Ponteiro),
+                19 /* VT_UI4 */ => (uint)(valor.Ponteiro.ToInt64() & 0xFFFFFFFF),
+                _ => null,
+            };
+        }
+        finally { CoreAudio.PropVariantClear(ref valor); }
+    }
+
+    /// EndpointFormFactor.
+    private static TipoSom Tipo(uint? formato) => formato switch
+    {
+        1 => TipoSom.AltoFalante,
+        3 => TipoSom.Fone,
+        4 => TipoSom.Microfone,
+        5 => TipoSom.Headset,
+        9 => TipoSom.Tela,
+        _ => TipoSom.Outro,
+    };
 
     public IReadOnlyList<DispositivoAudio> Entradas { get; private set; } = [];
 

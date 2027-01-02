@@ -11,11 +11,14 @@ namespace Vitral.App.Barra;
 /// ViewModel, limpa a caixa quando ele zera a senha, dá o foco quando uma rede pede senha e conecta com Enter.
 public partial class PainelWifi : UserControl
 {
+    private readonly DispatcherTimer _tique = new() { Interval = TimeSpan.FromSeconds(1) };
     private PainelWifiViewModel? _vm;
 
     public PainelWifi()
     {
         InitializeComponent();
+        _tique.Tick += (_, _) => _vm?.Tique();
+        IsVisibleChanged += (_, _) => _tique.IsEnabled = IsVisible; // o tráfego só com o painel aberto
         DataContextChanged += (_, _) =>
         {
             if (_vm is not null) _vm.PropertyChanged -= AoMudarVm;

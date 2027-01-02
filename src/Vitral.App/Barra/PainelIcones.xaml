@@ -1,20 +1,25 @@
 <UserControl x:Class="Vitral.App.Barra.PainelIcones"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Ícones dos apps (spec da doca §7). DataContext: PainelIconesViewModel. -->
+    <!-- Ícones dos apps (spec da doca §7 e dos painéis §4.6). DataContext: PainelIconesViewModel. -->
     <StackPanel>
-        <TextBlock Text="ÍCONES DOS APPS" Style="{StaticResource TituloPainel}" />
-        <ItemsControl ItemsSource="{Binding Icones}" Focusable="False">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <TextBlock Text="Apps em segundo plano" Style="{StaticResource NomePainel}" Margin="0,0,0,8" />
+        <TextBlock Text="Nenhum app em segundo plano" Foreground="{DynamicResource TextoSecundario}" Margin="0,2,0,4"
+                   Visibility="{Binding Vazio, Converter={StaticResource BoolParaVisivel}}" />
+        <ItemsControl ItemsSource="{Binding Icones}" Focusable="False" Margin="-3,0,-3,-3">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" VerticalAlignment="Top" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border x:Name="Fundo" Width="38" Height="38" CornerRadius="8" Background="Transparent" Cursor="Hand"
+                    <Border x:Name="Fundo" Height="62" Margin="3" Padding="5,0" CornerRadius="{StaticResource RaioCartao}" Background="{DynamicResource Superficie}" Cursor="Hand"
                             ToolTip="{Binding Titulo}" MouseUp="Icone_Clique">
-                        <Image Source="{Binding Imagem}" Width="18" Height="18" />
+                        <StackPanel VerticalAlignment="Center">
+                            <Image Source="{Binding Imagem}" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock Text="{Binding Nome}" FontSize="11" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                        </StackPanel>
                     </Border>
                     <DataTemplate.Triggers>
                         <Trigger SourceName="Fundo" Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SuperficieHover}" />
+                            <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SuperficieBotao}" />
                         </Trigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>

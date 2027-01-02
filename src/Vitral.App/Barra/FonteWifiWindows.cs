@@ -89,7 +89,8 @@ internal sealed class FonteWifiWindows : IFonteWifi, IDisposable
                     : [];
                 if (conectada is not null && redes.All(r => r.Nome != conectada))
                     redes.Add(new RedeWifi(conectada, 4, true, true, true, false)); // sem localização a lista vem vazia
-                estado = new EstadoWifi(true, ligado, _permissaoLocalizacao, redes);
+                estado = new EstadoWifi(true, ligado, _permissaoLocalizacao, redes, FonteRedeWindows.AcessoDe(perfil),
+                    conectada is null ? null : Detalhes(_adaptador));
             }
         }
         catch (Exception e) { LogBarra.Erro("Wifi.Ler", e); }
@@ -99,6 +100,14 @@ internal sealed class FonteWifiWindows : IFonteWifi, IDisposable
             Atual = estado;
             Mudou?.Invoke();
         });
+    }
+
+    /// Banda e geração só pela antena conectada: pelo nome da rede seria palpite. A antena fora da lista deixa a banda sem dado.
+    private static DetalhesRede? Detalhes(WiFiAdapter adaptador)
+    {
+        if (ConexaoWlan.Ler(adaptador.NetworkAdapter.NetworkAdapterId) is not { } antena) return null;
+        var rede = adaptador.NetworkReport.AvailableNetworks.FirstOrDefault(r => string.Equals(r.Bssid, antena.Endereco, StringComparison.OrdinalIgnoreCase));
+        return new DetalhesRede(rede?.ChannelCenterFrequencyInKilohertz, EtiquetasRede.Geracao(antena.Padrao), antena.BitsPorSegundo);
     }
 
     private static bool Protegida(WiFiAvailableNetwork r) =>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Imagens dos painéis da barra com os estilos reais e dados de mentira, sem iniciar o Vitral. "sonda" lê as fontes deste PC (só leitura). Fora da solução. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Vitral.App\Vitral.App.csproj" />
+  </ItemGroup>
+</Project>

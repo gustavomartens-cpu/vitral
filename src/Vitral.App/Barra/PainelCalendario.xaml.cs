@@ -1,25 +1,31 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
+using System.Windows.Threading;
 using Vitral.Ui.Barra;
 
 namespace Vitral.App.Barra;
 
 public partial class PainelCalendario : UserControl
 {
-    public PainelCalendario() => InitializeComponent();
+    private readonly DispatcherTimer _tique = new() { Interval = TimeSpan.FromSeconds(15) };
+
+    public PainelCalendario()
+    {
+        InitializeComponent();
+        _tique.Tick += (_, _) => (DataContext as CalendarioViewModel)?.Tique(); // o "em 40 min" anda
+        IsVisibleChanged += (_, _) => _tique.IsEnabled = IsVisible;
+    }
 
     /// O compromisso abre no Google Agenda ou no Outlook, no navegador.
-    private void Compromisso_Clique(object sender, MouseButtonEventArgs e)
+    private void Compromisso_Clique(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is ItemCompromisso { LinkEvento: { } link }) Abrir(link);
     }
 
     /// "Entrar": o link da reunião (Meet, Teams, Zoom).
-    private void Entrar_Clique(object sender, MouseButtonEventArgs e)
+    private void Entrar_Clique(object sender, RoutedEventArgs e)
     {
-        e.Handled = true; // não abre também o evento
         if (((FrameworkElement)sender).DataContext is ItemCompromisso { LinkReuniao: { } link }) Abrir(link);
     }
 

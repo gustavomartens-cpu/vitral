@@ -90,10 +90,18 @@ public enum TipoSom { Outro, AltoFalante, Fone, Headset, Tela, Microfone }
 /// <param name="Placa">A parte entre parênteses, quando o Windows a informa à parte.</param>
 public sealed record DispositivoAudio(string Id, string Nome, bool Padrao, TipoSom Tipo = TipoSom.Outro, string? Placa = null)
 {
-    private string? Fim => string.IsNullOrWhiteSpace(Placa) ? null : $" ({Placa})";
-
-    /// O nome sem a placa: "Alto-falantes", "Odyssey G50SF".
-    public string Titulo => Fim is { } f && Nome.Length > f.Length && Nome.EndsWith(f, StringComparison.Ordinal) ? Nome[..^f.Length] : Nome;
+    /// O nome sem a placa: "Alto-falantes", "Odyssey G50SF". O Windows numera a placa reinstalada: "Alto-falantes (2- Realtek Audio)".
+    public string Titulo
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Placa) || !Nome.EndsWith($"{Placa})", StringComparison.Ordinal)) return Nome;
+            int abre = Nome.LastIndexOf(" (", Nome.Length - Placa.Length - 1, StringComparison.Ordinal);
+            if (abre <= 0) return Nome;
+            string numero = Nome[(abre + 2)..^(Placa.Length + 1)];
+            return numero.Length == 0 || (numero.EndsWith("- ", StringComparison.Ordinal) && int.TryParse(numero[..^2], out _)) ? Nome[..abre] : Nome;
+        }
+    }
 
     /// A linha de baixo: a placa. Numa tela, a placa de vídeo não diz nada a quem usa: fica "Monitor".
     public string? Detalhe => Tipo == TipoSom.Tela ? "Monitor"
