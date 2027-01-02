@@ -49,6 +49,8 @@ public sealed class LetraTests : IDisposable
     [InlineData("Janela - Ao Vivo | Acústico", "janela")]
     [InlineData("Janela (feat. Fulano)", "janela")]
     [InlineData("Janela [Remastered 2009]", "janela")]
+    [InlineData("Tema - Alive", "tema alive")]
+    [InlineData("Tema (Inversion)", "tema inversion")]
     [InlineData("Água-Viva", "agua viva")]
     [InlineData("Viver Ao Vivo", "viver ao vivo")]
     public void Titulo_comparavel(string titulo, string esperado) => Assert.Equal(esperado, MusicaCerta.Chave(titulo));
@@ -83,6 +85,9 @@ public sealed class LetraTests : IDisposable
         Assert.NotNull(MusicaCerta.Escolher([C("夜", "歌手")], Pedido with { Titulo = "夜", Artista = "歌手" }));
         Assert.Null(MusicaCerta.Escolher([C("???", "!!!")], Pedido with { Titulo = "...", Artista = "!!!" })); // nada para comparar
     }
+
+    [Fact]
+    public void Titulo_com_emoji_cortado_nao_derruba() => Assert.Equal("janela", MusicaCerta.Chave("Janela \uD83D"));
 
     // --- busca
 
@@ -119,6 +124,7 @@ public sealed class LetraTests : IDisposable
 
     [Theory]
     [InlineData(HttpStatusCode.NotFound, "{}")]
+    [InlineData(HttpStatusCode.BadRequest, "recusado")]
     [InlineData(HttpStatusCode.OK, null)]
     public async Task Sem_tempo_no_get_procura_na_busca(HttpStatusCode codigo, string? corpo)
     {
@@ -177,7 +183,13 @@ public sealed class LetraTests : IDisposable
     {
         public List<PedidoLetra> Pedidos { get; } = [];
         public ResultadoBusca Resposta { get; set; } = new([new(S(1), "um"), new(S(2), "dois")]);
-        public Task<ResultadoBusca> BuscarAsync(PedidoLetra p, CancellationToken c) { Pedidos.Add(p); return Task.FromResult(Resposta); }
+        public TaskCompletionSource? Segurar { get; set; }
+        public async Task<ResultadoBusca> BuscarAsync(PedidoLetra p, CancellationToken c)
+        {
+            lock (Pedidos) Pedidos.Add(p);
+            if (Segurar is { } s) await s.Task;
+            return Resposta;
+        }
     }
 
     private DateTime _agora = new(2027, 1, 1, 12, 0, 0);
@@ -249,6 +261,53 @@ public sealed class LetraTests : IDisposable
         reaberto.Ligada = false;
         reaberto.Ligada = true;
         Assert.NotNull(await reaberto.BuscarAsync(Pedido, default));
+    }
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData("desligar")]
+    public async Task Tirada_ou_desligada_durante_a_busca_nao_aparece(string como)
+    {
+        var b = new Busca { Segurar = new() };
+        var s = Servico(b);
+        s.Ligada = true;
+        var busca = s.BuscarAsync(Pedido, default);
+        if (como == "x") s.Esconder(Pedido); else s.Ligada = false;
+        b.Segurar.SetResult();
+        Assert.Null(await busca);
+    }
+
+    [Fact]
+    public async Task Um_pedido_por_vez_e_a_cancelada_na_fila_nao_sai()
+    {
+        var b = new Busca { Segurar = new() };
+        var s = Servico(b);
+        s.Ligada = true;
+        using var trocou = new CancellationTokenSource();
+        var primeira = s.BuscarAsync(Pedido, default);
+        var segunda = s.BuscarAsync(Pedido with { Titulo = "Pulada" }, trocou.Token);
+        var terceira = s.BuscarAsync(Pedido with { Titulo = "Última" }, default);
+        trocou.Cancel();
+        Assert.Null(await segunda);
+        b.Segurar.SetResult();
+        Assert.NotNull(await primeira);
+        Assert.NotNull(await terceira);
+        Assert.Equal(["Janela", "Última"], b.Pedidos.Select(p => p.Titulo));
+    }
+
+    [Fact]
+    public async Task Busca_cancelada_nao_conta_como_falha()
+    {
+        var b = new Busca { Segurar = new(), Resposta = new(null, Falhou: true) };
+        var s = Servico(b);
+        s.Ligada = true;
+        using var trocou = new CancellationTokenSource();
+        var busca = s.BuscarAsync(Pedido, trocou.Token);
+        trocou.Cancel();
+        b.Segurar.SetResult();
+        Assert.Null(await busca);
+        b.Resposta = new([new(S(1), "um"), new(S(2), "dois")]);
+        Assert.NotNull(await s.BuscarAsync(Pedido with { Titulo = "Outra" }, default));
     }
 
     [Fact]

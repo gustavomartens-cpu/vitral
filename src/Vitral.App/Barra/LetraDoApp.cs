@@ -12,7 +12,7 @@ internal static class LetraDoApp
         new BuscadorLrclib(new HttpClient(new SocketsHttpHandler { UseCookies = false, PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30) })
         {
             Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 4 * 1024 * 1024,
-        }, typeof(LetraDoApp).Assembly.GetName().Version?.ToString(3) ?? "0"), () => DateTime.Now);
+        }, typeof(LetraDoApp).Assembly.GetName().Version?.ToString(3) ?? "0"), () => new DateTime(Environment.TickCount64 * TimeSpan.TicksPerMillisecond)); // não muda com o relógio do PC
 }
 
 /// Um DispatcherTimer de um tiro só.

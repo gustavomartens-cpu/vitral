@@ -16,8 +16,8 @@ public static partial class MusicaCerta
     public const double Folga = 3;
 
     private const string Versoes = @"feat\b|ft\.|with\b|remaster|live\b|ao vivo|ac[úu]stic|acoustic|vers[ãa]o|version|edit\b|mono\b|stereo\b";
-    [GeneratedRegex(@"\s*[\(\[][^\)\]]*(?:" + Versoes + @")[^\)\]]*[\)\]]", RegexOptions.IgnoreCase)] private static partial Regex EntreParenteses();
-    [GeneratedRegex(@"\s+-\s+.*(?:" + Versoes + ").*$", RegexOptions.IgnoreCase)] private static partial Regex DepoisDoTraco();
+    [GeneratedRegex(@"\s*[\(\[][^\)\]]*\b(?:" + Versoes + @")[^\)\]]*[\)\]]", RegexOptions.IgnoreCase)] private static partial Regex EntreParenteses();
+    [GeneratedRegex(@"\s+-\s+.*\b(?:" + Versoes + ").*$", RegexOptions.IgnoreCase)] private static partial Regex DepoisDoTraco();
 
     /// O título sem "Remastered", "Ao Vivo", "feat."...: só entre parênteses ou depois de " - ".
     public static string Limpo(string titulo)
@@ -35,7 +35,9 @@ public static partial class MusicaCerta
     public static string Simples(string texto)
     {
         var s = new StringBuilder();
-        foreach (char c in texto.Normalize(NormalizationForm.FormD))
+        try { texto = texto.Normalize(NormalizationForm.FormD); }
+        catch (ArgumentException) { } // emoji cortado ao meio no título: compara como veio
+        foreach (char c in texto)
         {
             if (char.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark) continue;
             if (char.IsLetterOrDigit(c)) s.Append(char.ToLowerInvariant(c));

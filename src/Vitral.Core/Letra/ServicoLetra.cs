@@ -22,7 +22,7 @@ public sealed class ServicoLetra : IServicoLetra
 {
     public const string Arquivo = "letra.json";
     private const int NaMemoria = 20, EscondidasMaximo = 500;
-    private static readonly TimeSpan EsperaMinima = TimeSpan.FromSeconds(60), EsperaMaxima = TimeSpan.FromHours(1);
+    private static readonly TimeSpan EsperaMinima = TimeSpan.FromSeconds(60), EsperaMaxima = TimeSpan.FromDays(7);
     private static readonly JsonSerializerOptions Opcoes = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     private sealed record Dados(bool Ligada, List<string>? Escondidas);
@@ -109,8 +109,14 @@ public sealed class ServicoLetra : IServicoLetra
 
     private bool Lembrada(PedidoLetra pedido, out IReadOnlyList<LinhaLetra>? linhas)
     {
-        foreach (var m in _memoria)
-            if (m.Pedido == pedido) { linhas = m.Linhas; return true; }
+        for (var no = _memoria.First; no is not null; no = no.Next)
+            if (no.Value.Pedido == pedido)
+            {
+                _memoria.Remove(no); // a usada agora é a última a sair
+                _memoria.AddFirst(no);
+                linhas = no.Value.Linhas;
+                return true;
+            }
         linhas = null;
         return false;
     }

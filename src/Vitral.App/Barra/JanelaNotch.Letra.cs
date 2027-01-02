@@ -15,6 +15,7 @@ internal sealed partial class JanelaNotch
     private readonly Grid _painelLetra = new() { Height = NotchMedidas.AlturaLetra, Visibility = Visibility.Collapsed };
     private readonly TextBlock _letraAnterior = LinhaDaLetra(), _letraAtual = LinhaDaLetra(), _letraProxima = LinhaDaLetra();
     private LetraViewModel? _letra;
+    private bool _letraApareceu;
 
     public LetraViewModel? Letra
     {
@@ -70,6 +71,18 @@ internal sealed partial class JanelaNotch
         _linhaMidia.Children.Add(_painelLetra);
         IsVisibleChanged += (_, _) => AvisarMouseALetra();
         Closed += (_, _) => Letra = null;
+    }
+
+    /// O corpo cresce e encolhe pela mola, mas a linha do relógio fica na altura dela: com a letra, a sobra é grande e o
+    /// conteúdo saltaria para baixo. Quem nunca viu a letra fica com a linha solta, como antes.
+    private void FirmarLinhaDoRelogio(bool normal, bool cartao)
+    {
+        _letraApareceu |= _letra?.Visivel == true;
+        var linha = _conteudo.RowDefinitions[0];
+        bool firme = _letraApareceu && normal;
+        double altura = Formas.Altura + (cartao ? NotchMedidas.AlturaLinhaMidia - _capaCartao.Height - _linhaMidia.Margin.Bottom : 0);
+        linha.MinHeight = firme && cartao ? altura : 0;
+        linha.MaxHeight = firme ? altura : double.PositiveInfinity;
     }
 
     private bool LetraVisivel => CartaoVisivel && _letra?.Visivel == true;

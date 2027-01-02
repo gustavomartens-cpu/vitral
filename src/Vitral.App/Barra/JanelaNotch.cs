@@ -708,8 +708,7 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
         Trocar(_direita, mostrar: laterais, animar);
         Trocar(_linhaMidia, mostrar: laterais && CartaoVisivel, animar);
 
-        // Com a letra, a linha do relógio guarda a altura dela enquanto o corpo cresce ou encolhe.
-        _conteudo.RowDefinitions[0].MinHeight = _letra?.Visivel == true && modo is ModoNotch.Normal or ModoNotch.Lembrete ? Formas.Altura : 0;
+        FirmarLinhaDoRelogio(modo is ModoNotch.Normal or ModoNotch.Lembrete, laterais && CartaoVisivel);
         Mover(largura, altura, raio, animar);
         AvisarMouseALetra();
     }

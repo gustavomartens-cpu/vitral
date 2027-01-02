@@ -133,10 +133,10 @@ public sealed class LetraTests
         using var vm = ComMouse(Musica(12));
         _agora.Agora = Lida.AddSeconds(100);
         _midia.Atual = Musica(12, titulo: "Outra"); // título novo com o tempo da anterior
-        Assert.False(vm.Visivel);
+        Assert.Equal((true, "", "♪", ""), (vm.Visivel, vm.Anterior, vm.Atual, vm.Proxima)); // guarda o lugar, sem a letra anterior
         Assert.Single(_servico.Pedidos);
         _midia.Atual = Musica(0, titulo: "Outra", duracao: 180, lida: Lida.AddSeconds(100));
-        Assert.Equal([LetraViewModel.Sossego], _despertador.Pendentes); // um só, recomeçado
+        Assert.Equal([LetraViewModel.GuardaLugar, LetraViewModel.Sossego], _despertador.Pendentes);
         _agora.Agora = Lida.AddSeconds(100.4);
         _despertador.Tocar();
         Assert.Equal(180, _servico.Pedidos[^1].Segundos);
@@ -167,9 +167,100 @@ public sealed class LetraTests
         Assert.False(vm.Visivel);
         _servico.Letra = null;
         _midia.Atual = Musica(0, titulo: "Outra", lida: Lida.AddSeconds(1));
+        _agora.Agora = Lida.AddSeconds(2);
         _despertador.Tocar();
         lenta.SetResult([new(S(0), "da anterior"), new(S(9), "x")]);
         Assert.False(vm.Visivel);
+    }
+
+    [Fact]
+    public void Resposta_lenta_da_musica_certa_aparece()
+    {
+        var lenta = _servico.Lentas["Janela"] = new();
+        using var vm = ComMouse(Musica(12));
+        Assert.False(vm.Visivel);
+        lenta.SetResult(_servico.Letra);
+        Assert.Equal("um", vm.Atual);
+        Assert.True(vm.Visivel);
+    }
+
+    [Fact]
+    public void Primeira_musica_informada_com_tempo_antigo_vale()
+    {
+        using var vm = Criar(); // o Vitral abriu antes de o Windows informar a mídia
+        _agora.Agora = Lida.AddSeconds(50);
+        _midia.Atual = Musica(12, tocando: false);
+        _agora.Agora = Lida.AddSeconds(51);
+        vm.MouseEntrou();
+        Assert.True(vm.Visivel);
+        Assert.Equal("um", vm.Atual);
+    }
+
+    [Fact]
+    public void Sessao_que_volta_com_tempo_antigo_vale()
+    {
+        using var vm = ComMouse(Musica(12, tocando: false));
+        _midia.Atual = Musica(5, titulo: "Vídeo", app: "Chrome", album: null, lida: Lida.AddSeconds(30));
+        _midia.Atual = null;
+        _agora.Agora = Lida.AddSeconds(60);
+        _midia.Atual = Musica(12, tocando: false);
+        _agora.Agora = Lida.AddSeconds(61);
+        _despertador.Tocar();
+        Assert.True(vm.Visivel);
+        Assert.Equal("um", vm.Atual);
+    }
+
+    [Fact]
+    public void Troca_para_musica_sem_letra_solta_o_lugar()
+    {
+        using var vm = ComMouse(Musica(12));
+        _servico.Letra = null;
+        _midia.Atual = Musica(0, titulo: "Outra", lida: Lida.AddSeconds(1));
+        Assert.True(vm.Visivel);
+        _agora.Agora = Lida.AddSeconds(2);
+        _despertador.Tocar();
+        Assert.False(vm.Visivel);
+        Assert.Empty(_despertador.Pendentes);
+    }
+
+    [Fact]
+    public void Lugar_guardado_tem_limite_e_sai_com_o_mouse()
+    {
+        using var vm = ComMouse(Musica(12));
+        _midia.Atual = Musica(5, titulo: "Vídeo", app: "Chrome", album: null, lida: Lida.AddSeconds(1)); // nunca vai pedir
+        Assert.True(vm.Visivel);
+        _despertador.Tocar();
+        Assert.False(vm.Visivel);
+
+        _midia.Atual = Musica(12, lida: Lida.AddSeconds(1));
+        _agora.Agora = Lida.AddSeconds(2);
+        _despertador.Tocar();
+        Assert.True(vm.Visivel);
+        _midia.Atual = Musica(0, titulo: "Outra", lida: Lida.AddSeconds(2));
+        vm.MouseSaiu();
+        Assert.False(vm.Visivel);
+        Assert.Empty(_despertador.Pendentes);
+    }
+
+    [Fact]
+    public void Relogio_do_PC_atrasado_nao_deixa_acordando_sem_parar()
+    {
+        using var vm = ComMouse(Musica(5));
+        _midia.Atual = Musica(5, titulo: "Outra", lida: Lida.AddSeconds(1));
+        _agora.Agora = Lida.AddHours(-1);
+        _despertador.Tocar();
+        Assert.Equal(2, _servico.Pedidos.Count); // pediu, em vez de esperar o relógio alcançar
+        Assert.True(Assert.Single(_despertador.Pendentes) > TimeSpan.FromMinutes(59));
+    }
+
+    [Fact]
+    public void Descartado_nao_volta_a_trabalhar()
+    {
+        var vm = ComMouse(Musica());
+        vm.Dispose();
+        vm.MouseEntrou();
+        Assert.False(vm.Visivel);
+        Assert.Empty(_despertador.Pendentes);
     }
 
     [Fact]

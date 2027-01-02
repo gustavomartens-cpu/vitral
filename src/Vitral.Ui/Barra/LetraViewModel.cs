@@ -17,8 +17,11 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     /// Título, álbum e tempo de uma troca de música chegam em avisos separados: espera pararem de mudar.
     public static readonly TimeSpan Sossego = TimeSpan.FromMilliseconds(400);
 
-    /// Um tempo lido bem antes da troca ainda é o da música anterior.
-    private static readonly TimeSpan FolgaDaTroca = TimeSpan.FromSeconds(2);
+    /// Trocando de música com a letra na tela, o lugar dela fica guardado até a próxima chegar, no máximo isto: se o cartão
+    /// encolhesse já, o mouse ficaria fora dele e o notch fecharia.
+    public static readonly TimeSpan GuardaLugar = TimeSpan.FromSeconds(3);
+
+    private static readonly TimeSpan EsperaMinima = TimeSpan.FromMilliseconds(50);
 
     private const string SemCanto = "♪";
 
@@ -29,12 +32,12 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
 
     private PedidoLetra? _pedido, _buscando;
     private DateTime _pedidoEm;
-    private DateTime? _trocouEm;
-    private string? _musica;
+    private EstadoMidia? _ultima; // a última música que o Windows informou
+    private LinhaDoTempo? _tempoVelho; // na troca, o título novo pode vir ainda com o tempo da anterior
     private IReadOnlyList<LinhaLetra>? _linhas;
     private CancellationTokenSource? _busca;
-    private IDisposable? _espera;
-    private bool _mouse;
+    private IDisposable? _espera, _lugar;
+    private bool _mouse, _fim;
 
     [ObservableProperty] private bool _visivel;
     [ObservableProperty] private string _anterior = "";
@@ -45,7 +48,7 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     {
         (_midia, _servico, _agora, _despertador) = (midia, servico, agora, despertador);
         _pedido = Montar(midia.Atual);
-        _musica = Nome(midia.Atual);
+        _ultima = midia.Atual;
         _pedidoEm = agora.Agora;
         midia.Mudou += AoMudarMidia;
         servico.Mudou += AoMudarServico;
@@ -53,7 +56,7 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
 
     public void MouseEntrou()
     {
-        if (_mouse) return;
+        if (_mouse || _fim) return;
         _mouse = true;
         if (_busca is null) _buscando = null; // a busca que falhou pode ser tentada de novo (o serviço lembra o que não existe)
         Andar();
@@ -63,6 +66,8 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     {
         _mouse = false;
         PararEspera();
+        if (_lugar is not null) Visivel = false;
+        SoltarLugar();
     }
 
     [RelayCommand]
@@ -88,17 +93,23 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     private void AoMudarMidia()
     {
         var m = _midia.Atual;
-        if (Nome(m) is var nome && nome != _musica)
+        if (m is not null)
         {
-            _musica = nome;
-            _trocouEm = _agora.Agora;
+            if (_ultima is not null && Nome(m) != Nome(_ultima)) _tempoVelho = _ultima.Tempo;
+            _ultima = m;
         }
         var pedido = Montar(m);
         if (pedido != _pedido)
         {
             _pedido = pedido;
             _pedidoEm = _agora.Agora;
-            Esquecer();
+            bool guardar = Visivel && _mouse && m is not null;
+            Esquecer(guardar);
+            if (guardar)
+            {
+                (Anterior, Atual, Proxima) = ("", SemCanto, "");
+                _lugar ??= _despertador.Em(GuardaLugar, () => { _lugar = null; if (_linhas is null) Visivel = false; });
+            }
         }
         if (_mouse) Andar();
     }
@@ -109,7 +120,7 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
         if (_mouse) Andar();
     }
 
-    private void Esquecer()
+    private void Esquecer(bool guardarLugar = false)
     {
         _linhas = null;
         _buscando = null;
@@ -117,7 +128,15 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
         _busca?.Dispose();
         _busca = null;
         PararEspera();
+        if (guardarLugar) return;
+        SoltarLugar();
         Visivel = false;
+    }
+
+    private void SoltarLugar()
+    {
+        _lugar?.Dispose();
+        _lugar = null;
     }
 
     /// Com o mouse em cima: mostra a linha de agora, ou pede a letra que falta. Deixa no máximo um despertador.
@@ -125,9 +144,9 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     {
         PararEspera();
         if (_linhas is not null) { Mostrar(); return; }
-        if (_pedido is null || _buscando == _pedido || !_servico.Ligada) return;
-        var falta = Sossego - (_agora.Agora - _pedidoEm);
-        if (falta > TimeSpan.Zero) _espera = _despertador.Em(falta < Sossego ? falta : Sossego, Andar);
+        if (_fim || _pedido is null || _buscando == _pedido || !_servico.Ligada || TempoVelho(_midia.Atual)) return;
+        var passou = _agora.Agora - _pedidoEm;
+        if (passou >= TimeSpan.Zero && passou < Sossego) _espera = _despertador.Em(Sossego - passou, Andar); // negativo: o relógio do PC voltou
         else _ = Buscar(_pedido);
     }
 
@@ -139,15 +158,18 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
         if (!ReferenceEquals(busca, _busca)) return; // trocou de música no meio
         _busca = null;
         busca.Dispose();
-        if (linhas is not { Count: > 0 }) return; // _buscando fica: não insiste enquanto o mouse está em cima
+        SoltarLugar();
+        if (linhas is not { Count: > 0 }) { Visivel = false; return; } // _buscando fica: não insiste enquanto o mouse está em cima
         _linhas = linhas;
         _buscando = null;
         if (_mouse) Andar();
     }
 
+    private bool TempoVelho(EstadoMidia? m) => m?.Tempo is { } t && t == _tempoVelho;
+
     private void Mostrar()
     {
-        if (_linhas is not { } linhas || _midia.Atual is not { Tempo: { } tempo } m || tempo.LidaEm < _trocouEm - FolgaDaTroca)
+        if (_linhas is not { } linhas || _midia.Atual is not { Tempo: { } tempo } m || TempoVelho(m))
         {
             Visivel = false;
             return;
@@ -159,8 +181,9 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
         Proxima = linhas.Skip(i + 1).FirstOrDefault(l => l.Texto.Length > 0).Texto ?? "";
         Visivel = true;
         if (!m.Tocando || i + 1 >= linhas.Count || posicao >= tempo.Duracao) return;
-        var falta = linhas[i + 1].Inicio - posicao;
-        _espera = _despertador.Em(falta, Andar);
+        // Sem o limite do começo da faixa: com o relógio do PC atrasado, a espera é até a linha mesmo.
+        var falta = linhas[i + 1].Inicio - (tempo.Posicao + (_agora.Agora - tempo.LidaEm));
+        _espera = _despertador.Em(falta > EsperaMinima ? falta : EsperaMinima, Andar);
     }
 
     private void PararEspera()
@@ -171,6 +194,7 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _fim = true;
         _mouse = false;
         _midia.Mudou -= AoMudarMidia;
         _servico.Mudou -= AoMudarServico;

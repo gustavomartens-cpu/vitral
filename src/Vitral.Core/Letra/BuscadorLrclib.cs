@@ -46,13 +46,13 @@ public sealed class BuscadorLrclib(HttpClient http, string versao) : IBuscaLetra
 
     private static string E(string s) => Uri.EscapeDataString(s);
 
-    /// Null no 404 (não existe).
+    /// Null no 404 (não existe) e no 400 (o serviço não aceitou este título; não é queda dele).
     private async Task<JsonDocument?> Pedir(string caminho, CancellationToken cancelar)
     {
         using var pedido = new HttpRequestMessage(HttpMethod.Get, Base + caminho);
         pedido.Headers.UserAgent.ParseAdd($"Vitral/{versao} (https://github.com/gustavomartens-cpu/vitral)"); // o serviço pede que o app se identifique
         using var r = await http.SendAsync(pedido, cancelar).ConfigureAwait(false);
-        if (r.StatusCode == HttpStatusCode.NotFound) return null;
+        if (r.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest) return null;
         if (!r.IsSuccessStatusCode)
             throw new Recusado(r.StatusCode, r.Headers.RetryAfter is { } e ? e.Delta ?? e.Date - DateTimeOffset.UtcNow : null);
         return JsonDocument.Parse(await r.Content.ReadAsByteArrayAsync(cancelar).ConfigureAwait(false));
