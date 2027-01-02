@@ -143,7 +143,11 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
             _relogio.MidiaLigada = ilhas.Midia;
             _vmCartaoMidia ??= new PainelMidiaViewModel(_fontes.Midia, new RelogioWpf(), _fontes.Agora);
             _relogio.CartaoMidia = _vmCartaoMidia;
-            _vmLetra ??= new LetraViewModel(_fontes.Midia, LetraDoApp.Servico, _fontes.Agora, new DespertadorWpf());
+            if (_vmLetra is null)
+            {
+                _vmLetra = new LetraViewModel(_fontes.Midia, LetraDoApp.Servico, _fontes.Agora, new DespertadorWpf());
+                _vmLetra.Recusado += avisar;
+            }
             _relogio.Letra = _vmLetra;
         }
         _notificacoes?.Sincronizar(); // com o notch na tela (ou sem ele), o balão do Windows calado (ou de volta)

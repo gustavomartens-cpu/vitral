@@ -4,6 +4,7 @@ using Vitral.Core.Retratos;
 
 namespace Vitral.Core.Tests;
 
+[Collection(ArquivoPreso.Nome)]
 public sealed class ConfigTests : IDisposable
 {
     private readonly string _pasta = Path.Combine(Path.GetTempPath(), "vitral-testes-" + Guid.NewGuid().ToString("N"));
@@ -60,8 +61,6 @@ public sealed class ConfigTests : IDisposable
 
     private FileStream Prender() => new(Arquivo, FileMode.Open, FileAccess.Read, FileShare.None);
 
-    private static Task SoltarDepois(FileStream preso) => Task.Run(async () => { await Task.Delay(150); preso.Dispose(); });
-
     [Fact]
     public void Preso_na_leitura_e_solto_antes_da_gravacao_nao_vira_o_padrao()
     {
@@ -95,7 +94,7 @@ public sealed class ConfigTests : IDisposable
     public async Task Solto_no_meio_das_tentativas_le_e_muda_o_de_verdade()
     {
         GravarDeVerdade();
-        var solta = SoltarDepois(Prender());
+        var solta = ArquivoPreso.SoltarDepois(Prender());
         new ServicoConfig(Arquivo).Atualizar(c => c with { IniciarComWindows = true });
         await solta;
         var lido = new ServicoConfig(Arquivo).Ler();
@@ -107,7 +106,7 @@ public sealed class ConfigTests : IDisposable
     public async Task Ler_tambem_espera_o_arquivo_ser_solto()
     {
         GravarDeVerdade();
-        var solta = SoltarDepois(Prender());
+        var solta = ArquivoPreso.SoltarDepois(Prender());
         Assert.Equal("Ônix", new ServicoConfig(Arquivo).Ler().PerfilAtivo);
         await solta;
     }
@@ -139,7 +138,7 @@ public sealed class ConfigTests : IDisposable
     {
         GravarDeVerdade();
         var solta = Task.CompletedTask;
-        new ServicoConfig(Arquivo).Atualizar(c => { solta = SoltarDepois(Prender()); return c with { PerfilAtivo = "x" }; });
+        new ServicoConfig(Arquivo).Atualizar(c => { solta = ArquivoPreso.SoltarDepois(Prender()); return c with { PerfilAtivo = "x" }; });
         await solta;
         Assert.Equal("x", new ServicoConfig(Arquivo).Ler().PerfilAtivo);
     }

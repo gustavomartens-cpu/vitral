@@ -8,6 +8,7 @@ using Vitral.Core.Servicos;
 
 namespace Vitral.Core.Tests;
 
+[Collection(ArquivoPreso.Nome)]
 public sealed class ServicoVitralTests : IDisposable
 {
     private const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";

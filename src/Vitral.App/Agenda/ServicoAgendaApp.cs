@@ -50,6 +50,16 @@ internal sealed class ServicoAgendaApp
 
     public AgendaConfig Config => _config.Ler().Agenda ?? new AgendaConfig([]);
 
+    /// O que o usuário escolheu; nulo se não der para ler as configurações.
+    public bool? Avisar
+    {
+        get
+        {
+            try { return (_config.LerOuFalhar().Agenda ?? new AgendaConfig([])).Avisar; }
+            catch (ArquivoIndisponivelException) { return null; }
+        }
+    }
+
     public static bool Disponivel(ProvedorAgenda p) => p == ProvedorAgenda.Google ? Credenciais.GoogleOk : Credenciais.MicrosoftOk;
 
     public async Task AtualizarAgora()

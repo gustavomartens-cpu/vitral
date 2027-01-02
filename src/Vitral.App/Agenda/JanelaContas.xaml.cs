@@ -126,6 +126,12 @@ public partial class JanelaContas : Window
     {
         if (!_carregando && Antecedencia.SelectedValue is int minutos)
             try { _agenda.DefinirAntecedencia(minutos); }
-            catch (Core.Arquivos.ArquivoIndisponivelException erro) { Mostrar(erro.Message); }
+            catch (Core.Arquivos.ArquivoIndisponivelException erro)
+            {
+                Mostrar(erro.Message);
+                _carregando = true;
+                Antecedencia.SelectedValue = _agenda.Config.AntecedenciaMin; // recusada: volta ao que está guardado
+                _carregando = false;
+            }
     }
 }

@@ -2,6 +2,7 @@ using Vitral.Core.Doca;
 
 namespace Vitral.Core.Tests;
 
+[Collection(ArquivoPreso.Nome)]
 public sealed class FixadosTests : IDisposable
 {
     private readonly string _raiz = Path.Combine(Path.GetTempPath(), "vitral-fixados-" + Guid.NewGuid().ToString("N"));

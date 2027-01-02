@@ -9,6 +9,7 @@ using Vitral.Core.Servicos;
 
 namespace Vitral.Core.Tests;
 
+[Collection(ArquivoPreso.Nome)]
 public sealed class DocaTests : IDisposable
 {
     private readonly string _raiz = Path.Combine(Path.GetTempPath(), "vitral-doca-" + Guid.NewGuid().ToString("N"));
