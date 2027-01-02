@@ -21,7 +21,7 @@ public sealed class EstadoAparencia(IControleAparencia controle, ServicoConfig c
     public void Aplicar(AparenciaPerfil? aparencia)
     {
         if (aparencia is null) return;
-        config.Gravar(config.Ler() with { Aparencia = aparencia });
+        config.Atualizar(c => c with { Aparencia = aparencia });
         controle.Aplicar(aparencia);
     }
 

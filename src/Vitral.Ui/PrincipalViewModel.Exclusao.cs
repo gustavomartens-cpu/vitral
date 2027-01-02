@@ -50,7 +50,8 @@ public sealed partial class PrincipalViewModel
     private bool PodeExcluir(string nome)
     {
         if (Contagem is not null) { Mensagem = AvisoTesteEmCurso; return false; }
-        if (_servico.EmUso(nome)) { _dialogos.Avisar(AvisoEmUso); return false; }
+        if (Executar(() => (bool?)_servico.EmUso(nome)) is not { } emUso) return false; // não deu para saber: já avisou
+        if (emUso) { _dialogos.Avisar(AvisoEmUso); return false; }
         return true;
     }
 

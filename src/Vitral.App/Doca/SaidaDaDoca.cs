@@ -26,9 +26,9 @@ internal static class SaidaDaDoca
                 }
                 catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { /* já saiu */ }
             }
-            var config = new ServicoConfig(Path.Combine(Pastas.Raiz, "config.json"));
+            var config = new ServicoConfig(Path.Combine(Pastas.Raiz, "config.json"), Barra.LogBarra.Erro);
             var barra = new BarraDoWindows(new RegistroWindows(), new NotificadorWindows());
-            new EstadoDoca(new SemDoca(), barra, config).Encerrar();
+            new EstadoDoca(new SemDoca(), barra, config).DevolverWindows(); // mostra a barra mesmo sem conseguir ler o config
             FonteBandeja.DevolverIcones();
         }
         catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro("SaidaDaDoca.AoDesinstalar", e); }

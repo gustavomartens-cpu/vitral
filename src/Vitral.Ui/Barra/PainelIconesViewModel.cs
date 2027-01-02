@@ -32,7 +32,7 @@ public sealed partial class PainelIconesViewModel : ObservableObject, IDisposabl
 
     [RelayCommand] private void ClicarEsquerdo(IconeBandeja? icone) { if (icone is not null) _fonte.Clicar(icone.Id, BotaoMouse.Esquerdo); }
     /// No ícone do próprio Vitral o menu não é repassado: ele abriria dentro deste clique e fecharia na hora; o App abre o
-    /// menu dele (o da bandeja) depois de fechar o painel.
+    /// menu dele (o da bandeja) logo depois do clique.
     [RelayCommand]
     private void ClicarDireito(IconeBandeja? icone)
     {

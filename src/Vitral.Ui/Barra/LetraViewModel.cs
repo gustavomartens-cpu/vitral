@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Vitral.Core.Arquivos;
 using Vitral.Core.Letra;
 
 namespace Vitral.Ui.Barra;
@@ -39,6 +40,9 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     private IDisposable? _espera, _lugar;
     private bool _mouse, _fim;
 
+    /// O × não pôde ser guardado: a letra continua, e a mensagem diz por quê.
+    public event Action<string>? Recusado;
+
     [ObservableProperty] private bool _visivel;
     [ObservableProperty] private string _anterior = "";
     [ObservableProperty] private string _atual = "";
@@ -73,7 +77,9 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Esconder()
     {
-        if (_pedido is { } p) _servico.Esconder(p); // o Mudou tira a letra
+        if (_pedido is not { } p) return;
+        try { _servico.Esconder(p); } // o Mudou tira a letra
+        catch (ArquivoIndisponivelException e) { Recusado?.Invoke(e.Message); }
     }
 
     private static string? Nome(EstadoMidia? m) => m is null ? null : $"{m.NomeApp}\n{m.Artista}\n{m.Titulo}";

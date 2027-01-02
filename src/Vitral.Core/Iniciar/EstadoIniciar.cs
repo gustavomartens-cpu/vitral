@@ -22,7 +22,7 @@ public sealed class EstadoIniciar(IControleIniciar controle, ServicoConfig confi
     public void Aplicar(IniciarPerfil? iniciar)
     {
         if (iniciar?.Modo is not { } modo) return;
-        config.Gravar(config.Ler() with { Iniciar = iniciar });
+        config.Atualizar(c => c with { Iniciar = iniciar });
         controle.Aplicar(modo);
     }
 

@@ -8,6 +8,7 @@ using Vitral.Core.Servicos;
 
 namespace Vitral.Core.Tests;
 
+[Collection(ArquivoPreso.Nome)]
 public sealed class ServicoVitralTests : IDisposable
 {
     private const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
@@ -108,6 +109,84 @@ public sealed class ServicoVitralTests : IDisposable
     {
         Config().Gravar(ConfigApp.Padrao with { PerfilAtivo = "Claro" });
         NovoServico().AoIniciar(inicializacaoDoWindows: false);
+        Assert.Equal(0u, Apps());
+    }
+
+    private FileStream PrenderConfig(FileShare deixa) => new(Path.Combine(_raiz, "config.json"), FileMode.Open, FileAccess.Read, deixa);
+
+    [Theory]
+    [InlineData(FileShare.None)] // nem ler
+    [InlineData(FileShare.Read)] // ler sim, gravar não
+    public void Config_preso_recusa_testar_aplicar_e_desfazer_sem_mudar_o_windows(FileShare deixa)
+    {
+        NovoServico().Aplicar("Claro");
+        Assert.Empty(NovoServico().Desfazer()); // há retratos para desfazer
+        uint? antes = Apps();
+        int retratos = Directory.GetFiles(Path.Combine(_raiz, "retratos")).Length;
+        var s = NovoServico();
+        using (PrenderConfig(deixa))
+        {
+            Assert.ThrowsAny<IOException>(() => s.IniciarTeste("Claro"));
+            Assert.ThrowsAny<IOException>(() => s.Aplicar("Claro"));
+            Assert.ThrowsAny<IOException>(() => s.Desfazer());
+            Assert.ThrowsAny<IOException>(() => s.Original());
+        }
+        Assert.Equal(antes, Apps());
+        Assert.Equal(retratos, Directory.GetFiles(Path.Combine(_raiz, "retratos")).Length);
+    }
+
+    private sealed class NotificadorQueFalha : INotificador
+    {
+        private bool _falhou;
+        public Action Antes { get; init; } = () => { };
+        public void AvisarMudancaDeTema()
+        {
+            if (_falhou) return;
+            _falhou = true;
+            Antes();
+            throw new InvalidOperationException("no meio");
+        }
+        public void AvisarMudancaDaBarra() { }
+        public void AvisarOcultarAutomatico(bool ligado) { }
+    }
+
+    private ServicoVitral ServicoQueFalha(Action? antes = null)
+    {
+        var retratos = new ServicoRetratos(_registro, Path.Combine(_raiz, "retratos"));
+        return new ServicoVitral(new Aplicador(_registro, retratos, new NotificadorQueFalha { Antes = antes ?? (() => { }) }), retratos, Perfis(), Config());
+    }
+
+    [Fact]
+    public void Teste_que_falha_no_meio_volta_na_hora()
+    {
+        Assert.Throws<InvalidOperationException>(() => ServicoQueFalha().IniciarTeste("Claro"));
+        Assert.Equal(0u, Apps());
+        Assert.Null(Config().Ler().TesteEmAndamento);
+    }
+
+    [Fact]
+    public void Teste_que_falha_com_o_config_preso_volta_na_proxima_abertura()
+    {
+        FileStream? preso = null;
+        try { Assert.Throws<InvalidOperationException>(() => ServicoQueFalha(() => preso = PrenderConfig(FileShare.Read)).IniciarTeste("Claro")); }
+        finally { preso?.Dispose(); }
+        Assert.True(NovoServico().AoIniciar(inicializacaoDoWindows: false).TesteCancelado);
+        Assert.Equal(0u, Apps());
+    }
+
+    [Theory]
+    [InlineData(FileShare.None)]
+    [InlineData(FileShare.Read)]
+    public void Abrir_com_o_config_preso_avisa_e_guarda_a_marca_do_teste(FileShare deixa)
+    {
+        NovoServico().IniciarTeste("Claro");
+        EstadoInicial estado;
+        using (PrenderConfig(deixa)) estado = NovoServico().AoIniciar(inicializacaoDoWindows: true);
+        Assert.False(estado.TesteCancelado);
+        Assert.NotNull(estado.Aviso);
+        Assert.NotNull(Config().Ler().TesteEmAndamento);
+
+        Assert.True(NovoServico().AoIniciar(inicializacaoDoWindows: true).TesteCancelado);
         Assert.Equal(0u, Apps());
     }
 
