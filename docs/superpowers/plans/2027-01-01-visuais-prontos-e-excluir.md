@@ -93,5 +93,6 @@ em `RepositorioPerfis`: `bool Existe(string nome)` (há `perfil.json`).
 
 Passou: criar, testar 20 s, aplicar, Desfazer, recusar o perfil em uso, excluir com a imagem na tela, restaurar da
 Lixeira e aplicar de novo, teclado e nomes acessíveis. Com a imagem ainda na tela, o Windows pergunta sobre o arquivo
-repetido ao restaurar. Em aberto: o app saiu sozinho uma vez, sem erro nos logs, e não se repetiu nas mesmas condições.
+repetido ao restaurar. Em aberto: o app saiu sozinho uma vez (o Gustavo não o fechou), sem erro nos logs, e não se
+repetiu nas mesmas condições; o barra.log passou a registrar cada abertura, o motivo da saída e o fim do processo.
 Não provado: imagem de monitor desligado e leitor de tela com voz.
