@@ -94,7 +94,7 @@ internal sealed partial class FonteMidiaWindows : IFonteMidia, IDisposable
                 var info = s.GetPlaybackInfo();
                 novo = new EstadoMidia(props?.Title, props?.Artist, NomeDoApp(s.SourceAppUserModelId),
                     info?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
-                    await LerCapaAsync(props?.Thumbnail), LerTempo(s));
+                    await LerCapaAsync(props?.Thumbnail), LerTempo(s), Album: props?.AlbumTitle);
             }
         }
         catch (Exception e) { LogBarra.Erro("Midia.Atualizar", e); }

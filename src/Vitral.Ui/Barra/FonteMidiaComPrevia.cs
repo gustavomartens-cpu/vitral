@@ -67,7 +67,7 @@ public sealed class FonteMidiaComPrevia : IFonteMidia, IDisposable
     }
 
     /// O Spotify Free publica os anúncios como faixa ("Advertisement", "Spotify"), em geral sem artista.
-    private static bool EhAnuncio(EstadoMidia m) =>
+    internal static bool EhAnuncio(EstadoMidia m) =>
         string.IsNullOrWhiteSpace(m.Artista) || m.Titulo is "Advertisement" or "Anúncio" or NomeSpotify;
 
     private static bool MesmaCapa(byte[]? a, byte[]? b) =>

@@ -160,6 +160,7 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
         _conteudo.Children.Add(_meio);
         _conteudo.Children.Add(_direita);
         MontarMidia();
+        MontarLetra();
 
         // A forma ocupa a largura total (corpo + orelhas) a partir da borda da tela; o pedaço acima da borda (fora da
         // tela) também é pintado, para a costura com a borda não aparecer.
@@ -180,8 +181,8 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
         };
         _tique.Tick += (_, _) => _estado.Tique();
         _tiqueAgenda.Tick += (_, _) => _estado.Tique();
-        _areaMouse.MouseEnter += (_, _) => { _estado.MouseEntrou(); _tique.Start(); };
-        _areaMouse.MouseLeave += (_, _) => { _estado.MouseSaiu(); if (_estado.Modo is not (ModoNotch.Aviso or ModoNotch.Permissao or ModoNotch.Resposta)) _tique.Stop(); };
+        _areaMouse.MouseEnter += (_, _) => { _estado.MouseEntrou(); _tique.Start(); AvisarMouseALetra(); };
+        _areaMouse.MouseLeave += (_, _) => { _estado.MouseSaiu(); AvisarMouseALetra(); if (_estado.Modo is not (ModoNotch.Aviso or ModoNotch.Permissao or ModoNotch.Resposta)) _tique.Stop(); };
         _estado.Pendencias.Mudou += () => { if (_estado.Laterais) AtualizarEsquerda(); };
         _meio.MouseLeftButtonUp += (_, _) => Clicou(ParteNotch.Meio);
         _esquerda.MouseLeftButtonUp += (_, _) => Clicou(ParteNotch.Esquerda);
@@ -689,7 +690,7 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
                 + (LadosVisiveis ? 2 * LadosNotch.LarguraLado : 0);
             // Com música, o notch desce com ela embaixo das laterais (spec do notch fechado §2.2).
             bool cartao = laterais && CartaoVisivel;
-            altura = Formas.Altura + (cartao ? NotchMedidas.AlturaLinhaMidia : 0);
+            altura = Formas.Altura + (cartao ? NotchMedidas.AlturaLinhaMidia : 0) + (cartao && LetraVisivel ? NotchMedidas.AlturaLetra : 0);
             raio = cartao ? NotchMedidas.RaioAviso : Formas.Raio;
         }
         largura = Math.Min(largura, NotchMedidas.LarguraMaxCorpo);
@@ -707,7 +708,10 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
         Trocar(_direita, mostrar: laterais, animar);
         Trocar(_linhaMidia, mostrar: laterais && CartaoVisivel, animar);
 
+        // Com a letra, a linha do relógio guarda a altura dela enquanto o corpo cresce ou encolhe.
+        _conteudo.RowDefinitions[0].MinHeight = _letra?.Visivel == true && modo is ModoNotch.Normal or ModoNotch.Lembrete ? Formas.Altura : 0;
         Mover(largura, altura, raio, animar);
+        AvisarMouseALetra();
     }
 
     private void AtualizarEsquerda()

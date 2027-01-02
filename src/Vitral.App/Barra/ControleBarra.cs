@@ -16,6 +16,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
     private JanelaNotch? _relogio; // o notch vivo (spec do notch vivo §3)
     private JanelaFundoBarra? _fundo; // barra única (spec das formas §5.2)
     private IlhaRelogioViewModel? _vmRelogio;
+    private LetraViewModel? _vmLetra; // a letra no cartão da música (spec da letra)
     private PainelMidiaViewModel? _vmCartaoMidia; // a música no notch (spec do notch fechado §2.2)
     private IlhaStatusViewModel? _vmStatus;
     private BarraTopoPerfil _estado = BarraTopoPerfil.Desligada;
@@ -139,6 +140,8 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
             _relogio.MidiaLigada = ilhas.Midia;
             _vmCartaoMidia ??= new PainelMidiaViewModel(_fontes.Midia, new RelogioWpf(), _fontes.Agora);
             _relogio.CartaoMidia = _vmCartaoMidia;
+            _vmLetra ??= new LetraViewModel(_fontes.Midia, LetraDoApp.Servico, _fontes.Agora, new DespertadorWpf());
+            _relogio.Letra = _vmLetra;
         }
         _notificacoes?.Sincronizar(); // com o notch na tela (ou sem ele), o balão do Windows calado (ou de volta)
         _status = Ajustar(_status, _vmStatus, "Status", () => new IlhaStatus());
@@ -546,6 +549,8 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
         _vmRelogio = null;
         _vmCartaoMidia?.Dispose();
         _vmCartaoMidia = null;
+        _vmLetra?.Dispose();
+        _vmLetra = null;
         _vmStatus = null;
     }
 
