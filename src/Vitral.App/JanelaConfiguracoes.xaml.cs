@@ -124,6 +124,6 @@ public partial class JanelaConfiguracoes : Window
     private void ContasAgenda_Click(object sender, RoutedEventArgs e)
     {
         if (_agenda is null) return;
-        new Agenda.JanelaContas(_agenda) { Owner = this }.ShowDialog();
+        JanelaSolta.Mostrar(this, () => new Agenda.JanelaContas(_agenda));
     }
 }

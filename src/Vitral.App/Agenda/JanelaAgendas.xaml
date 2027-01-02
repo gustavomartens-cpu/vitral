@@ -22,7 +22,7 @@
             </ItemsControl>
         </ScrollViewer>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Cancelar" Style="{StaticResource BotaoVidro}" Padding="14,6" Margin="0,0,8,0" IsCancel="True" />
+            <Button Content="Cancelar" Style="{StaticResource BotaoVidro}" Padding="14,6" Margin="0,0,8,0" IsCancel="True" Click="Cancelar_Click" />
             <Button x:Name="Salvar" Content="Salvar" Style="{StaticResource BotaoPrimario}" Padding="14,6" IsDefault="True" IsEnabled="False" Click="Salvar_Click" />
         </StackPanel>
     </StackPanel>

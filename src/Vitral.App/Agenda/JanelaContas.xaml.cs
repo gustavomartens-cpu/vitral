@@ -101,7 +101,14 @@ public partial class JanelaContas : Window
 
     private void Agendas_Click(object sender, RoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).DataContext is LinhaConta linha) new JanelaAgendas(_agenda, linha.Conta) { Owner = this }.ShowDialog();
+        if (((FrameworkElement)sender).DataContext is not LinhaConta linha) return;
+        FecharAgendas(c => c != linha.Conta);
+        JanelaSolta.Mostrar(this, () => new JanelaAgendas(_agenda, linha.Conta));
+    }
+
+    private void FecharAgendas(Func<ContaAgenda, bool> quais)
+    {
+        foreach (var aberta in OwnedWindows.OfType<JanelaAgendas>().Where(j => quais(j.Conta)).ToList()) aberta.Close();
     }
 
     private async void Remover_Click(object sender, RoutedEventArgs e)
@@ -109,6 +116,7 @@ public partial class JanelaContas : Window
         if (((FrameworkElement)sender).DataContext is not LinhaConta linha) return;
         if (MessageBox.Show(this, $"Remover a conta {linha.Email}? O Vitral deixa de ler essa agenda e apaga o acesso deste computador.",
                 "Contas da agenda", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        FecharAgendas(c => c == linha.Conta); // salvar depois gravaria agendas de uma conta removida
         await _agenda.Remover(linha.Conta);
         Recarregar();
     }

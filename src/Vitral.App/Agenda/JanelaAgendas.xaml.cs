@@ -20,6 +20,8 @@ public partial class JanelaAgendas : Window
     private readonly ContaAgenda _conta;
     private List<LinhaAgenda> _linhas = [];
 
+    internal ContaAgenda Conta => _conta;
+
     internal JanelaAgendas(ServicoAgendaApp agenda, ContaAgenda conta)
     {
         InitializeComponent();
@@ -47,10 +49,13 @@ public partial class JanelaAgendas : Window
         }
     }
 
+    /// Sem o ShowDialog, o IsCancel não fecha a janela sozinho.
+    private void Cancelar_Click(object sender, RoutedEventArgs e) => Close();
+
     private async void Salvar_Click(object sender, RoutedEventArgs e)
     {
         Salvar.IsEnabled = false;
         await _agenda.DefinirAgendas(_conta, _linhas.Where(l => l.Marcada && !l.Agenda.Principal).Select(l => l.Agenda.Id));
-        if (IsVisible) DialogResult = true; // fechada durante a leitura: a escolha já foi gravada, nada a fechar
+        if (IsVisible) Close(); // fechada durante a leitura: a escolha já foi gravada, nada a fechar
     }
 }

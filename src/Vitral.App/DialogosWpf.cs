@@ -41,7 +41,7 @@ internal sealed class DialogosWpf : IDialogos
             : MessageBox.Show(texto, "Vitral", botoes, icone);
 
     public bool ConfirmarExclusao(string titulo, string texto) =>
-        new JanelaExcluir(titulo, texto) { Owner = Application.Current.Windows.OfType<JanelaPrincipal>().FirstOrDefault(j => j.IsVisible) }.ShowDialog() == true;
+        JanelaSolta.Perguntar(new JanelaExcluir(titulo, texto) { Owner = Application.Current.Windows.OfType<JanelaPrincipal>().FirstOrDefault(j => j.IsVisible) });
 
     public string? PedirTexto(string pergunta, string sugestao)
     {
@@ -63,6 +63,6 @@ internal sealed class DialogosWpf : IDialogos
         };
         ok.Click += (_, _) => janela.DialogResult = true;
         janela.Loaded += (_, _) => { caixa.Focus(); caixa.SelectAll(); };
-        return janela.ShowDialog() == true ? caixa.Text : null;
+        return JanelaSolta.Perguntar(janela) ? caixa.Text : null;
     }
 }

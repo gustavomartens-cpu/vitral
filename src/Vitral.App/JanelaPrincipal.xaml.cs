@@ -39,7 +39,7 @@ public partial class JanelaPrincipal : Window
 
     /// A engrenagem da barra lateral (spec da interface §3.5).
     private void Configuracoes_Click(object sender, RoutedEventArgs e) =>
-        new JanelaConfiguracoes(_inicializacao, _atualizacao, _versao, Agenda) { Owner = this }.ShowDialog();
+        JanelaSolta.Mostrar(this, () => new JanelaConfiguracoes(_inicializacao, _atualizacao, _versao, Agenda));
 
     /// O "⋯" ao lado de "PERFIS": abre o menu com Importar, Exportar, Desfazer e Voltar ao original.
     private void MaisPerfis_Click(object sender, RoutedEventArgs e)
@@ -120,6 +120,7 @@ public partial class JanelaPrincipal : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         e.Cancel = true;
+        foreach (var aberta in OwnedWindows.Cast<Window>().ToList()) aberta.Close(); // Configurações não fica sozinha na tela
         Hide();
     }
 }
