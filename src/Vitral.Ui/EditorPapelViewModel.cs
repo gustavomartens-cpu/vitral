@@ -80,6 +80,13 @@ public sealed partial class EditorPapelViewModel(IDialogos dialogos, Repositorio
         AtualizarMonitores();
     }
 
+    /// O perfil mudou de nome, e as imagens, de pasta: a escolha, salva ou não, continua.
+    public void Renomear(string perfil)
+    {
+        _perfil = perfil;
+        Mudou();
+    }
+
     /// Nulo é "não mexer", e também um modo sem nenhuma imagem escolhida.
     public PapelPerfil? ParaPerfil() => Modo switch
     {

@@ -43,22 +43,23 @@ internal sealed class DialogosWpf : IDialogos
     public bool ConfirmarExclusao(string titulo, string texto) =>
         JanelaSolta.Perguntar(new JanelaExcluir(titulo, texto) { Owner = Application.Current.Windows.OfType<JanelaPrincipal>().FirstOrDefault(j => j.IsVisible) });
 
-    public string? PedirTexto(string pergunta, string sugestao)
+    public string? PedirTexto(string pergunta, string sugestao, string titulo = "Vitral")
     {
-        var caixa = new TextBox { Text = sugestao, Margin = new Thickness(0, 8, 0, 12), MinWidth = 280 };
+        var caixa = new TextBox { Text = sugestao, Margin = new Thickness(0, 8, 0, 12), MinWidth = 280, MaxWidth = 420 };
+        System.Windows.Automation.AutomationProperties.SetName(caixa, pergunta);
         var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
         var cancelar = new Button { Content = "Cancelar", IsCancel = true, MinWidth = 80 };
         var botoes = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         botoes.Children.Add(ok);
         botoes.Children.Add(cancelar);
         var painel = new StackPanel { Margin = new Thickness(16) };
-        painel.Children.Add(new TextBlock { Text = pergunta });
+        painel.Children.Add(new TextBlock { Text = pergunta, TextWrapping = TextWrapping.Wrap, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left });
         painel.Children.Add(caixa);
         painel.Children.Add(botoes);
 
         var janela = new Window
         {
-            Title = "Vitral", Content = painel, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize,
+            Title = titulo, Content = painel, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = Application.Current.Windows.OfType<JanelaPrincipal>().FirstOrDefault(),
         };
         ok.Click += (_, _) => janela.DialogResult = true;

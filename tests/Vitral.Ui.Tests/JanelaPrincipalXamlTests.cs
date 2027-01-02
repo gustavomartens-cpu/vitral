@@ -83,8 +83,11 @@ public sealed class JanelaPrincipalXamlTests
     }
 
     [Fact]
-    public void Excluir_esta_no_menu_dos_tres_pontos_e_no_da_lista() =>
-        Assert.Equal(2, Todos(Ler("JanelaPrincipal.xaml"), "MenuItem").Count(m => (string?)m.Attribute("Header") == "Excluir perfil…"));
+    public void Excluir_e_renomear_estao_no_menu_dos_tres_pontos_e_no_da_lista()
+    {
+        foreach (string item in new[] { "Renomear…", "Excluir perfil…" })
+            Assert.Equal(2, Todos(Ler("JanelaPrincipal.xaml"), "MenuItem").Count(m => (string?)m.Attribute("Header") == item));
+    }
 
     /// Nome e linha de apoio juntos: só "Maré" não diz como é o visual.
     [Fact]

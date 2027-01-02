@@ -11,7 +11,7 @@ public interface IDialogos
     /// A pergunta de excluir um perfil, com os botões Excluir e Cancelar (o padrão).
     bool ConfirmarExclusao(string titulo, string texto);
 
-    string? PedirTexto(string pergunta, string sugestao);
+    string? PedirTexto(string pergunta, string sugestao, string titulo = "Vitral");
 
     /// "Salvar as mudanças em 'X'?" ao trocar de perfil com alteração pendente (spec da interface §3.6).
     RespostaPendente PerguntarSalvar(string perfil);
