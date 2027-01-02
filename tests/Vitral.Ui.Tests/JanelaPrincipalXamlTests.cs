@@ -11,7 +11,7 @@ public sealed class JanelaPrincipalXamlTests
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static readonly string[] Arquivos =
-        ["JanelaPrincipal.xaml", "JanelaConfiguracoes.xaml", "JanelaContagem.xaml", "Agenda/JanelaContas.xaml", "Agenda/JanelaAgendas.xaml"];
+        ["JanelaPrincipal.xaml", "JanelaConfiguracoes.xaml", "JanelaContagem.xaml", "JanelaExcluir.xaml", "Agenda/JanelaContas.xaml", "Agenda/JanelaAgendas.xaml"];
 
     public static TheoryData<string> Janelas => [.. Arquivos];
 
@@ -73,4 +73,42 @@ public sealed class JanelaPrincipalXamlTests
     [Fact]
     public void O_texto_da_barra_do_topo_fala_do_que_existe_hoje() =>
         Assert.DoesNotContain("Três ilhas", File.ReadAllText(Caminho("JanelaPrincipal.xaml")));
+
+    [Fact]
+    public void Enter_e_Esc_na_pergunta_de_excluir_cancelam()
+    {
+        var botoes = Todos(Ler("JanelaExcluir.xaml"), "Button").ToDictionary(b => (string)b.Attribute("Content")!);
+        Assert.Equal(("True", "True"), ((string?)botoes["Cancelar"].Attribute("IsDefault"), (string?)botoes["Cancelar"].Attribute("IsCancel")));
+        Assert.Null(botoes["Excluir"].Attribute("IsDefault"));
+    }
+
+    [Fact]
+    public void Excluir_esta_no_menu_dos_tres_pontos_e_no_da_lista() =>
+        Assert.Equal(2, Todos(Ler("JanelaPrincipal.xaml"), "MenuItem").Count(m => (string?)m.Attribute("Header") == "Excluir perfil…"));
+
+    /// Nome e linha de apoio juntos: só "Maré" não diz como é o visual.
+    [Fact]
+    public void Os_cartoes_da_galeria_dizem_nome_e_tipo()
+    {
+        var estilo = Todos(Ler("Tema/Estilos.xaml"), "Style").Single(e => (string?)e.Attribute(X + "Key") == "GradeVisuais");
+        Assert.Contains(Todos(estilo, "Setter"), e => (string?)e.Attribute("Property") == "AutomationProperties.Name" && (string?)e.Attribute("Value") == "{Binding NomeAcessivel}");
+    }
+
+    /// Os campos do "personalizar" se repetem na doca, no notch e nas ilhas: o nome diz de qual parte é cada um.
+    [Fact]
+    public void Campos_da_aparencia_dizem_de_qual_parte_sao()
+    {
+        var campos = Todos(Ler("JanelaPrincipal.xaml"), "DataTemplate").Single(e => (string?)e.Attribute(X + "Key") == "CamposAparencia");
+        var controles = campos.Descendants().Where(e => e.Name.LocalName is "ListBox" or "Slider" || (string?)e.Attribute("Click") == "TransparenciaDoTema_Click").ToList();
+        Assert.Equal(6, controles.Count);
+        Assert.All(controles, e => Assert.Contains("{Binding DeQuem, StringFormat=", Nome(e) ?? ""));
+    }
+
+    [Fact]
+    public void As_grades_de_temas_e_de_visuais_se_ajustam_a_largura()
+    {
+        var estilos = Todos(Ler("Tema/Estilos.xaml"), "Style").ToList();
+        foreach (var (grade, conversor) in new[] { ("GradeTemas", "ColunasDeTemas"), ("GradeVisuais", "ColunasDeVisuais") })
+            Assert.Contains(conversor, (string?)Todos(estilos.Single(e => (string?)e.Attribute(X + "Key") == grade), "UniformGrid").Single().Attribute("Columns"));
+    }
 }

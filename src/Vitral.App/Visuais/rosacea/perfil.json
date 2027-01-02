@@ -1,0 +1,39 @@
+{
+  "esquema": 4,
+  "nome": "Ros\u00E1cea",
+  "nativo": {
+    "modoSistema": "escuro",
+    "modoApps": "escuro",
+    "corDestaque": "#8A4BC8"
+  },
+  "aparencia": {
+    "tema": "vidroEscuro",
+    "geral": {
+      "corFundo": "#1D0F38",
+      "transparencia": 24,
+      "corDestaque": "#FFC04D"
+    },
+    "notch": {
+      "corFundo": "#0B0A10"
+    }
+  },
+  "formas": {
+    "doca": {
+      "formato": "flutuante",
+      "icones": "grande",
+      "corIcones": "originais"
+    },
+    "notch": {
+      "formato": "ilha",
+      "tamanho": "normal"
+    },
+    "ilhas": {
+      "disposicao": "separadas",
+      "distancia": "comRespiro"
+    }
+  },
+  "papel": {
+    "imagem": "e5ef873708c9de89.jpg",
+    "ajuste": "preencher"
+  }
+}

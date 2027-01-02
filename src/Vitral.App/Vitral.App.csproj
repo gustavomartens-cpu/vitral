@@ -17,7 +17,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Debug: pacote esparso próprio (Vitral.Dev), para não roubar a identidade do Vitral instalado -->
     <ApplicationManifest Condition="'$(Configuration)' == 'Debug'">app.Debug.manifest</ApplicationManifest>
-    <Version>0.24.0</Version>
+    <Version>0.25.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- ThemeMode (Fluent) ainda é marcado como experimental no WPF -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
@@ -44,6 +44,11 @@
     <Resource Include="Recursos\vitral.ico" />
     <!-- Logo do pacote esparso (identidade para as notificações) -->
     <None Include="Recursos\PacoteLogo.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Os visuais prontos da galeria: uma pasta de perfis ao lado do programa (spec de 01/01/2027 §4) -->
+  <ItemGroup>
+    <None Include="Visuais\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- O componente do Iniciar (tools/compilar-iniciar.ps1; o build.ps1 compila antes de publicar) -->

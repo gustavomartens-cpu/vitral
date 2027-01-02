@@ -12,6 +12,7 @@ public enum CantosParte { Retos, Suaves, Redondos }
 public sealed record AjustesAparencia(MaterialParte? Material = null, string? CorFundo = null, int? Transparencia = null,
     string? CorDestaque = null, CantosParte? Cantos = null);
 
+/// <paramref name="CoresDoPapel"/>: nulo não usa as cores do papel de parede; a cor escolhida à mão vale mais que elas.
 /// A aparência da doca, do notch e das ilhas (com os painéis): o tema, o personalizar geral e, por parte, o "diferenciar".
 public sealed record AparenciaPerfil(TemaAparencia Tema, AjustesAparencia? Geral = null,
-    AjustesAparencia? Doca = null, AjustesAparencia? Notch = null, AjustesAparencia? Ilhas = null);
+    AjustesAparencia? Doca = null, AjustesAparencia? Notch = null, AjustesAparencia? Ilhas = null, CoresDoPapel? CoresDoPapel = null);

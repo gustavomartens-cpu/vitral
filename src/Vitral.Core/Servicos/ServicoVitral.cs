@@ -18,6 +18,18 @@ public sealed class ServicoVitral(Aplicador aplicador, ServicoRetratos retratos,
     /// Estado guardado da barra do topo, para o App mostrá-la ao abrir. Sem registro, desligada.
     public BarraTopoPerfil BarraAtual() => config.Ler().BarraTopo ?? BarraTopoPerfil.Desligada;
 
+    /// O mesmo para a doca.
+    public BarraBaixoPerfil DocaAtual() => config.Ler().BarraBaixo ?? BarraBaixoPerfil.Desligada;
+
+    /// O perfil é o ativo ou o do teste em andamento: excluí-lo deixaria o próximo login (ou o Manter) sem ele. Compara pela
+    /// pasta: nomes diferentes podem dar na mesma ("a/b" e "a_b").
+    public bool EmUso(string perfil)
+    {
+        var c = config.Ler();
+        static string Pasta(string nome) => RepositorioPerfis.NomeDePasta(nome).TrimEnd('.');
+        return new[] { c.PerfilAtivo, c.TesteEmAndamento?.Perfil }.Any(p => p is not null && string.Equals(Pasta(p), Pasta(perfil), StringComparison.OrdinalIgnoreCase));
+    }
+
     public Resultado Aplicar(string perfil)
     {
         var resultado = aplicador.Aplicar(perfis.Carregar(perfil));
@@ -55,11 +67,19 @@ public sealed class ServicoVitral(Aplicador aplicador, ServicoRetratos retratos,
     public IReadOnlyList<(ValorRegistro Valor, string Motivo)> Desfazer()
     {
         var ultimo = retratos.Ultimo();
-        return ultimo is null ? [] : aplicador.Restaurar(ultimo, "(antes de desfazer)");
+        return ultimo is null ? [] : Voltar(ultimo, "(antes de desfazer)");
     }
 
     public IReadOnlyList<(ValorRegistro Valor, string Motivo)> Original() =>
-        aplicador.Restaurar(retratos.GarantirOriginal(), "(antes de original)");
+        Voltar(retratos.GarantirOriginal(), "(antes de original)");
+
+    /// Quem voltou não está mais no perfil: se ele seguisse ativo, o próximo login o aplicaria de novo.
+    private IReadOnlyList<(ValorRegistro Valor, string Motivo)> Voltar(Retrato alvo, string rotulo)
+    {
+        var naoVoltou = aplicador.Restaurar(alvo, rotulo);
+        config.Atualizar(c => c with { PerfilAtivo = null });
+        return naoVoltou;
+    }
 
     /// Nunca lança: qualquer falha vira aviso, para o app abrir sempre (inclusive no login).
     public EstadoInicial AoIniciar(bool inicializacaoDoWindows)
@@ -75,7 +95,7 @@ public sealed class ServicoVitral(Aplicador aplicador, ServicoRetratos retratos,
             catch (Exception e) when (e is not OutOfMemoryException)
             {
                 // Retrato sumido ou ilegível: limpa a marca, senão o app tentaria (e falharia) a cada abertura.
-                config.Gravar(c with { TesteEmAndamento = null });
+                config.Atualizar(x => x with { TesteEmAndamento = null }); // relido: parte da volta pode já ter sido gravada
                 return new EstadoInicial(false, $"Um teste ficou aberto, mas não foi possível voltar ao anterior: {e.Message}");
             }
         }
@@ -84,7 +104,7 @@ public sealed class ServicoVitral(Aplicador aplicador, ServicoRetratos retratos,
         {
             try
             {
-                var resultado = aplicador.Aplicar(perfis.Carregar(ativo));
+                var resultado = aplicador.Aplicar(perfis.Carregar(ativo), noHistorico: false);
                 if (!resultado.Ok) return new EstadoInicial(false, $"\"{ativo}\" aplicado em parte: {FraseParcial("aplicar", resultado.NaoAplicados)}");
             }
             catch (FileNotFoundException)

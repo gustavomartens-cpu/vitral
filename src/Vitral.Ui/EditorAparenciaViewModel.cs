@@ -7,8 +7,11 @@ namespace Vitral.Ui;
 
 /// Os campos do "personalizar" de uma parte (ou do geral). Nulo = "do tema". <see cref="Diferenciar"/> só vale para
 /// doca, notch e ilhas: desmarcado, a parte segue o geral.
-public sealed partial class EditorAjustesAparencia : ObservableObject
+public sealed partial class EditorAjustesAparencia(string deQuem = "") : ObservableObject
 {
+    /// " da doca", " do notch"…, para o leitor de tela distinguir os campos repetidos; vazio no geral.
+    public string DeQuem { get; } = deQuem;
+
     [ObservableProperty] private MaterialParte? _material;
     [ObservableProperty] private string? _corFundo;
     [ObservableProperty] private int? _transparencia;
@@ -59,6 +62,15 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     [ObservableProperty] private TemaAparencia? _tema;
     [ObservableProperty] private ValoresAparencia? _previa;
 
+    /// Quais cores saem do papel de parede; nulo = não usar.
+    [ObservableProperty] private CoresDoPapel? _coresDoPapel;
+
+    /// A imagem que o perfil põe no monitor principal; nula = a que está na tela.
+    [ObservableProperty] private string? _papel;
+
+    /// As cores da imagem dada (nula = a que está na tela); o App liga o leitor real.
+    public Func<string?, CoresDaImagem?> LerCores { get; set; } = _ => null;
+
     public EditorAparenciaViewModel()
     {
         foreach (var e in new[] { Geral, Doca, Notch, Ilhas }) e.PropertyChanged += AoMudarCampo;
@@ -77,13 +89,14 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     public IReadOnlyList<TemaAparencia?> Temas { get; } = [null, .. Enum.GetValues<TemaAparencia>().Cast<TemaAparencia?>()];
 
     public EditorAjustesAparencia Geral { get; } = new();
-    public EditorAjustesAparencia Doca { get; } = new();
-    public EditorAjustesAparencia Notch { get; } = new();
-    public EditorAjustesAparencia Ilhas { get; } = new();
+    public EditorAjustesAparencia Doca { get; } = new(" da doca");
+    public EditorAjustesAparencia Notch { get; } = new(" do notch");
+    public EditorAjustesAparencia Ilhas { get; } = new(" das ilhas e painéis");
 
     public void Carregar(AparenciaPerfil? a)
     {
         Tema = a?.Tema;
+        CoresDoPapel = a?.CoresDoPapel;
         Geral.Carregar(a?.Geral);
         Doca.Carregar(a?.Doca);
         Notch.Carregar(a?.Notch);
@@ -92,11 +105,13 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     }
 
     public AparenciaPerfil? ParaPerfil() => Tema is not { } tema ? null
-        : new AparenciaPerfil(tema, Geral.ParaPerfil(), Parte(Doca), Parte(Notch), Parte(Ilhas));
+        : new AparenciaPerfil(tema, Geral.ParaPerfil(), Parte(Doca), Parte(Notch), Parte(Ilhas), CoresDoPapel);
 
     private static AjustesAparencia? Parte(EditorAjustesAparencia e) => e.Diferenciar ? e.ParaPerfil() : null;
 
     partial void OnTemaChanged(TemaAparencia? value) => Recalcular();
+    partial void OnCoresDoPapelChanged(CoresDoPapel? value) => Recalcular();
+    partial void OnPapelChanged(string? value) => Recalcular();
 
     /// Repassa a mudança para quem acompanha o editor (o "Alterações não salvas"), mesmo quando a prévia não muda.
     private void AoMudarCampo(object? s, PropertyChangedEventArgs e)
@@ -106,5 +121,5 @@ public sealed partial class EditorAparenciaViewModel : ObservableObject
     }
 
     /// A prévia usa a mesma regra que a tela; sem tema ("Não mexer"), não há prévia.
-    public void Recalcular() => Previa = ParaPerfil() is { } a ? ResolverAparencia.Resolver(a, LerWindows()) : null;
+    public void Recalcular() => Previa = ParaPerfil() is { } a ? ResolverAparencia.Resolver(a, LerWindows(), a.CoresDoPapel is null ? null : LerCores(Papel)) : null;
 }

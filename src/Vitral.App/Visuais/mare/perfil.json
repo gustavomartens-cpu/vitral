@@ -1,0 +1,39 @@
+{
+  "esquema": 4,
+  "nome": "Mar\u00E9",
+  "nativo": {
+    "modoSistema": "claro",
+    "modoApps": "claro",
+    "corDestaque": "#0E8C9E"
+  },
+  "aparencia": {
+    "tema": "claro",
+    "geral": {
+      "corFundo": "#FFFFFF",
+      "transparencia": 13,
+      "corDestaque": "#075F6E"
+    },
+    "notch": {
+      "corFundo": "#FFFFFF"
+    }
+  },
+  "formas": {
+    "doca": {
+      "formato": "flutuante",
+      "icones": "grande",
+      "corIcones": "originais"
+    },
+    "notch": {
+      "formato": "ilha",
+      "tamanho": "grande"
+    },
+    "ilhas": {
+      "disposicao": "separadas",
+      "distancia": "comRespiro"
+    }
+  },
+  "papel": {
+    "imagem": "20fa5e6ec745c317.jpg",
+    "ajuste": "preencher"
+  }
+}

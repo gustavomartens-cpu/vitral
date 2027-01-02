@@ -64,9 +64,14 @@ public partial class App : Application
         _instancia = new InstanciaUnica(() => Dispatcher.BeginInvoke(MostrarJanela), pedirParaMostrar: !peloWindows && !reaberto);
         if (!_instancia.EhPrimeira)
         {
+            Barra.LogBarra.Info($"Já havia um Vitral aberto: saindo (processo {Environment.ProcessId})");
             Shutdown(); // a outra instância mostra a janela, se foi pedido
             return;
         }
+
+        // Uma abertura sem a linha do fim do mesmo processo quer dizer que ele foi morto por fora.
+        Barra.LogBarra.Info($"Vitral aberto (processo {Environment.ProcessId})");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Barra.LogBarra.Info($"Fim do processo {Environment.ProcessId}");
 
         var registro = new RegistroWindows();
         var config = new ServicoConfig(System.IO.Path.Combine(Pastas.Raiz, "config.json"));
@@ -97,19 +102,26 @@ public partial class App : Application
         _barra.Notificacoes = ServicoDeNotificacoes; // o sino, os avisos e o painel do notch
         // Travamento fatal com a doca ligada: a barra do Windows volta antes de o processo sumir.
         // Na thread da interface também devolve os ícones da bandeja (a janela da ManagedShell morre com o processo).
-        AppDomain.CurrentDomain.UnhandledException += (_, _) =>
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
+            if (e.ExceptionObject is Exception fatal) Barra.LogBarra.Erro("Erro fatal", fatal);
             _quieto?.Encerrar();
             _barraWindows?.Mostrar();
             if (Dispatcher.CheckAccess())
                 try { _bandejaApps?.Desligar(); } catch (Exception) { /* processo caindo: melhor esforço */ }
         };
         // Sair da conta ou desligar o Windows: mesma limpeza do Sair (barra do Windows e ocultar automático de volta).
-        SessionEnding += (_, _) => Sair();
-        var retratos = new ServicoRetratos(registro, Pastas.Retratos, _estadoBarra.Atual, estadoIcones.Atual, _estadoDoca.Atual, estadoAparencia.Atual, estadoFormas.Atual,
-            estadoIniciar.AtualPerfil);
+        SessionEnding += (_, e) => Sair($"pedido do Windows ({e.ReasonSessionEnding})");
+        // Papel de parede (spec de 29/12/2026)
         var perfis = new RepositorioPerfis(Pastas.Perfis);
-        Servico = new ServicoVitral(new Aplicador(registro, retratos, _notificador, _estadoBarra, estadoIcones, _estadoDoca, estadoAparencia, estadoFormas, estadoIniciar), retratos, perfis, config);
+        var papelWindows = new Papel.PapelWindows();
+        var papel = new Core.Papel.ServicoPapel(papelWindows, new Papel.WallpaperEngine(), config,
+            System.IO.Path.Combine(Pastas.Retratos, "imagens"), perfis.CaminhoDaImagem);
+        Tema.ServicoAparencia.Instancia.PapelNaTela = () =>
+            papelWindows.Monitores().FirstOrDefault(m => m.Principal) is { } m ? papelWindows.Ler().Imagens.GetValueOrDefault(m.Id) : null;
+        var retratos = new ServicoRetratos(registro, Pastas.Retratos, _estadoBarra.Atual, estadoIcones.Atual, _estadoDoca.Atual, estadoAparencia.Atual, estadoFormas.Atual,
+            estadoIniciar.AtualPerfil, papel);
+        Servico = new ServicoVitral(new Aplicador(registro, retratos, _notificador, _estadoBarra, estadoIcones, _estadoDoca, estadoAparencia, estadoFormas, estadoIniciar, papel), retratos, perfis, config);
         Inicializacao = new Inicializacao(registro, new TarefaDeLoginWindows());
         // Quem ligou pelo Run passa para a tarefa (abre logo no login); o schtasks fica fora da abertura.
         _ = Task.Run(() =>
@@ -119,6 +131,7 @@ public partial class App : Application
         });
 
         var estado = Servico.AoIniciar(peloWindows);
+        AcompanharPapel(papel, peloWindows);
         estadoAparencia.AoIniciar(); // antes das janelas: elas já nascem com a aparência e as formas guardadas
         estadoFormas.AoIniciar();
         estadoIniciar.AoIniciar(); // depois da aparência: as cores do Iniciar vêm da doca
@@ -159,6 +172,18 @@ public partial class App : Application
 
         Principal = new PrincipalViewModel(Servico, perfis, new DialogosWpf(), new RelogioWpf(), () => Icones.Programas(registro));
         Principal.EditorAparencia.LerWindows = () => Tema.ServicoAparencia.Instancia.VisualDoWindows;
+        Principal.EditorAparencia.LerCores = Tema.ServicoAparencia.Instancia.CoresDe;
+        Tema.ServicoAparencia.Instancia.PapelDeParedeMudou += Principal.EditorAparencia.Recalcular;
+        Principal.EditorPapel.LerMonitores = papelWindows.Monitores;
+        Principal.EditorPapel.LerTela = papelWindows.Ler;
+        Principal.EditorPapel.LerMotorAberto = () => Papel.WallpaperEngine.Aberto;
+        Principal.EditorPapel.AtualizarMonitores();
+        Principal.PapeisEmUso = papel.EmUso;
+        Principal.MandarParaLixeira = Lixeira.Enviar;
+        Principal.LimparSobras(); // imagens de perfis excluídos que já saíram da tela
+        Principal.AbrirPapelDoWindows = () => System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo("ms-settings:personalization-background") { UseShellExecute = true })?.Dispose();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Principal.EditorPapel.AtualizarMonitores);
         Principal.CantosEmVigor = () => Tema.ServicoAparencia.Instancia.Valores(Tema.ParteAparencia.Notch).Cantos;
         // O Windows mudou (modo, destaque) ou outro perfil foi aplicado: a prévia da aba Aparência acompanha.
         Tema.ServicoAparencia.Instancia.Mudou += Principal.EditorAparencia.Recalcular;
@@ -180,6 +205,32 @@ public partial class App : Application
         else if (estado.Aviso is not null || estado.TesteCancelado) _bandeja.Avisar("Vitral", Principal.Mensagem ?? "");
     }
 
+    private System.Windows.Threading.DispatcherTimer? _relogioDoPapel, _relogioDosMonitores;
+    private Papel.ObservadorPapel? _observadorPapel;
+
+    /// O monitor ligado depois recebe a imagem dele. E, no login, o Wallpaper Engine abre depois do Vitral e cobre o papel
+    /// do perfil: por 3 minutos, o Vitral confere; depois disso, quem o reabrir à mão fica com ele.
+    private void AcompanharPapel(Core.Papel.ServicoPapel papel, bool peloWindows)
+    {
+        _observadorPapel = new Papel.ObservadorPapel(() => Dispatcher.BeginInvoke(Tema.ServicoAparencia.Instancia.PapelMudou));
+        _observadorPapel.Iniciar();
+        papel.MonitoresMudaram(); // guarda quais estão ligados agora
+        _relogioDosMonitores = new() { Interval = TimeSpan.FromSeconds(2) }; // o aviso vem várias vezes, antes de o Windows assentar
+        _relogioDosMonitores.Tick += (_, _) => { _relogioDosMonitores.Stop(); papel.MonitoresMudaram(); };
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
+            Dispatcher.BeginInvoke(() => { _relogioDosMonitores.Stop(); _relogioDosMonitores.Start(); });
+        if (!peloWindows) return;
+        var ate = DateTime.UtcNow.AddMinutes(3);
+        _relogioDoPapel = new() { Interval = TimeSpan.FromSeconds(3) };
+        _relogioDoPapel.Tick += (_, _) =>
+        {
+            papel.Conferir();
+            Tema.ServicoAparencia.Instancia.ConferirCores();
+            if (DateTime.UtcNow > ate) _relogioDoPapel.Stop();
+        };
+        _relogioDoPapel.Start();
+    }
+
     /// Antes de sair ou reiniciar para atualizar: com edição pendente, a janela aparece primeiro, para a pergunta de
     /// salvar abrir presa a ela (e não perdida atrás das outras) e mostrar o que está pendente.
     internal bool PodeFechar()
@@ -191,6 +242,7 @@ public partial class App : Application
     internal void MostrarJanela()
     {
         _janela ??= new JanelaPrincipal(Principal, Inicializacao, Atualizador, VersaoAtual) { Agenda = _agenda };
+        Principal.EditorPapel.AtualizarMonitores(); // o Wallpaper Engine pode ter sido aberto ou fechado
         _janela.Show();
         if (_janela.WindowState == WindowState.Minimized) _janela.WindowState = WindowState.Normal;
         _janela.Activate();
@@ -203,8 +255,10 @@ public partial class App : Application
     /// O Iniciar com o visual da doca (spec do Iniciar §4.2).
     internal Vitral.App.Iniciar.ServicoIniciar? ServicoDoIniciar { get; private set; }
 
-    internal void Sair()
+    /// <param name="motivo">Quem pediu a saída; vai para o log.</param>
+    internal void Sair(string motivo)
     {
+        Barra.LogBarra.Info($"Saindo: {motivo}");
         LimparParaSair();
         Shutdown();
     }
@@ -215,6 +269,7 @@ public partial class App : Application
         // O balão do Windows volta primeiro, e nada mais o cala: um passo que falhe depois não pode deixá-lo calado.
         Passo("Notificacoes", () => ServicoDeNotificacoes?.Dispose());
         Passo("Quieto", () => _quieto?.Encerrar());
+        Passo("Papel", () => { _relogioDoPapel?.Stop(); _relogioDosMonitores?.Stop(); _observadorPapel?.Dispose(); });
         Passo("Atualizacao", () => _relogioAtualizacao?.Stop());
         // Sair no meio de um teste volta ao anterior, como se a contagem tivesse acabado.
         Passo("Contagem", () => Principal.Contagem?.VoltarCommand.Execute(null));

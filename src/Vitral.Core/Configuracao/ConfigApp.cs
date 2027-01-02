@@ -9,7 +9,7 @@ public sealed record ConfigApp(string? PerfilAtivo, bool IniciarComWindows, Test
     Perfis.BarraTopoPerfil? BarraTopo = null, IReadOnlyList<string>? IconesVisiveis = null,
     Perfis.BarraBaixoPerfil? BarraBaixo = null, bool? OcultarAutomaticoAntesDaDoca = null, Perfis.AparenciaPerfil? Aparencia = null, Perfis.FormasPerfil? Formas = null,
     Agenda.AgendaConfig? Agenda = null, Iniciar.IniciarPerfil? Iniciar = null, IReadOnlyList<string>? BannersDesligados = null,
-    IReadOnlyDictionary<string, bool>? RadiosAntesDoAviao = null)
+    IReadOnlyDictionary<string, bool>? RadiosAntesDoAviao = null, Papel.PapelAplicado? Papel = null)
 {
     public static ConfigApp Padrao { get; } = new(null, true, null);
 }

@@ -12,14 +12,18 @@ namespace Vitral.Core.Aplicacao;
 /// Com <paramref name="icones"/>, a lista de ícones aplicada fica guardada para os ícones que aparecerem depois.
 public sealed class Aplicador(IRegistro registro, ServicoRetratos retratos, INotificador notificador, EstadoBarra? barra = null,
     EstadoIcones? icones = null, EstadoDoca? doca = null, Aparencia.EstadoAparencia? aparencia = null, Formas.EstadoFormas? formas = null,
-    Iniciar.EstadoIniciar? iniciar = null)
+    Iniciar.EstadoIniciar? iniciar = null, Papel.ServicoPapel? papel = null)
 {
 
-    public Resultado Aplicar(Perfil p)
+    /// <param name="noHistorico">Falso ao reaplicar o mesmo perfil no login: um retrato do que já estava aplicado faria o
+    /// Desfazer não mudar nada e, em dez logins, apagaria o que importa.</param>
+    public Resultado Aplicar(Perfil p, bool noHistorico = true)
     {
         retratos.GarantirOriginal();
-        var anterior = retratos.Tirar(p.Nome);
-        string arquivoAnterior = retratos.Salvar(anterior);
+        bool temOriginal = p.Papel is null || retratos.GarantirPapelOriginal();
+        bool mexeNoPapel = papel?.VaiMexer(p.Papel) == true;
+        var anterior = retratos.Tirar(p.Nome, mexeNoPapel);
+        string? arquivoAnterior = noHistorico ? retratos.Salvar(anterior) : null;
 
         var valores = new List<ValorRegistro>(p.Nativo is null ? [] : AjustesNativos.Calcular(p.Nativo));
         var aplicados = new List<ValorRegistro>();
@@ -54,6 +58,9 @@ public sealed class Aplicador(IRegistro registro, ServicoRetratos retratos, INot
             throw;
         }
 
+        // O papel antes da aparência, que pode tirar as cores dele.
+        if (mexeNoPapel) // sem o retrato dele não haveria como voltar: melhor não trocar
+            naoAplicados.AddRange((anterior.Papel is null || !temOriginal ? [Papel.ServicoPapel.NomePapel] : papel!.Aplicar(p.Nome, p.Papel)).Select(SemPapel));
         // Aparência e formas antes da barra e da doca: as janelas que ligam agora já nascem com elas.
         aparencia?.Aplicar(p.Aparencia);
         formas?.Aplicar(p.Formas);
@@ -73,6 +80,7 @@ public sealed class Aplicador(IRegistro registro, ServicoRetratos retratos, INot
         // tratá-los como ícones novos com a lista que está saindo.
         icones?.Definir(r.IconesVisiveis);
         var naoVoltou = ReverterRegistro(r);
+        naoVoltou.AddRange((papel?.Restaurar(r.Papel) ?? []).Select(SemPapel));
         aparencia?.Aplicar(r.Aparencia);
         formas?.Restaurar(r.Formas); // substitui tudo: campo que estava em "não mexer" volta também
         iniciar?.Aplicar(r.Iniciar);
@@ -80,6 +88,9 @@ public sealed class Aplicador(IRegistro registro, ServicoRetratos retratos, INot
         doca?.Aplicar(r.BarraBaixo);
         return naoVoltou;
     }
+
+    /// O papel não é um valor do registro: entra na lista do que ficou de fora só pelo nome.
+    private static (ValorRegistro, string) SemPapel(string nome) => (new ValorRegistro("", nome, TipoValor.Texto, null), "O Windows não aceitou a mudança.");
 
     private List<(ValorRegistro Valor, string Motivo)> ReverterRegistro(Retrato r)
     {
@@ -104,7 +115,7 @@ public sealed class Aplicador(IRegistro registro, ServicoRetratos retratos, INot
     /// (usado por "desfazer" e "original").
     public IReadOnlyList<(ValorRegistro Valor, string Motivo)> Restaurar(Retrato alvo, string rotulo)
     {
-        retratos.Salvar(retratos.Tirar(rotulo));
+        retratos.Salvar(retratos.Tirar(rotulo, alvo.Papel is not null));
         return Reverter(alvo);
     }
 

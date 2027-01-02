@@ -52,7 +52,7 @@ public sealed record ValoresParte(MaterialParte Material, CorArgb Fundo, CorArgb
         return 0.2126 * Canal(c.R) + 0.7152 * Canal(c.G) + 0.0722 * Canal(c.B);
     }
 
-    private static double Contraste(CorArgb a, CorArgb b)
+    public static double Contraste(CorArgb a, CorArgb b)
     {
         double x = Luminancia(a), y = Luminancia(b);
         return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
@@ -61,7 +61,7 @@ public sealed record ValoresParte(MaterialParte Material, CorArgb Fundo, CorArgb
 
 public sealed record ValoresAparencia(ValoresParte Doca, ValoresParte Notch, ValoresParte Ilhas);
 
-/// A regra da aparência (spec da aparência §4): tema → personalizar geral → diferenciar da parte → derivados (texto,
+/// A regra da aparência (spec da aparência §4): tema → papel de parede → personalizar geral → diferenciar da parte → derivados (texto,
 /// borda, transparência do Windows, notch sem desfoque).
 public static class ResolverAparencia
 {
@@ -69,11 +69,12 @@ public static class ResolverAparencia
 
     private static readonly CorArgb TextoEscuro = CorArgb.DeHex("#1B1D22")!.Value, TextoClaro = CorArgb.DeHex("#ECEEF2")!.Value;
 
-    public static ValoresAparencia Resolver(AparenciaPerfil? aparencia, VisualWindows windows)
+    public static ValoresAparencia Resolver(AparenciaPerfil? aparencia, VisualWindows windows, CoresDaImagem? imagem = null)
     {
         var a = aparencia ?? new AparenciaPerfil(TemaAparencia.VidroEscuro);
         var (partes, notch) = Tema(a.Tema, windows);
-        ValoresParte Parte(Base b, AjustesAparencia? propria, bool ehNotch) => Montar(b, a.Geral, propria, ehNotch, windows);
+        ValoresParte Parte(Base b, AjustesAparencia? propria, bool ehNotch) => Montar(b, a.Geral, propria, ehNotch, windows,
+            a.CoresDoPapel is null ? null : imagem, a.CoresDoPapel == CoresDoPapel.DestaqueEFundo);
         return new ValoresAparencia(Parte(partes, a.Doca, false), Parte(notch, a.Notch, true), Parte(partes, a.Ilhas, false));
     }
 
@@ -97,13 +98,20 @@ public static class ResolverAparencia
         _ => (new(MaterialParte.Vidro, "#0A0F20", 72, "#F2B544"), new(MaterialParte.Solido, "#000000", 100, "#F2B544")),
     };
 
-    private static ValoresParte Montar(Base b, AjustesAparencia? geral, AjustesAparencia? propria, bool ehNotch, VisualWindows w)
+    private static ValoresParte Montar(Base b, AjustesAparencia? geral, AjustesAparencia? propria, bool ehNotch, VisualWindows w,
+        CoresDaImagem? imagem, bool fundoDaImagem)
     {
         var material = propria?.Material ?? geral?.Material ?? b.Material;
-        var fundo = CorArgb.DeHex(propria?.CorFundo) ?? CorArgb.DeHex(geral?.CorFundo) ?? CorArgb.DeHex(b.Fundo)!.Value;
+        // A cor escolhida à mão vale mais que a do papel de parede, que vale mais que a do tema.
+        var doTema = CorArgb.DeHex(b.Fundo)!.Value;
+        var aMao = CorArgb.DeHex(propria?.CorFundo) ?? CorArgb.DeHex(geral?.CorFundo);
+        var daImagem = aMao is null && fundoDaImagem ? imagem?.Fundo(Luminancia(doTema) > 0.5, ehNotch) : null;
+        var fundo = aMao ?? daImagem ?? doTema;
         int opacidade = (propria?.Transparencia ?? geral?.Transparencia) is { } t ? 100 - Math.Clamp(t, 0, 100) : b.Opacidade;
-        var destaque = CorArgb.DeHex(propria?.CorDestaque) ?? CorArgb.DeHex(geral?.CorDestaque)
-            ?? CorArgb.DeHex(b.Destaque ?? w.CorDestaque) ?? CorArgb.DeHex("#F2B544")!.Value;
+        var destaqueDoTema = CorArgb.DeHex(b.Destaque ?? w.CorDestaque) ?? CorArgb.DeHex("#F2B544")!.Value;
+        var destaque = CorArgb.DeHex(propria?.CorDestaque) ?? CorArgb.DeHex(geral?.CorDestaque) ?? imagem?.Destaque(fundo)
+            // Imagem sem cor viva: o destaque do tema, que foi escolhido para o fundo do tema, não para o da imagem.
+            ?? (daImagem is null ? destaqueDoTema : CoresDaImagem.Legivel(destaqueDoTema, fundo));
         var cantos = propria?.Cantos ?? geral?.Cantos ?? CantosParte.Redondos;
 
         if (material == MaterialParte.Solido) opacidade = 100;

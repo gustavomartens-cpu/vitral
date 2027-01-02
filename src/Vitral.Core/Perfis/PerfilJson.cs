@@ -56,6 +56,8 @@ public static class PerfilJson
             try { Cor.DeHex(cor); }
             catch (FormatException e) { throw new PerfilInvalidoException($"corDestaque: {e.Message}", e); }
         }
+        if (p.Papel?.PorMonitor?.Any(m => m is null || string.IsNullOrWhiteSpace(m.Monitor)) == true)
+            throw new PerfilInvalidoException("papel: há uma imagem sem o monitor dela.");
         return p;
     }
 

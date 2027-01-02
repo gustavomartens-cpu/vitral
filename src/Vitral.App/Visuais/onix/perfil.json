@@ -1,0 +1,35 @@
+{
+  "esquema": 4,
+  "nome": "\u00D4nix",
+  "nativo": {
+    "modoSistema": "escuro",
+    "modoApps": "escuro",
+    "corDestaque": "#5A5D66"
+  },
+  "aparencia": {
+    "tema": "pretoSolido",
+    "geral": {
+      "corDestaque": "#E8E8EC",
+      "cantos": "suaves"
+    }
+  },
+  "formas": {
+    "doca": {
+      "formato": "flutuante",
+      "icones": "pequeno",
+      "corIcones": "pretoEBranco"
+    },
+    "notch": {
+      "formato": "encaixado",
+      "tamanho": "compacto"
+    },
+    "ilhas": {
+      "disposicao": "semFundo",
+      "distancia": "comRespiro"
+    }
+  },
+  "papel": {
+    "imagem": "f6dbe2babd0e0b73.jpg",
+    "ajuste": "preencher"
+  }
+}
