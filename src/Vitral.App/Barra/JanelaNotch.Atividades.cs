@@ -20,7 +20,7 @@ internal sealed partial class JanelaNotch
     // O ✳ (U+2733) sai como emoji com moldura no Windows; o ✶ ocupa o lugar dele. Fonte de símbolos, nunca a de emoji.
     private static readonly string[] Glifos = ["·", "✢", "✶", "✻", "✽", "✻", "✶", "✢"];
     private static readonly Brush VerdeCheck = Congelado(new SolidColorBrush(Color.FromRgb(0x97, 0xC4, 0x59)));
-    private const double BarraMinima = 3, BarraMaxima = 16, BarraParada = 8;
+    private const double BarraParada = 8;
 
     private readonly Grid _ladoEsquerdo = new() { Width = LadosNotch.LarguraLado, Visibility = Visibility.Collapsed };
     private readonly Grid _ladoDireito = new() { Width = LadosNotch.LarguraLado, Visibility = Visibility.Collapsed };
@@ -30,7 +30,7 @@ internal sealed partial class JanelaNotch
     private readonly TextBlock _check = new() { Text = "✓", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = VerdeCheck, VerticalAlignment = VerticalAlignment.Center };
     private readonly Border _capaEsquerda = new() { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center };
     private readonly Border _capaPequena = new() { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center };
-    private readonly Rectangle[] _barras = new Rectangle[5];
+    private readonly BarrasSom _barras = new();
     private readonly DispatcherTimer _tiqueSpinner = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private CapturaSom? _captura;
     private readonly SomOuDanca _somOuDanca = new();
@@ -89,14 +89,10 @@ internal sealed partial class JanelaNotch
         esquerda.Children.Add(_numero);
         _ladoEsquerdo.Children.Add(esquerda);
 
-        var direita = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Height = BarraMaxima };
+        var direita = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Height = BarrasSom.Maxima };
         _capaPequena.Margin = new Thickness(0, 0, 6, 0);
         direita.Children.Add(_capaPequena);
-        for (int i = 0; i < _barras.Length; i++)
-        {
-            _barras[i] = new Rectangle { Width = 3, Height = BarraMinima, RadiusX = 1.5, RadiusY = 1.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(i == 0 ? 0 : 2, 0, 0, 0) };
-            direita.Children.Add(_barras[i]);
-        }
+        direita.Children.Add(_barras);
         _ladoDireito.Children.Add(direita);
 
         _linhaRelogio.Children.Insert(0, _ladoEsquerdo);
@@ -149,11 +145,8 @@ internal sealed partial class JanelaNotch
         _capaPequena.Background = _capaEsquerda.Background = fundoCapa;
         _capaPequena.Visibility = _lados.CapaADireita && fundoCapa is not null ? Visibility.Visible : Visibility.Collapsed;
         _capaEsquerda.Visibility = lado == LadoEsquerdo.Capa && fundoCapa is not null ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var b in _barras)
-        {
-            b.Fill = _corBarras;
-            b.Visibility = _lados.Barras ? Visibility.Visible : Visibility.Hidden; // o lado fica, para o relógio seguir no centro
-        }
+        _barras.Cor = _corBarras;
+        _barras.Visibility = _lados.Barras ? Visibility.Visible : Visibility.Hidden; // o lado fica, para o relógio seguir no centro
         AtualizarCartao();
         AtualizarCaptura();
     }
@@ -174,15 +167,20 @@ internal sealed partial class JanelaNotch
             return;
         }
         _captura?.Desligar();
-        double parada = tocando ? BarraParada : BarraMinima; // pausada: baixas; sem movimento: no meio
-        foreach (var b in _barras.Concat(_barrasCartao)) b.Height = parada;
+        double parada = tocando ? BarraParada : BarrasSom.Minima; // pausada: baixas; sem movimento: no meio
+        _barras.Todas(parada);
+        _barrasCartao.Todas(parada);
     }
 
     private void MostrarBandas(IReadOnlyList<double> bandas)
     {
         var valores = _somOuDanca.Proximos(bandas, DateTime.Now);
-        for (int i = 0; i < _barras.Length && i < valores.Count; i++)
-            _barras[i].Height = _barrasCartao[i].Height = BarraMinima + valores[i] * (BarraMaxima - BarraMinima);
+        for (int i = 0; i < BarrasSom.Quantas && i < valores.Count; i++)
+        {
+            double altura = BarrasSom.Minima + valores[i] * (BarrasSom.Maxima - BarrasSom.Minima);
+            _barras.Definir(i, altura);
+            _barrasCartao.Definir(i, altura);
+        }
     }
 
     /// A capa e a cor média dela (lidas uma vez por capa).

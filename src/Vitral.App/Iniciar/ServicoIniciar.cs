@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Windows.Threading;
 using Vitral.App.Tema;
+using Vitral.Core.Arquivos;
 using Vitral.Core.Iniciar;
 using Vitral.Core.Nativo;
 using Vitral.Core.Perfis;
@@ -30,7 +31,9 @@ internal sealed class ServicoIniciar : IControleIniciar, IDisposable
     private readonly DispatcherTimer _vigia = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _fim = new();
     private ModoIniciar _modo = ModoIniciar.Windows;
-    private bool _conectando;
+    private bool _conectando, _procurando, _logsLimpos;
+    private ProcessoVivo? _iniciar;
+    private string? _ultimaFalha;
 
     /// O motivo do visual atual; nulo = modo Windows (a linha de estado some).
     public MotivoIniciar? Estado { get; private set; }
@@ -126,14 +129,58 @@ internal sealed class ServicoIniciar : IControleIniciar, IDisposable
 
     private void Conferir()
     {
-        if (_modo != ModoIniciar.Vitral || _conectando) return;
+        if (_modo != ModoIniciar.Vitral || _conectando || _procurando) return;
         if (_dll is null) { Publicar(MotivoIniciar.SemComponente); return; }
-        int? pid = PidDe("StartMenuExperienceHost");
-        bool windhawk = PidDe("windhawk") is not null;
+        // Listar os processos custa ~5 ms e bastante memória: só quando o Iniciar guardado saiu (ou ainda espera o
+        // Windhawk fechar), e fora da thread da interface.
+        if (_iniciar is { Vivo: true } vivo && !_acompanhamento.PrecisaProcurarWindhawk(vivo.Pid)) { Decidir(vivo.Pid, windhawk: false); return; }
+        _iniciar?.Dispose();
+        _iniciar = null;
+        _procurando = true;
+        Task.Run(() =>
+        {
+            int? pid = PidDe("StartMenuExperienceHost");
+            if (pid is null) return (Pid: pid, Processo: (ProcessoVivo?)null, Windhawk: false);
+            LimparLogs(pid);
+            return (Pid: pid, Processo: ProcessoVivo.Abrir(pid.Value), Windhawk: PidDe("windhawk") is not null);
+        }).ContinueWith(t =>
+        {
+            _procurando = false;
+            if (!t.IsCompletedSuccessfully)
+            {
+                // Faltou memória, por exemplo: tenta de novo na próxima conferência; um log por tipo de falha.
+                var erro = t.Exception!.GetBaseException();
+                if (_ultimaFalha != erro.Message) { _ultimaFalha = erro.Message; Barra.LogBarra.Erro("Iniciar.Procurar", erro); }
+                return;
+            }
+            _ultimaFalha = null;
+            if (_fim.IsCancellationRequested) { t.Result.Processo?.Dispose(); return; }
+            _iniciar = t.Result.Processo;
+            Decidir(t.Result.Pid, t.Result.Windhawk);
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    /// Os logs dos Iniciar antigos (um por processo), uma vez por abertura do Vitral.
+    private void LimparLogs(int? pidAtual)
+    {
+        if (_logsLimpos) return;
+        _logsLimpos = true;
+        try
+        {
+            var pasta = new DirectoryInfo(Path.Combine(Path.GetDirectoryName(_cores)!, "logs"));
+            foreach (var log in LogLimitado.Vencidos(pasta.GetFiles("iniciar-*.log").Select(f => (f.FullName, f.LastWriteTime)), pidAtual, DateTime.Now))
+                try { File.Delete(log); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // aberto por alguém: fica para a próxima
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Barra.LogBarra.Erro("Iniciar.LimparLogs", e); }
+    }
+
+    private void Decidir(int? pid, bool windhawk)
+    {
         string novo = pid is { } p && p == _pidDoLog ? LogNovo(p) : "";
         var (conectar, estado) = _acompanhamento.Conferir(_modo, pid, windhawk, novo, DateTime.Now);
         if (estado is { } e) Publicar(e);
-        if (!conectar) return;
+        if (!conectar || _dll is null) return;
         _conectando = true;
         int alvo = pid!.Value;
         long antes = TamanhoDoLog(alvo);
@@ -221,6 +268,7 @@ internal sealed class ServicoIniciar : IControleIniciar, IDisposable
     {
         _vigia.Stop();
         _fim.Cancel();
+        _iniciar?.Dispose();
         ServicoAparencia.Instancia.Mudou -= GravarCores;
     }
 }

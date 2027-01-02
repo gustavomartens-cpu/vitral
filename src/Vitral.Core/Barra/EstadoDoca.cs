@@ -55,6 +55,13 @@ public sealed class EstadoDoca(IControleDoca controle, IBarraDoWindows barraWind
         Desligar();
     }
 
+    /// Processo caindo com a interface travada: só o que não passa pelas janelas da doca. Pode vir de outra thread.
+    public void DevolverWindows()
+    {
+        barraWindows.Mostrar();
+        Restaurar();
+    }
+
     private void Ligar(bool guardar, BarraBaixoPerfil estado)
     {
         if (guardar)

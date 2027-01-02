@@ -7,7 +7,7 @@ namespace Vitral.App.Barra;
 
 /// O som que sai do PC, para as barras do notch fechado (spec do notch fechado §3.2, R3): captura em loopback do
 /// aparelho de saída padrão pelo WASAPI (interop própria, sem pacote), mistura os canais em mono, separa janelas de
-/// 20 ms e entrega as 5 barras de <see cref="BandasSom"/> na thread da interface, no máximo ~30 vezes por segundo.
+/// 20 ms e entrega as 5 barras de <see cref="BandasSom"/> na thread da interface, ~20 vezes por segundo.
 /// Uma thread própria lê os pacotes; a troca do aparelho padrão (fone Bluetooth que conecta) é vista pela própria thread,
 /// que confere o aparelho a cada segundo e reabre a captura nele. Nada sai da thread como exceção.
 internal sealed class CapturaSom(Dispatcher ui) : IDisposable
@@ -15,7 +15,7 @@ internal sealed class CapturaSom(Dispatcher ui) : IDisposable
     private const int CompartilhadoLoopback = 0x00020000; // AUDCLNT_STREAMFLAGS_LOOPBACK
     private const uint Silencioso = 0x2;                    // AUDCLNT_BUFFERFLAGS_SILENT
     private const long BufferHns = 1_000_000;               // 100 ms
-    private const int IntervaloEnvioMs = 33, ConferirAparelhoMs = 1000, EsperaErroMs = 1000;
+    private const int ConferirAparelhoMs = 1000, EsperaErroMs = 1000;
 
     private static readonly Guid IidAudioClient = new("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2");
     private static readonly Guid IidCaptureClient = new("C8ADBD64-E71E-48A0-A4DE-185C395CD317");
@@ -27,7 +27,7 @@ internal sealed class CapturaSom(Dispatcher ui) : IDisposable
     {
         public volatile bool Ligada = true;
         public readonly BandasSom Bandas = new();
-        public long UltimoEnvio;
+        public readonly RitmoEnvio Ritmo = new();
         public int EnvioPendente;
     }
 
@@ -115,7 +115,7 @@ internal sealed class CapturaSom(Dispatcher ui) : IDisposable
         long ultimaJanela = Environment.TickCount64, ultimaConferencia = ultimaJanela;
         while (e.Ligada)
         {
-            Thread.Sleep(10);
+            Thread.Sleep(20); // a janela de som é de 20 ms e o buffer guarda 100
             Marshal.ThrowExceptionForHR(leitor.GetNextPacketSize(out var pacote));
             while (pacote > 0)
             {
@@ -151,9 +151,7 @@ internal sealed class CapturaSom(Dispatcher ui) : IDisposable
     private void Entregar(Execucao e, float[] janela, int taxa)
     {
         var valores = e.Bandas.Processar(janela, taxa);
-        var agora = Environment.TickCount64;
-        if (agora - e.UltimoEnvio < IntervaloEnvioMs || Interlocked.Exchange(ref e.EnvioPendente, 1) == 1) return;
-        e.UltimoEnvio = agora;
+        if (!e.Ritmo.Deve(Environment.TickCount64) || Interlocked.Exchange(ref e.EnvioPendente, 1) == 1) return;
         ui.BeginInvoke(() =>
         {
             Interlocked.Exchange(ref e.EnvioPendente, 0);

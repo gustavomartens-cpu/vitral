@@ -1,4 +1,5 @@
 using System.IO;
+using Vitral.Core.Arquivos;
 using Vitral.Core.Windows;
 
 namespace Vitral.App.Barra;
@@ -18,8 +19,7 @@ internal static class LogBarra
         {
             lock (Trava)
             {
-                Directory.CreateDirectory(Pastas.Logs);
-                File.AppendAllText(Path.Combine(Pastas.Logs, "barra.log"), linha + Environment.NewLine);
+                LogLimitado.Escrever(Path.Combine(Pastas.Logs, "barra.log"), linha + Environment.NewLine);
             }
         }
         catch { /* sem log, segue */ }

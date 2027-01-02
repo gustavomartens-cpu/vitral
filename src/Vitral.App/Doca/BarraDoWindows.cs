@@ -8,8 +8,8 @@ using Vitral.Core.Registro;
 namespace Vitral.App.Doca;
 
 /// A barra de tarefas do Windows vista de fora (spec da doca §4): esconde as do Explorer (a principal e as dos outros
-/// monitores, filtradas pelo processo, porque a bandeja do Vitral também tem uma "Shell_TrayWnd"), vigia para
-/// esconder de novo e liga/desliga o "ocultar automaticamente". Nada roda dentro do Explorer.
+/// monitores, filtradas pelo processo, porque a bandeja do Vitral também tem uma "Shell_TrayWnd"), esconde de novo
+/// assim que o Explorer avisa que mostrou uma (com uma conferência a cada 2 s, por garantia) e liga/desliga o "ocultar automaticamente". Nada roda dentro do Explorer.
 internal sealed partial class BarraDoWindows : IBarraDoWindows, IDisposable
 {
     private const int SwHide = 0, SwShowNa = 8;
@@ -27,9 +27,18 @@ internal sealed partial class BarraDoWindows : IBarraDoWindows, IDisposable
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool ShowWindow(IntPtr janela, int comando);
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool IsWindowVisible(IntPtr janela);
 
+    private const uint EventoExibir = 0x8002, ForaDoProcesso = 0; // EVENT_OBJECT_SHOW, WINEVENT_OUTOFCONTEXT
+    private delegate void AoEvento(IntPtr gancho, uint evento, IntPtr janela, int objeto, int filho, uint thread, uint hora);
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr SetWinEventHook(uint de, uint ate, IntPtr modulo, AoEvento aoEvento, uint pid, uint thread, uint opcoes);
+    [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool UnhookWinEvent(IntPtr gancho);
+
     private readonly IRegistro _registro;
     private readonly INotificador _notificador;
-    private readonly DispatcherTimer _vigia = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly DispatcherTimer _vigia = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly AoEvento _aoExibir; // guardado: o Windows chama por ponteiro, e o coletor não sabe disso
+    private IntPtr _gancho;
+    private uint _pidGancho;
     private bool _escondida;
     private bool _registrouFalha;
 
@@ -38,6 +47,7 @@ internal sealed partial class BarraDoWindows : IBarraDoWindows, IDisposable
         _registro = registro;
         _notificador = notificador;
         _vigia.Tick += (_, _) => Vigiar();
+        _aoExibir = AoExibir;
     }
 
     /// As barras do Explorer agora (a principal primeiro).
@@ -83,6 +93,7 @@ internal sealed partial class BarraDoWindows : IBarraDoWindows, IDisposable
     {
         _escondida = true;
         Aplicar(SwHide);
+        LigarGancho();
         _vigia.Start();
     }
 
@@ -90,13 +101,41 @@ internal sealed partial class BarraDoWindows : IBarraDoWindows, IDisposable
     {
         _escondida = false;
         _vigia.Stop();
+        DesligarGancho();
         Aplicar(SwShowNa);
     }
 
     /// Explorer reiniciou ou monitores mudaram: esconde de novo, se for o caso.
     public void ReaplicarSeEscondida()
     {
-        if (_escondida) Aplicar(SwHide);
+        if (!_escondida) return;
+        Aplicar(SwHide);
+        LigarGancho();
+    }
+
+    /// O aviso de janela exibida, só do Explorer que tem a barra; se ele reiniciou, é outro processo e o gancho é refeito.
+    private void LigarGancho()
+    {
+        var barra = Barras().FirstOrDefault();
+        if (barra == IntPtr.Zero || GetWindowThreadProcessId(barra, out uint pid) == 0 || (pid == _pidGancho && _gancho != IntPtr.Zero)) return;
+        DesligarGancho();
+        _gancho = SetWinEventHook(EventoExibir, EventoExibir, IntPtr.Zero, _aoExibir, pid, 0, ForaDoProcesso);
+        _pidGancho = pid;
+    }
+
+    private void DesligarGancho()
+    {
+        if (_gancho != IntPtr.Zero) UnhookWinEvent(_gancho);
+        _gancho = IntPtr.Zero;
+    }
+
+    private void AoExibir(IntPtr gancho, uint evento, IntPtr janela, int objeto, int filho, uint thread, uint hora)
+    {
+        try
+        {
+            if (_escondida && objeto == 0 && filho == 0 && Barras().Contains(janela)) ShowWindow(janela, SwHide);
+        }
+        catch (Exception e) { LogBarra.Erro("BarraDoWindows.AoExibir", e); } // chamado pelo Windows: nada pode sair daqui
     }
 
     private void Vigiar()
@@ -105,6 +144,7 @@ internal sealed partial class BarraDoWindows : IBarraDoWindows, IDisposable
         {
             foreach (var h in Barras())
                 if (IsWindowVisible(h)) ShowWindow(h, SwHide);
+            LigarGancho();
         }
         catch (Exception e) when (e is not OutOfMemoryException) { LogBarra.Erro("BarraDoWindows.Vigiar", e); }
     }
@@ -126,5 +166,9 @@ internal sealed partial class BarraDoWindows : IBarraDoWindows, IDisposable
         catch (Exception e) when (e is not OutOfMemoryException) { LogBarra.Erro("BarraDoWindows.Aplicar", e); }
     }
 
-    public void Dispose() => _vigia.Stop();
+    public void Dispose()
+    {
+        _vigia.Stop();
+        DesligarGancho();
+    }
 }

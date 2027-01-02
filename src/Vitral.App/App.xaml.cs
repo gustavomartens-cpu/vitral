@@ -48,6 +48,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += AoErroNaoTratado;
+        // Criada já: na hora do aperto pode faltar memória para uma thread nova.
+        new Thread(VigiarReabertura) { IsBackground = true, Name = "Vitral.Reabrir" }.Start();
+
+        // Reaberto porque o desenho morreu: o anterior precisa sair antes (a instância única ainda é dele).
+        bool reaberto = RegrasReabertura.Anterior(e.Args) is not null;
+        if (RegrasReabertura.Anterior(e.Args) is { } anterior) EsperarSair(anterior);
 
         // Identidade de pacote para ler as notificações: registrada agora, só vale num processo novo.
         if (Vitral.App.Notificacoes.PacoteVitral.RegistrarEReabrir(e.Args)) { Shutdown(); return; }
@@ -55,7 +61,7 @@ public partial class App : Application
 
         bool peloWindows = e.Args.Contains(Vitral.Core.Configuracao.Inicializacao.Argumento);
         // Aberto pelo login com o Vitral já aberto (à mão, antes): sai quieto, sem jogar a janela na tela.
-        _instancia = new InstanciaUnica(() => Dispatcher.BeginInvoke(MostrarJanela), pedirParaMostrar: !peloWindows);
+        _instancia = new InstanciaUnica(() => Dispatcher.BeginInvoke(MostrarJanela), pedirParaMostrar: !peloWindows && !reaberto);
         if (!_instancia.EhPrimeira)
         {
             Barra.LogBarra.Info($"Já havia um Vitral aberto: saindo (processo {Environment.ProcessId})");
@@ -64,7 +70,7 @@ public partial class App : Application
         }
 
         // Uma abertura sem a linha do fim do mesmo processo quer dizer que ele foi morto por fora.
-        Barra.LogBarra.Info($"Vitral aberto (processo {Environment.ProcessId})");
+        Barra.LogBarra.Info($"Vitral aberto (processo {Environment.ProcessId}{(RegrasReabertura.Anterior(e.Args) is { } velho ? $", no lugar do {velho}" : "")})");
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Barra.LogBarra.Info($"Fim do processo {Environment.ProcessId}");
 
         var registro = new RegistroWindows();
@@ -194,7 +200,8 @@ public partial class App : Application
 
         _bandeja = new Bandeja(this);
         if (_barra is not null) _barra.MenuDoVitral = () => _bandeja?.AbrirNoCursor(); // clique direito no ícone do Vitral no painel da setinha
-        if (!peloWindows) MostrarJanela();
+        if (reaberto) _bandeja.Avisar("Vitral", "O desenho na tela parou, e o Vitral se reabriu sozinho.");
+        else if (!peloWindows) MostrarJanela();
         else if (estado.Aviso is not null || estado.TesteCancelado) _bandeja.Avisar("Vitral", Principal.Mensagem ?? "");
     }
 
@@ -284,25 +291,111 @@ public partial class App : Application
     private static void Passo(string nome, Action fazer)
     {
         try { fazer(); }
-        catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro($"Sair.{nome}", e); }
+        catch (Exception e) { Barra.LogBarra.Erro($"Sair.{nome}", e); } // até falta de memória: os passos seguintes importam mais
     }
 
-    /// Rede de segurança: um erro inesperado na interface vira aviso e log, em vez de derrubar o app
-    /// (com um teste em andamento, cair deixaria o visual de teste aplicado até a próxima abertura).
+    private readonly FiltroErros _filtroErros = new();
+    private bool _reabrindo;
+    private bool _avisouAoAbrir;
+    private volatile bool _podeReabrir;
+    private int _lancou;
+    private readonly ManualResetEventSlim _pediuReabrir = new();
+
+    /// Rede de segurança: um erro inesperado na interface vira log e um balão discreto (um por tipo a cada hora), em vez de
+    /// derrubar o app (com um teste em andamento, cair deixaria o visual de teste aplicado até a próxima abertura).
     private void AoErroNaoTratado(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
     {
         try
         {
-            System.IO.Directory.CreateDirectory(Pastas.Logs);
-            System.IO.File.AppendAllText(System.IO.Path.Combine(Pastas.Logs, "app-erros.log"), $"{DateTimeOffset.Now:O} {e.Exception}{Environment.NewLine}");
+            Core.Arquivos.LogLimitado.Escrever(System.IO.Path.Combine(Pastas.Logs, "app-erros.log"), $"{DateTimeOffset.Now:O} {e.Exception}{Environment.NewLine}");
         }
         catch { /* sem log, o aviso abaixo ainda aparece */ }
         e.Handled = true;
-        // Fila de mensagens cheia (ERROR_NOT_ENOUGH_QUOTA): o WPF falha ao se avisar de uma janela oculta e se recupera
-        // sozinho quando a fila esvazia. A caixa de aviso só travaria mais a fila; fica o log.
-        if (e.Exception is System.ComponentModel.Win32Exception { NativeErrorCode: 1816 }) return;
-        MessageBox.Show($"Algo deu errado: {e.Exception.Message}\n\nDetalhes em {Pastas.Logs}.", "Vitral",
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (_reabrindo) return; // já de saída: a limpeza com o desenho morto falha de novo, e basta o log
+        try
+        {
+            switch (_filtroErros.Decidir(e.Exception, DateTime.UtcNow))
+            {
+                case AcaoErro.Reabrir:
+                    _reabrindo = true;
+                    Dispatcher.BeginInvoke(ReabrirPorDesenho, System.Windows.Threading.DispatcherPriority.Send);
+                    break;
+                case AcaoErro.Avisar when _bandeja is not null:
+                    _bandeja.Avisar("Vitral", e.Exception is OutOfMemoryException
+                        ? "O computador ficou sem memória por um momento. O Vitral continua aberto."
+                        : "Algo deu errado, mas o Vitral continua aberto. Os detalhes estão no log.");
+                    break;
+                case AcaoErro.Avisar when !_avisouAoAbrir:
+                    _avisouAoAbrir = true;
+                    // O erro foi ao abrir, antes do ícone da bandeja: sem a caixa, o Vitral pareceria não ter aberto.
+                    MessageBox.Show($"O Vitral não conseguiu abrir direito: {e.Exception.Message}\n\nDetalhes em {Pastas.Logs}.", "Vitral",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    break;
+            }
+        }
+        catch { /* sem memória nem para avisar: o log acima basta */ }
+    }
+
+    /// A thread de desenho do WPF morreu e não volta: a mesma limpeza do Sair e outro Vitral no lugar, até 3 vezes em 10
+    /// minutos. Passou disso, só fecha, e a barra do Windows fica no lugar da doca.
+    private void ReabrirPorDesenho()
+    {
+        bool pode = false;
+        try
+        {
+            string arquivo = System.IO.Path.Combine(Pastas.Raiz, "reaberturas.txt");
+            (pode, var guardar) = RegrasReabertura.Tentar(
+                RegrasReabertura.Ler(System.IO.File.Exists(arquivo) ? System.IO.File.ReadAllText(arquivo) : ""), DateTime.UtcNow);
+            System.IO.File.WriteAllText(arquivo, RegrasReabertura.Texto(guardar));
+        }
+        catch (Exception ex) { pode = false; Barra.LogBarra.Erro("Reabrir", ex); } // sem poder contar, não arrisca reabrir sem fim
+        Barra.LogBarra.Info(pode ? "Saindo: o desenho morreu, e outro Vitral abre no lugar" : "Saindo: o desenho morreu de novo");
+        _podeReabrir = pode;
+        _pediuReabrir.Set();
+        LimparParaSair();
+        LancarOutro();
+        Environment.Exit(0);
+    }
+
+    /// A limpeza mexe em janelas sem desenho e pode travar (ou a própria saída): 15 s depois do pedido, se o processo
+    /// ainda estiver aqui, esta thread devolve o Windows, abre o outro Vitral e mata este.
+    private void VigiarReabertura()
+    {
+        _pediuReabrir.Wait();
+        Thread.Sleep(TimeSpan.FromSeconds(15));
+        // Numa tarefa com prazo: o que travou a limpeza também pode travar isto.
+        Passo("DevolverWindows", () => Task.Run(() =>
+        {
+            Passo("Quieto", () => _quieto?.Encerrar());
+            Passo("EstadoDoca", () => _estadoDoca?.DevolverWindows());
+            Passo("Icones", Doca.FonteBandeja.DevolverIcones);
+        }).Wait(TimeSpan.FromSeconds(3)));
+        LancarOutro();
+        // Morto aqui, o processo não passa pelo ProcessExit: sem esta linha, o log diria que o mataram por fora.
+        Barra.LogBarra.Info($"Fim do processo {Environment.ProcessId} (a limpeza travou)");
+        System.Diagnostics.Process.GetCurrentProcess().Kill();
+    }
+
+    private void LancarOutro()
+    {
+        if (!_podeReabrir || Interlocked.Exchange(ref _lancou, 1) != 0) return;
+        Passo("Reabrir", () =>
+        {
+            var novo = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            novo.ArgumentList.Add(RegrasReabertura.Argumento);
+            novo.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            System.Diagnostics.Process.Start(novo);
+        });
+    }
+
+    private static void EsperarSair(int pid)
+    {
+        try
+        {
+            using var p = System.Diagnostics.Process.GetProcessById(pid);
+            p.WaitForExit(TimeSpan.FromSeconds(10));
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception) { /* já saiu */ }
     }
 
     /// A contagem do "Testar" aparece numa janelinha sempre visível, no canto da tela.

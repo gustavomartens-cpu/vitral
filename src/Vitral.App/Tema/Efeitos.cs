@@ -48,6 +48,15 @@ public static class Efeitos
     internal static IEasingFunction Suave =>
         Application.Current?.TryFindResource("CurvaSuave") as IEasingFunction ?? new CubicEase { EasingMode = EasingMode.EaseOut };
 
+    /// A barra de tempo de um cartão, que esvazia de <paramref name="inicio"/> (0 a 1) até o fim do prazo. A 10 quadros por
+    /// segundo: ela anda uns 14 px por segundo, e no ritmo da tela gastava de 19 a 27% de um núcleo (medido em 01/01/2027).
+    internal static void Esvaziar(ScaleTransform barra, double inicio, double segundos, bool mover)
+    {
+        var a = mover ? new DoubleAnimation(inicio, 0, new Duration(TimeSpan.FromSeconds(segundos))) : new DoubleAnimation(1, new Duration(TimeSpan.Zero));
+        Timeline.SetDesiredFrameRate(a, 10);
+        barra.BeginAnimation(ScaleTransform.ScaleXProperty, a);
+    }
+
     // ---- transformações próprias de cada peça, no mesmo TransformGroup -------------------------------------------
 
     private static readonly DependencyProperty EscalaAfundarProperty =
