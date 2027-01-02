@@ -41,7 +41,7 @@ static class Prova
         if (args is ["tom"]) { Tocar(); return 0; }
         var exe = Environment.ProcessPath!;
         // O mesmo programa em outra pasta: para o Windows (e para o painel) é outro app.
-        var pasta = Path.Combine(Path.GetTempPath(), "vitral-tom", args.Length > 1 ? args[1] : "a");
+        var pasta = Path.Combine(Path.GetTempPath(), "vitral-tom", args is [not "desenhar", var nome, ..] ? nome : "a");
         Directory.CreateDirectory(pasta);
         foreach (var f in Directory.GetFiles(AppContext.BaseDirectory)) File.Copy(f, Path.Combine(pasta, Path.GetFileName(f)), true);
         Process Tom() => Process.Start(new ProcessStartInfo(Path.Combine(pasta, Path.GetFileName(exe)), "tom") { UseShellExecute = false, CreateNoWindow = true })!;
