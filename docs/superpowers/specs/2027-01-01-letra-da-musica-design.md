@@ -45,8 +45,8 @@ a versão ao vivo da de estúdio.
 - Posição = a lida pelo Windows + o tempo desde a leitura, se tocando (a conta da barra de progresso).
 - Um despertador de um tiro para a próxima linha, só com o mouse em cima e tocando. Pausa, avanço e troca refazem a
   conta quando o Windows avisa.
-- Na troca, título e tempo chegam separados: o pedido espera 400 ms de sossego, e um tempo lido antes da troca (mais de
-  2 s) não vale.
+- Na troca, título e tempo chegam separados: o pedido espera 400 ms de sossego, e o título novo com o tempo da música
+  anterior não vale. Com a letra na tela, o lugar dela fica guardado (até 3 s), para o cartão não fechar na troca.
 
 ## 6. Abordagens
 
