@@ -87,4 +87,11 @@ em `RepositorioPerfis`: `bool Existe(string nome)` (há `perfil.json`).
 
 ### 7. Fechamento
 
-- [ ] Build sem avisos, todos os testes, revisão final (opus) e correções. Prova na tela só com o ok do Gustavo.
+- [x] Build sem avisos, todos os testes, revisão final (opus) e correções. Prova na tela só com o ok do Gustavo.
+
+### Prova na tela (01/01/2027)
+
+Passou: criar, testar 20 s, aplicar, Desfazer, recusar o perfil em uso, excluir com a imagem na tela, restaurar da
+Lixeira e aplicar de novo, teclado e nomes acessíveis. Com a imagem ainda na tela, o Windows pergunta sobre o arquivo
+repetido ao restaurar. Em aberto: o app saiu sozinho uma vez, sem erro nos logs, e não se repetiu nas mesmas condições.
+Não provado: imagem de monitor desligado e leitor de tela com voz.
