@@ -17,8 +17,8 @@ public sealed class EstadoBarra(IControleBarra controle, ServicoConfig config, I
     public void Aplicar(BarraTopoPerfil? estado)
     {
         if (estado is null) return;
+        config.Atualizar(c => c with { BarraTopo = estado }); // antes: se não gravar, nada muda na tela
         controle.Aplicar(estado);
-        config.Gravar(config.Ler() with { BarraTopo = estado });
         AjustarRelogio(estado);
     }
 

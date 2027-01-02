@@ -30,6 +30,30 @@ public sealed class FixadosTests : IDisposable
         Assert.Null(new RepositorioFixados(Arquivo).Ler());
     }
 
+    [Fact]
+    public void Preso_nao_passa_por_ausente_nem_e_trocado()
+    {
+        new RepositorioFixados(Arquivo).Gravar([new(@"C:\l\Steam.lnk", null, "Steam")]);
+        string original = File.ReadAllText(Arquivo);
+        var repositorio = new RepositorioFixados(Arquivo);
+        using (new FileStream(Arquivo, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.ThrowsAny<IOException>(() => repositorio.Ler()); // nulo faria a doca importar os do Windows por cima
+            Assert.ThrowsAny<IOException>(() => repositorio.Gravar([]));
+        }
+        Assert.Equal(original, File.ReadAllText(Arquivo));
+        Assert.Equal("Steam", Assert.Single(repositorio.Ler()!).Nome);
+    }
+
+    [Fact]
+    public void Corrompido_ganha_copia_antes_de_ser_trocado()
+    {
+        Directory.CreateDirectory(_raiz);
+        File.WriteAllText(Arquivo, "{lixo");
+        new RepositorioFixados(Arquivo).Gravar([]);
+        Assert.Equal("{lixo", File.ReadAllText(Assert.Single(Directory.GetFiles(_raiz), f => f != Arquivo)));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_raiz)) Directory.Delete(_raiz, recursive: true);

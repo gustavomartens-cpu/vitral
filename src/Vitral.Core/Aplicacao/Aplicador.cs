@@ -17,13 +17,15 @@ public sealed class Aplicador(IRegistro registro, ServicoRetratos retratos, INot
 
     /// <param name="noHistorico">Falso ao reaplicar o mesmo perfil no login: um retrato do que já estava aplicado faria o
     /// Desfazer não mudar nada e, em dez logins, apagaria o que importa.</param>
-    public Resultado Aplicar(Perfil p, bool noHistorico = true)
+    /// <param name="aoGuardarRetrato">Recebe o arquivo do retrato antes de qualquer mudança; se lançar, nada muda.</param>
+    public Resultado Aplicar(Perfil p, bool noHistorico = true, Action<string>? aoGuardarRetrato = null)
     {
         retratos.GarantirOriginal();
         bool temOriginal = p.Papel is null || retratos.GarantirPapelOriginal();
         bool mexeNoPapel = papel?.VaiMexer(p.Papel) == true;
         var anterior = retratos.Tirar(p.Nome, mexeNoPapel);
         string? arquivoAnterior = noHistorico ? retratos.Salvar(anterior) : null;
+        if (arquivoAnterior is not null) aoGuardarRetrato?.Invoke(arquivoAnterior);
 
         var valores = new List<ValorRegistro>(p.Nativo is null ? [] : AjustesNativos.Calcular(p.Nativo));
         var aplicados = new List<ValorRegistro>();

@@ -55,7 +55,12 @@ public partial class JanelaAgendas : Window
     private async void Salvar_Click(object sender, RoutedEventArgs e)
     {
         Salvar.IsEnabled = false;
-        await _agenda.DefinirAgendas(_conta, _linhas.Where(l => l.Marcada && !l.Agenda.Principal).Select(l => l.Agenda.Id));
+        try { await _agenda.DefinirAgendas(_conta, _linhas.Where(l => l.Marcada && !l.Agenda.Principal).Select(l => l.Agenda.Id)); }
+        catch (Core.Arquivos.ArquivoIndisponivelException erro)
+        {
+            (Estado.Text, Estado.Visibility, Salvar.IsEnabled) = (erro.Message, Visibility.Visible, true);
+            return;
+        }
         if (IsVisible) Close(); // fechada durante a leitura: a escolha já foi gravada, nada a fechar
     }
 }

@@ -111,6 +111,40 @@ public sealed class DocaTests : IDisposable
         Assert.Equal(BarraBaixoPerfil.Desligada, _retratos.GarantirOriginal().BarraBaixo);
     }
 
+    /// Deixa ler, mas não trocar: a gravação falha.
+    private FileStream PrenderConfig() => new(Path.Combine(_raiz, "config.json"), FileMode.Open, FileAccess.Read, FileShare.Read);
+
+    [Fact]
+    public void Config_preso_ao_ligar_nao_mexe_no_windows()
+    {
+        _config.Gravar(ConfigApp.Padrao);
+        using (PrenderConfig()) Assert.ThrowsAny<IOException>(() => _doca.Aplicar(Ligada));
+        Assert.Empty(_windows.Chamadas);
+        Assert.Empty(_controle.Chamadas);
+    }
+
+    [Fact]
+    public void Config_preso_ao_encerrar_devolve_a_barra_sem_lancar()
+    {
+        _doca.Aplicar(Ligada);
+        using (PrenderConfig()) _doca.Encerrar();
+        Assert.Contains("mostrar", _windows.Chamadas);
+        Assert.False(_windows.Ocultar);
+
+        _doca.AoIniciar(); // a marca que não saiu: o ocultar liga de novo, e o valor do usuário continua guardado
+        Assert.True(_windows.Ocultar);
+        Assert.False(_config.Ler().OcultarAutomaticoAntesDaDoca);
+    }
+
+    [Fact]
+    public void Config_preso_ao_iniciar_liga_a_doca_sem_mexer_no_ocultar()
+    {
+        _config.Gravar(ConfigApp.Padrao with { BarraBaixo = Ligada });
+        using (PrenderConfig()) _doca.AoIniciar();
+        Assert.Equal(["esconder"], _windows.Chamadas); // sem onde guardar o valor de antes, ele fica como está
+        Assert.Equal([Ligada], _controle.Chamadas);
+    }
+
     [Fact]
     public void Ao_iniciar_com_doca_desligada_restaura_a_barra()
     {

@@ -117,12 +117,15 @@ public partial class JanelaContas : Window
         if (MessageBox.Show(this, $"Remover a conta {linha.Email}? O Vitral deixa de ler essa agenda e apaga o acesso deste computador.",
                 "Contas da agenda", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         FecharAgendas(c => c == linha.Conta); // salvar depois gravaria agendas de uma conta removida
-        await _agenda.Remover(linha.Conta);
+        try { await _agenda.Remover(linha.Conta); }
+        catch (Core.Arquivos.ArquivoIndisponivelException erro) { Mostrar(erro.Message); }
         Recarregar();
     }
 
     private void Antecedencia_Mudou(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (!_carregando && Antecedencia.SelectedValue is int minutos) _agenda.DefinirAntecedencia(minutos);
+        if (!_carregando && Antecedencia.SelectedValue is int minutos)
+            try { _agenda.DefinirAntecedencia(minutos); }
+            catch (Core.Arquivos.ArquivoIndisponivelException erro) { Mostrar(erro.Message); }
     }
 }

@@ -75,7 +75,7 @@ public partial class App : Application
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Barra.LogBarra.Info($"Fim do processo {Environment.ProcessId}");
 
         var registro = new RegistroWindows();
-        var config = new ServicoConfig(System.IO.Path.Combine(Pastas.Raiz, "config.json"));
+        var config = new ServicoConfig(System.IO.Path.Combine(Pastas.Raiz, "config.json"), Barra.LogBarra.Erro);
         _notificador = new NotificadorEmSegundoPlano(new NotificadorWindows()); // ver comentário da classe
         _bandejaApps = new Doca.FonteBandeja(Dispatcher);
         _barra = new ControleBarra(m => _bandeja?.Avisar("Vitral", m), _bandejaApps);

@@ -50,6 +50,18 @@ public sealed class ExcluirPerfilTests : IDisposable
         Assert.Equal(["Escolha um perfil primeiro."], _d.Avisos);
     }
 
+    /// Sem ler o config, não dá para saber se ele é o ativo: avisa e não apaga.
+    [Fact]
+    public void Config_preso_nao_deixa_excluir()
+    {
+        _a.Config.Gravar(Vitral.Core.Configuracao.ConfigApp.Padrao with { PerfilAtivo = "B" });
+        using var outro = new Ambiente(_a.Raiz); // um Vitral recém-aberto, que ainda não leu o config
+        var vm = new PrincipalViewModel(outro.Servico, outro.Perfis, _d, _r) { MandarParaLixeira = p => _naLixeira.Add(p) };
+        using (File.Open(Path.Combine(_a.Raiz, "config.json"), FileMode.Open, FileAccess.Read, FileShare.None)) vm.ExcluirPerfilCommand.Execute("B");
+        Assert.Empty(_naLixeira);
+        Assert.Single(_d.Avisos);
+    }
+
     [Fact]
     public void Excluir_outro_nao_toca_na_edicao_aberta()
     {
