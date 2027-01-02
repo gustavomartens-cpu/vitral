@@ -27,8 +27,21 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
 
     private readonly IFonteMicrofone? _microfone;
 
-    public PainelVolumeViewModel(IFonteVolume volume, IFonteDispositivosAudio dispositivos, IFonteMicrofone? microfone = null)
+    /// Os apps com som desde que o painel abriu (spec do volume por app §4).
+    public ObservableCollection<AppSomViewModel> Apps { get; } = [];
+
+    [ObservableProperty] private bool _mostrarApps;
+
+    /// O mouse está sobre as saídas ou o microfone: uma linha nova as empurraria debaixo dele, então espera.
+    [ObservableProperty] private bool _segurarEntradas;
+
+    private readonly IFonteVolumeApps? _fonteApps;
+    private bool _aberto;
+
+    public PainelVolumeViewModel(IFonteVolume volume, IFonteDispositivosAudio dispositivos, IFonteMicrofone? microfone = null,
+        IFonteVolumeApps? apps = null)
     {
+        _fonteApps = apps;
         _fonteVolume = volume;
         _fonteDispositivos = dispositivos;
         _microfone = microfone;
@@ -97,8 +110,47 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
         _fonteDispositivos.TornarEntradaPadrao(entrada.Id);
     }
 
+    /// O painel abriu: começa a acompanhar os apps.
+    public void Abrir()
+    {
+        if (_aberto || _fonteApps is null) return;
+        _aberto = true;
+        _fonteApps.Mudou += LerApps;
+        _fonteApps.Abrir();
+        LerApps();
+    }
+
+    /// O painel fechou: solta os apps; a próxima abertura começa do zero.
+    public void Fechar()
+    {
+        if (!_aberto || _fonteApps is null) return;
+        _aberto = false;
+        _fonteApps.Mudou -= LerApps;
+        _fonteApps.Fechar();
+        SegurarEntradas = false;
+        Apps.Clear();
+        MostrarApps = false;
+    }
+
+    partial void OnSegurarEntradasChanged(bool value)
+    {
+        if (!value && _aberto) LerApps();
+    }
+
+    /// As linhas que já estão seguem no lugar; quem começou a tocar entra no fim.
+    private void LerApps()
+    {
+        var apps = _fonteApps!.Sessoes.GroupBy(s => s.Chave).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var linha in Apps) linha.Ler(apps.Remove(linha.Chave, out var sessoes) ? sessoes : []);
+        if (!SegurarEntradas)
+            foreach (var sessoes in apps.Values.Where(s => s.Any(x => x.Tocando)).OrderBy(s => s[0].Nome, StringComparer.CurrentCultureIgnoreCase))
+                Apps.Add(new AppSomViewModel(_fonteApps, sessoes));
+        MostrarApps = Apps.Count > 0;
+    }
+
     public void Dispose()
     {
+        Fechar();
         _fonteVolume.Mudou -= LerVolume;
         _fonteDispositivos.Mudou -= LerSaidas;
         if (_microfone is not null) _microfone.Mudou -= LerMicrofone;

@@ -36,6 +36,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
     public Agenda.ServicoAgendaApp? Agenda { get; set; }
     private PainelBateriaViewModel? _vmBateria;
     private PainelWifiViewModel? _vmWifi;
+    private PainelVolumeViewModel? _vmVolume;
     private PainelControlesViewModel? _vmControles;
 
     /// O menu do ícone do Vitral (o da bandeja), aberto pelo App no cursor.
@@ -61,6 +62,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
         public Fontes() => Midia = new(MidiaWindows, new Core.Barra.GuardaUltimaMusica(Core.Windows.Pastas.Raiz), new AbridorSpotify());
         public FonteVolumeWindows Volume { get; } = new(Application.Current.Dispatcher);
         public FonteVolumeWindows Microfone { get; } = new(Application.Current.Dispatcher, CoreAudio.Entrada);
+        public FonteVolumeAppsWindows VolumeApps { get; } = new(Application.Current.Dispatcher); // parada até o painel abrir
         public FonteRedeWindows Rede { get; } = new(Application.Current.Dispatcher);
         public FonteBateriaWindows Bateria { get; } = new(Application.Current.Dispatcher);
         public FonteDispositivosAudioWindows Dispositivos { get; } = new(Application.Current.Dispatcher);
@@ -75,6 +77,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
             MidiaWindows.Dispose();
             Volume.Dispose();
             Microfone.Dispose();
+            VolumeApps.Dispose();
             Rede.Dispose();
             Bateria.Dispose();
             Dispositivos.Dispose();
@@ -357,6 +360,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
         try
         {
             var aberto = _coordenador.Aberto;
+            if (aberto != Painel.Volume) _vmVolume?.Fechar(); // os apps com som só são acompanhados com o painel aberto
             foreach (var (painel, janela) in _paineis)
                 if (painel != aberto && janela.IsVisible) janela.Hide();
             if (aberto == Painel.Nenhum) return;
@@ -391,6 +395,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
         if (_paineis.TryGetValue(painel, out var existente))
         {
             if (painel == Painel.Calendario) { _vmCalendario?.Reabrir(); if (Agenda is not null) _ = Agenda.AtualizarAgora(); }
+            if (painel == Painel.Volume) _vmVolume?.Abrir();
             if (painel == Painel.Bateria) _vmBateria?.Abrir();
             if (painel == Painel.Wifi) _ = _vmWifi?.AbrirAsync();
             if (painel == Painel.Controles) _ = _vmControles?.Abrir();
@@ -406,7 +411,9 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
                 nova = new JanelaPainel("Calendário", 280) { Conteudo = new PainelCalendario(), DataContext = _vmCalendario };
                 break;
             case Painel.Volume when _fontes is not null:
-                nova = new JanelaPainel("Volume", 280) { Conteudo = new PainelVolume(), DataContext = Guardar(new PainelVolumeViewModel(_fontes.Volume, _fontes.Dispositivos, _fontes.Microfone)) };
+                _vmVolume = Guardar(new PainelVolumeViewModel(_fontes.Volume, _fontes.Dispositivos, _fontes.Microfone, _fontes.VolumeApps));
+                nova = new JanelaPainel("Volume", 280) { Conteudo = new PainelVolume(), DataContext = _vmVolume };
+                _vmVolume.Abrir();
                 break;
             case Painel.Bateria when _fontes is not null:
                 _vmBateria = Guardar(new PainelBateriaViewModel(_fontes.Bateria, _fontes.ModoEnergia));
@@ -465,6 +472,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
         _vmCalendario = null;
         _vmBateria = null;
         _vmWifi = null;
+        _vmVolume = null;
         _vmControles = null;
         _vmNotificacoes = null; // o painel novo é ligado de novo ao abrir; o velho não recebe mais as leituras
         foreach (var vm in _vmsPaineis) vm.Dispose();

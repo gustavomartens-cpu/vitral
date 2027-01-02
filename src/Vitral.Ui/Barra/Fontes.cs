@@ -98,6 +98,22 @@ public interface IFonteMicrofone
     void AlternarMudo();
 }
 
+/// Uma sessão de som de um app (spec do volume por app §4); a Chave é igual em todas as do mesmo app.
+public sealed record SessaoSom(string Chave, string Nome, object? Icone, int Volume, bool Mudo, bool Tocando);
+
+/// Os apps com som. Só lê e escuta o Windows entre Abrir e Fechar; fechada, Sessoes é vazia.
+public interface IFonteVolumeApps
+{
+    IReadOnlyList<SessaoSom> Sessoes { get; }
+    event Action? Mudou;
+    void Abrir();
+    void Fechar();
+
+    /// 0 a 100, em todas as sessões do app.
+    void Definir(string chave, int volume);
+    void DefinirMudo(string chave, bool mudo);
+}
+
 /// Uma tela com controle de brilho: a do notebook (WMI) ou um monitor com DDC/CI (spec dos controles §3).
 public sealed record TelaBrilho(string Id, string Nome, int Valor);
 
