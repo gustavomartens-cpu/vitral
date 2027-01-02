@@ -211,6 +211,22 @@ public sealed class LetraTests
     }
 
     [Fact]
+    public void Tempo_novo_que_chega_antes_do_titulo_vale()
+    {
+        using var vm = ComMouse(Musica(12)); // visto no Spotify em 01/01/2027
+        var tempo = Musica(0.2, duracao: 180, lida: Lida.AddSeconds(60));
+        _agora.Agora = Lida.AddSeconds(60);
+        _midia.Atual = tempo;
+        _agora.Agora = Lida.AddSeconds(60.5);
+        _midia.Atual = tempo with { Titulo = "Outra" };
+        _agora.Agora = Lida.AddSeconds(61);
+        _despertador.Tocar();
+        Assert.Equal("Outra", _servico.Pedidos[^1].Titulo);
+        Assert.True(vm.Visivel);
+        Assert.Equal("um", vm.Proxima);
+    }
+
+    [Fact]
     public void Troca_para_musica_sem_letra_solta_o_lugar()
     {
         using var vm = ComMouse(Musica(12));

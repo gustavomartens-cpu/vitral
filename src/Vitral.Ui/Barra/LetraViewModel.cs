@@ -21,7 +21,7 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     /// encolhesse já, o mouse ficaria fora dele e o notch fecharia.
     public static readonly TimeSpan GuardaLugar = TimeSpan.FromSeconds(3);
 
-    private static readonly TimeSpan EsperaMinima = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan EsperaMinima = TimeSpan.FromMilliseconds(50), Comeco = TimeSpan.FromSeconds(2);
 
     private const string SemCanto = "♪";
 
@@ -31,7 +31,7 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
     private readonly IDespertador _despertador;
 
     private PedidoLetra? _pedido, _buscando;
-    private DateTime _pedidoEm;
+    private DateTime _pedidoEm, _tempoDesde;
     private EstadoMidia? _ultima; // a última música que o Windows informou
     private LinhaDoTempo? _tempoVelho; // na troca, o título novo pode vir ainda com o tempo da anterior
     private IReadOnlyList<LinhaLetra>? _linhas;
@@ -95,7 +95,8 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
         var m = _midia.Atual;
         if (m is not null)
         {
-            if (_ultima is not null && Nome(m) != Nome(_ultima)) _tempoVelho = _ultima.Tempo;
+            if (_ultima is not null && Nome(m) != Nome(_ultima)) _tempoVelho = TempoJaEraDaNova() ? null : _ultima.Tempo;
+            if (m.Tempo != _ultima?.Tempo) _tempoDesde = _agora.Agora;
             _ultima = m;
         }
         var pedido = Montar(m);
@@ -164,6 +165,10 @@ public sealed partial class LetraViewModel : ObservableObject, IDisposable
         _buscando = null;
         if (_mouse) Andar();
     }
+
+    /// O Spotify às vezes informa o tempo da música nova um instante antes do título: começo da faixa, recém-chegado.
+    private bool TempoJaEraDaNova() => _ultima?.Tempo is { } t && t.Posicao < Comeco
+        && _agora.Agora - _tempoDesde is var ha && ha >= TimeSpan.Zero && ha < Comeco;
 
     private bool TempoVelho(EstadoMidia? m) => m?.Tempo is { } t && t == _tempoVelho;
 
