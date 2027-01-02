@@ -34,9 +34,9 @@
         <!-- Os apps que estão tocando (spec do volume por app §4) -->
         <StackPanel Visibility="{Binding MostrarApps, Converter={StaticResource BoolParaVisivel}}" Margin="0,0,0,10">
             <TextBlock Text="APPS" Style="{StaticResource TituloPainel}" />
-            <!-- A margem põe a barra de rolagem na beirada do painel; cinco linhas e meia à vista mostram que há mais -->
+            <!-- RolagemPainel reserva a faixa da barra, e a margem a põe na beirada do painel; cinco linhas e meia à vista mostram que há mais -->
             <ScrollViewer MaxHeight="236" Style="{DynamicResource RolagemPainel}" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-11,0">
-                <ItemsControl ItemsSource="{Binding Apps}" Focusable="False" Margin="0,0,11,0">
+                <ItemsControl ItemsSource="{Binding Apps}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Grid x:Name="Linha" Margin="0,0,0,8" IsEnabled="{Binding Disponivel}">

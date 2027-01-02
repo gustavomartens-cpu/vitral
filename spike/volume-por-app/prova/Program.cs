@@ -49,6 +49,15 @@ static class Prova
         var app = new Application { ThemeMode = ThemeMode.Dark, ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var d in new[] { "Tema/Tokens", "Tema/Estilos", "Tema/Logo", "Barra/IlhasConteudo" })
             app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"pack://application:,,,/Vitral;component/{d}.xaml") });
+        if (args is ["desenhar", var arquivo])
+        {
+            SessaoSom S(string nome, int v, bool mudo = false, bool toca = true, string? exe = null) =>
+                new(nome, nome, exe is null ? null : ManagedShell.Common.Helpers.IconImageConverter.GetImageFromAssociatedIcon(exe, ManagedShell.Common.Enums.IconSize.Large), v, mudo, toca);
+            var muitos = new Exemplo { Sessoes = [S("Google Chrome", 100, exe: @"C:\Program Files\Google\Chrome\Application\chrome.exe"), S("Explorador", 62, true, exe: @"C:\Windows\explorer.exe"), S("Jogo com nome bem comprido que não cabe", 30), S("Steam", 45, exe: @"G:\Steam\steam.exe"), S("Um app", 80), S("Vídeo", 55), S("Zoom", 20)] };
+            var v = new PainelVolumeViewModel(new Vol(), new Disp(), null, muitos); v.Abrir();
+            muitos.Sessoes = muitos.Sessoes.Where(x => x.Nome != "Um app").ToList(); muitos.Avisar();
+            Desenhar(v, arquivo); return 0;
+        }
         var fonte = new FonteVolumeAppsWindows(Dispatcher.CurrentDispatcher);
         var vm = new PainelVolumeViewModel(new Vol(), new Disp(), null, fonte);
         AppSomViewModel? Linha() => vm.Apps.FirstOrDefault(a => a.Chave.Contains("vitral-tom"));
@@ -143,6 +152,12 @@ static class Prova
         w.Write("RIFF"u8); w.Write(36 + n * 2); w.Write("WAVEfmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(taxa); w.Write(taxa * 2); w.Write((short)2); w.Write((short)16);
         w.Write("data"u8); w.Write(n * 2); for (int i = 0; i < n; i++) w.Write((short)(i / 220 % 2));
         m.Position = 0; new System.Media.SoundPlayer(m).PlayLooping(); Thread.Sleep(45000);
+    }
+
+    class Exemplo : IFonteVolumeApps
+    {
+        public IReadOnlyList<SessaoSom> Sessoes { get; set; } = []; public event Action? Mudou; public void Avisar() => Mudou?.Invoke();
+        public void Abrir() { } public void Fechar() { } public void Definir(string c, int v) { } public void DefinirMudo(string c, bool m) { }
     }
 
     class Vol : IFonteVolume { public int? Volume => 54; public bool? Mudo => false; public event Action? Mudou { add { } remove { } } public void Definir(int v) { } public void AlternarMudo() { } }
