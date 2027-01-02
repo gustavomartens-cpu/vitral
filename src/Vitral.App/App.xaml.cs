@@ -48,6 +48,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += AoErroNaoTratado;
+        Tema.TemaSemReentrada.Ligar(); // antes de qualquer janela: troca de tema sem "Referência cíclica"
         // Criada já: na hora do aperto pode faltar memória para uma thread nova.
         new Thread(VigiarReabertura) { IsBackground = true, Name = "Vitral.Reabrir" }.Start();
 
