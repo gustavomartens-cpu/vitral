@@ -1,0 +1,48 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Margin="0,0,0,10">
+    <StackPanel.Resources>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="6" /><Setter Property="MinWidth" Value="6" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+                <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate>
+                    <Border CornerRadius="2" Width="4" Background="{DynamicResource TextoSecundario}" Opacity="0.55" />
+                </ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+    </StackPanel.Resources>
+    <TextBlock Text="APPS" Style="{DynamicResource TituloPainel}" />
+    <ScrollViewer MaxHeight="236" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-10,0">
+        <ItemsControl ItemsSource="{Binding Apps}" Focusable="False" Margin="0,0,10,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid x:Name="Linha" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition /><ColumnDefinition Width="34" /></Grid.ColumnDefinitions>
+                        <Image x:Name="Icone" Source="{Binding Icone}" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock x:Name="SemIcone" Text="&#xECAA;" FontFamily="{DynamicResource FonteIcones}" FontSize="18" Foreground="{DynamicResource TextoSecundario}" VerticalAlignment="Center" Visibility="Collapsed" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <DockPanel>
+                                <TextBlock x:Name="Valor" DockPanel.Dock="Right" Text="{Binding Volume}" Foreground="{DynamicResource TextoSecundario}" Margin="8,0,0,0" />
+                                <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <Slider x:Name="Nivel" Style="{DynamicResource DeslizanteVidro}" Maximum="100" Value="{Binding Volume, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Style="{DynamicResource LinhaPainel}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock x:Name="Som" Text="&#xE767;" FontFamily="{DynamicResource FonteIcones}" FontSize="13" Foreground="{DynamicResource TextoSecundario}" />
+                        </Button>
+                    </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Icone}" Value="{x:Null}"><Setter TargetName="SemIcone" Property="Visibility" Value="Visible" /></DataTrigger>
+                        <DataTrigger Binding="{Binding Mudo}" Value="True">
+                            <Setter TargetName="Som" Property="Text" Value="&#xE74F;" /><Setter TargetName="Som" Property="Foreground" Value="{DynamicResource Ambar}" />
+                            <Setter TargetName="Nivel" Property="Opacity" Value="0.4" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Parado}" Value="True"><Setter TargetName="Linha" Property="Opacity" Value="0.5" /></DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+    <Button x:Name="Outros" Style="{DynamicResource LinhaPainel}" Margin="-8,0" Visibility="Collapsed">
+        <DockPanel><TextBlock DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{DynamicResource FonteIcones}" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextoSecundario}" />
+            <TextBlock Text="Outros apps abertos (3)" Foreground="{DynamicResource TextoSecundario}" /></DockPanel>
+    </Button>
+</StackPanel>
