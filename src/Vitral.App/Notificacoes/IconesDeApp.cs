@@ -17,39 +17,53 @@ internal static class IconesDeApp
 {
     private const int Tamanho = 64;
     private const int SoIcone = 0x4; // SIIGBF_ICONONLY
+    private const int ArquivoNaoExiste = unchecked((int)0x80070002), PastaNaoExiste = unchecked((int)0x80070003), ElementoNaoExiste = unchecked((int)0x80070490);
 
-    /// Nulo se o Windows não tem ícone nenhum; lança só na falha do logo do pacote (pode ser passageira).
-    public static async Task<ImageSource?> Ler(string appId, AppInfo? info)
+    /// O ícone (nulo se o Windows não tem) e se algum passo falhou: aí o resultado pode ser pior que o de daqui a pouco, e
+    /// não vale guardar.
+    public static async Task<(ImageSource? Icone, bool Falhou)> Ler(string appId, AppInfo? info)
     {
-        if (string.IsNullOrWhiteSpace(appId)) return null;
-        var icone = Tentar("Iniciar", () => DoIniciar(appId)) ?? Tentar("Registro", () => DoRegistro(appId)) ?? await DoPacote(info);
-        return icone is null ? null : SemSobra(icone);
+        if (string.IsNullOrWhiteSpace(appId)) return (null, false);
+        bool falhou = false;
+        foreach (var (passo, ler) in new (string, Func<Task<BitmapSource?>>)[]
+        {
+            ("Iniciar", () => Task.FromResult(DoIniciar(appId))),
+            ("Registro do usuário", () => Task.FromResult(DoRegistro(Registry.CurrentUser, appId))),
+            ("Registro do Windows", () => Task.FromResult(DoRegistro(Registry.LocalMachine, appId))),
+            ("Pacote", () => DoPacote(info)),
+        })
+        {
+            try { if (await ler() is { } icone) return (icone, falhou); }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                Barra.LogBarra.Erro($"IconesDeApp.{passo}", e);
+                falhou = true;
+            }
+        }
+        return (null, falhou);
     }
 
     /// O desenho some no fundo do tema (preto no escuro, branco no claro).
     public static bool PrecisaFundo(ImageSource icone, bool temaEscuro) =>
         icone is BitmapSource b && RegrasIcone.PrecisaFundo(Pixels(b), temaEscuro);
 
-    private static BitmapSource? Tentar(string passo, Func<BitmapSource?> ler)
-    {
-        try { return ler(); }
-        catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro($"IconesDeApp.{passo}", e); return null; }
-    }
-
     private static BitmapSource? DoIniciar(string appId)
     {
         var id = typeof(IShellItemImageFactory).GUID;
-        if (SHCreateItemFromParsingName($@"shell:AppsFolder\{appId}", 0, ref id, out var item) < 0) return null; // não está no Iniciar
+        int hr = SHCreateItemFromParsingName($@"shell:AppsFolder\{appId}", 0, ref id, out var item);
+        if (hr is ArquivoNaoExiste or PastaNaoExiste or ElementoNaoExiste) return null; // não está no Iniciar
+        Marshal.ThrowExceptionForHR(hr);
         nint bitmap = 0;
         try
         {
-            if (item.GetImage(new Medida { Largura = Tamanho, Altura = Tamanho }, SoIcone, out bitmap) < 0 || bitmap == 0) return null;
+            Marshal.ThrowExceptionForHR(item.GetImage(new Medida { Largura = Tamanho, Altura = Tamanho }, SoIcone, out bitmap));
+            if (bitmap == 0) return null;
             var bruta = Imaging.CreateBitmapSourceFromHBitmap(bitmap, 0, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             // O Windows entrega o alfa pré-multiplicado, e o WPF lê como se não fosse (bordas escuras).
             int passo = bruta.PixelWidth * 4;
             var pixels = new byte[passo * bruta.PixelHeight];
             bruta.CopyPixels(pixels, passo, 0);
-            return Criar(bruta.PixelWidth, bruta.PixelHeight, pixels);
+            return SemSobra(Criar(bruta.PixelWidth, bruta.PixelHeight, pixels));
         }
         finally
         {
@@ -59,19 +73,17 @@ internal static class IconesDeApp
     }
 
     /// Programas sem pacote registram o arquivo do ícone. Chave de registro não aceita "\" no nome: o Windows troca por "/".
-    private static BitmapSource? DoRegistro(string appId)
+    private static BitmapSource? DoRegistro(RegistryKey raiz, string appId)
     {
-        foreach (var raiz in new[] { Registry.CurrentUser, Registry.LocalMachine })
-        {
-            using var chave = raiz.OpenSubKey($@"Software\Classes\AppUserModelId\{appId.Replace('\\', '/')}");
-            if (chave?.GetValue("IconUri") is not string caminho) continue;
-            // Só arquivo deste PC: nem rede nem internet.
-            caminho = Environment.ExpandEnvironmentVariables(caminho);
-            if (!Path.IsPathFullyQualified(caminho) || caminho.StartsWith(@"\\", StringComparison.Ordinal) || !File.Exists(caminho)) continue;
-            using var arquivo = File.OpenRead(caminho);
-            return Abrir(arquivo);
-        }
-        return null;
+        using var chave = raiz.OpenSubKey($@"Software\Classes\AppUserModelId\{appId.Replace('\\', '/')}");
+        if (chave?.GetValue("IconUri") is not string valor) return null;
+        var caminho = Environment.ExpandEnvironmentVariables(valor);
+        if (!Path.IsPathFullyQualified(caminho)) return null; // ms-resource: e afins
+        // Só arquivo deste PC: nem \\servidor (nem //servidor) nem unidade de rede.
+        caminho = Path.GetFullPath(caminho);
+        if (caminho.StartsWith(@"\\", StringComparison.Ordinal) || new DriveInfo(caminho).DriveType == DriveType.Network || !File.Exists(caminho)) return null;
+        using var arquivo = File.OpenRead(caminho);
+        return Abrir(arquivo);
     }
 
     private static async Task<BitmapSource?> DoPacote(AppInfo? info)
@@ -85,14 +97,17 @@ internal static class IconesDeApp
         return Abrir(copia);
     }
 
-    /// Um .ico traz vários tamanhos: o maior.
+    /// Um .ico traz vários tamanhos e qualidades: o maior, com mais cores.
     private static BitmapSource? Abrir(Stream fluxo) =>
-        BitmapDecoder.Create(fluxo, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames.MaxBy(f => f.PixelWidth);
+        BitmapDecoder.Create(fluxo, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames
+            .MaxBy(f => (f.PixelWidth, f.Format.BitsPerPixel)) is { } quadro ? SemSobra(quadro) : null;
 
-    private static BitmapSource SemSobra(BitmapSource icone)
+    /// Pronto para usar (congelado, cortado, no tamanho); nulo se a imagem é toda transparente, para a próxima fonte valer.
+    private static BitmapSource? SemSobra(BitmapSource icone)
     {
         int largura = icone.PixelWidth, altura = icone.PixelHeight;
         var pixels = Pixels(icone);
+        if (!RegrasIcone.TemDesenho(pixels)) return null;
         BitmapSource pronto = Criar(largura, altura, pixels);
         if (RegrasIcone.Desenho(pixels, largura, altura) is { } d && d.Lado < Math.Min(largura, altura))
             pronto = new CroppedBitmap(pronto, new Int32Rect(d.X, d.Y, d.Lado, d.Lado));

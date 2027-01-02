@@ -18,6 +18,7 @@ internal sealed class ServicoNotificacoes(Dispatcher ui, WindowsQuieto quieto) :
     private IReadOnlyList<NotificacaoApp> _atuais = [];
     private readonly Dictionary<string, Windows.ApplicationModel.AppInfo> _apps = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ImageSource?> _icones = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _falhasIcone = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _espera = new(DispatcherPriority.Background, ui) { Interval = TimeSpan.FromSeconds(1) };
     private bool _lendo, _relerDepois, _avisarDepois, _leuOk, _encerrado;
     private DateTime _ultimaLeitura;
@@ -174,11 +175,13 @@ internal sealed class ServicoNotificacoes(Dispatcher ui, WindowsQuieto quieto) :
         try
         {
             var info = _apps.GetValueOrDefault(appId);
-            return _icones[appId] = await Task.Run(() => IconesDeApp.Ler(appId, info));
+            var (icone, falhou) = await Task.Run(() => IconesDeApp.Ler(appId, info));
+            // Uma falha passageira não fica guardada: a próxima leitura tenta de novo, até três vezes. "Sem ícone" fica.
+            if (!falhou || (_falhasIcone[appId] = _falhasIcone.GetValueOrDefault(appId) + 1) >= 3) _icones[appId] = icone;
+            return icone;
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            // Uma falha passageira não fica guardada: a próxima notificação do app tenta de novo. "Sem ícone" fica.
             Barra.LogBarra.Erro("ServicoNotificacoes.Icone", e);
             return null;
         }

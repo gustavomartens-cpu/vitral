@@ -24,6 +24,14 @@ public static class RegrasIcone
         return (Math.Clamp(x0 - (lado - l) / 2, 0, largura - lado), Math.Clamp(y0 - (lado - a) / 2, 0, altura - lado), lado);
     }
 
+    /// Algum pixel visível.
+    public static bool TemDesenho(ReadOnlySpan<byte> bgra)
+    {
+        for (int i = 3; i < bgra.Length; i += 4)
+            if (bgra[i] > Visivel) return true;
+        return false;
+    }
+
     /// O desenho sumiria no fundo do tema: quase preto no escuro, quase branco no claro.
     public static bool PrecisaFundo(ReadOnlySpan<byte> bgra, bool temaEscuro)
     {

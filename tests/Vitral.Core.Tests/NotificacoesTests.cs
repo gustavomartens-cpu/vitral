@@ -222,5 +222,12 @@ public sealed class RegrasIconeTests
         Assert.Equal(precisa, RegrasIcone.PrecisaFundo(Imagem(16, 16, 4, 4, 12, 12, cor), temaEscuro));
 
     [Fact]
+    public void Imagem_toda_transparente_nao_tem_desenho()
+    {
+        Assert.False(RegrasIcone.TemDesenho(new byte[64]));
+        Assert.True(RegrasIcone.TemDesenho(Imagem(16, 16, 4, 4, 4, 4, 0)));
+    }
+
+    [Fact]
     public void Transparente_nao_precisa_de_fundo() => Assert.False(RegrasIcone.PrecisaFundo(new byte[64], true));
 }
