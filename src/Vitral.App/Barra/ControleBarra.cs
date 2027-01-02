@@ -40,7 +40,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
     private PainelControlesViewModel? _vmControles;
 
     /// O menu do ícone do Vitral (o da bandeja), aberto pelo App no cursor.
-    public Action? MenuDoVitral { get; set; }
+    public Action<Window>? MenuDoVitral { get; set; }
 
     /// Os controles do Windows (spec dos controles): o painel que desce do ícone da ilha de status.
     public IFonteControles? Controles { get; set; }
@@ -443,13 +443,11 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
                 break;
             case Painel.Icones:
                 var icones = Guardar(new PainelIconesViewModel(bandeja));
-                icones.PediuMenuDoVitral += () =>
-                {
-                    // O painel sai primeiro; o menu do Vitral abre depois, já sem o clique e sem o painel trocando o foco.
-                    _coordenador.FecharTodos();
-                    _ = Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => MenuDoVitral?.Invoke());
-                };
-                nova = new JanelaPainel("Ícones", 280) { Conteudo = new PainelIcones(), DataContext = icones };
+                var janelaIcones = new JanelaPainel("Ícones", 280) { Conteudo = new PainelIcones(), DataContext = icones };
+                // Depois do clique: dentro dele, o menu abriria e fecharia na hora.
+                icones.PediuMenuDoVitral += () => _ = janelaIcones.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                    () => { if (janelaIcones.IsVisible) MenuDoVitral?.Invoke(janelaIcones); });
+                nova = janelaIcones;
                 break;
         }
         if (nova is null) return null;

@@ -64,12 +64,6 @@ internal static partial class MenuDoca
         if (PresentationSource.FromVisual(alvo) is System.Windows.Interop.HwndSource doca) SetForegroundWindow(doca.Handle);
     }
 
-    /// Para o menu da bandeja (StaysOpen, sem janela da doca por baixo): a janela do menu vira a ativa depois de aberto.
-    internal static void TrazerParaFrente(ContextMenu menu)
-    {
-        if (PresentationSource.FromVisual(menu) is System.Windows.Interop.HwndSource fonte) SetForegroundWindow(fonte.Handle);
-    }
-
     internal static bool AlgumBotao() =>
         (GetAsyncKeyState(0x01) & 0x8000) != 0 || (GetAsyncKeyState(0x02) & 0x8000) != 0 || (GetAsyncKeyState(0x04) & 0x8000) != 0;
 
