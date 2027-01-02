@@ -70,7 +70,7 @@ public partial class App : Application
         }
 
         // Uma abertura sem a linha do fim do mesmo processo quer dizer que ele foi morto por fora.
-        Barra.LogBarra.Info($"Vitral aberto (processo {Environment.ProcessId})");
+        Barra.LogBarra.Info($"Vitral aberto (processo {Environment.ProcessId}{(RegrasReabertura.Anterior(e.Args) is { } velho ? $", no lugar do {velho}" : "")})");
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Barra.LogBarra.Info($"Fim do processo {Environment.ProcessId}");
 
         var registro = new RegistroWindows();
@@ -349,7 +349,7 @@ public partial class App : Application
             System.IO.File.WriteAllText(arquivo, RegrasReabertura.Texto(guardar));
         }
         catch (Exception ex) { pode = false; Barra.LogBarra.Erro("Reabrir", ex); } // sem poder contar, não arrisca reabrir sem fim
-        Barra.LogBarra.Info(pode ? "O desenho morreu: reabrindo" : "O desenho morreu de novo: fechando");
+        Barra.LogBarra.Info(pode ? "Saindo: o desenho morreu, e outro Vitral abre no lugar" : "Saindo: o desenho morreu de novo");
         _podeReabrir = pode;
         _pediuReabrir.Set();
         LimparParaSair();
@@ -371,6 +371,8 @@ public partial class App : Application
             Passo("Icones", Doca.FonteBandeja.DevolverIcones);
         }).Wait(TimeSpan.FromSeconds(3)));
         LancarOutro();
+        // Morto aqui, o processo não passa pelo ProcessExit: sem esta linha, o log diria que o mataram por fora.
+        Barra.LogBarra.Info($"Fim do processo {Environment.ProcessId} (a limpeza travou)");
         System.Diagnostics.Process.GetCurrentProcess().Kill();
     }
 

@@ -50,3 +50,26 @@ CPU em % de um núcleo, cursor parado, versões intercaladas, sem a recompilaç�
 - Pulso: com a doca escondida, 1,6% contra 0,8% logo antes (uma medição, sem foto do pulso); ficou como estava. Com a doca à mostra não foi medido.
 - Reabertura simulada: 3 vezes e depois fecha, com a barra do Windows de volta; com a limpeza travada, a vigia assume em 15 s.
 - Exceção ao "nenhuma janela modal": um erro antes de o ícone da bandeja existir ainda abre uma caixa, uma vez só.
+
+### Uso real e a causa dos picos (26/12/2026, conferido em 01/01/2027)
+- O registro de 24 h só durou 36 min: das 23:22 às 23:58 de 26/12 (a última linha; a seguinte era esperada às 00:02). Parou
+  sem gravar o fim, com o Vitral ainda aberto. Média de 3,2% em 7 blocos de 5 min, de 2,0 a 6,7%; com o PC quieto, 2 a 3% fora
+  do primeiro bloco (8,1%). Foram 22 leituras de 10 s acima de 6%, 8 delas nos dois primeiros minutos. Não há registro igual
+  da versão sem as mudanças: o uso real não diz se elas ajudaram.
+- Medido: entre 23:22:47 e 23:23:37, 12 a 26%, quase tudo na thread de desenho. Nesse período dois avisos de fim do Claude
+  ficaram presos de 30 a 34 s cada (23:22:34 a 23:23:06 e 23:22:57 a 23:23:31), que é o tempo do cartão de resposta. O pico de
+  26/12 às 20:19 também coincide com um (20:19:00 a 20:19:34).
+- Medido, numa janela isolada do mesmo tamanho: a barrinha de tempo, como está, gasta 19 a 27%; a 10 quadros por segundo,
+  1,6 a 1,9%; o spinner, até 0,4%; nada se mexendo, até 0,1%.
+- Conclusão: a causa provável é a barrinha de tempo dos cartões (resposta, 30 s; permissão; pergunta, até 5 min), animada a
+  cada quadro. Falta repetir no Vitral. O código é anterior a este branch e igual nas duas versões. Não explica os picos
+  curtos com o PC em uso. Correção proposta, não feita: `Timeline.SetDesiredFrameRate` nas três animações.
+
+### Convivência com a 0.25.0
+- O log de abertura e saída (`7847de3`) diz também quando o Vitral reabriu pelo desenho e no lugar de qual processo; a vigia
+  grava o fim antes de matar o processo, para não parecer que ele foi morto por fora.
+- Papel de parede, conferido na leitura, não na tela: a reabertura não conta como login, então não reaplica o perfil nem mexe
+  no Wallpaper Engine; a marca de que o Vitral o parou fica no `config.json`. Num teste em andamento, a limpeza volta ao papel
+  anterior; se a vigia a cortar no meio, a marca do teste continua e a abertura seguinte repete a volta.
+- Limite: se o desenho morrer nos 3 min depois do login, o Vitral reaberto não confere mais se o Wallpaper Engine cobriu o
+  papel do perfil.
