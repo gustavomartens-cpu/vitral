@@ -54,6 +54,7 @@ internal sealed class FonteVelopack : IFonteAtualizacao
             LogBarra.Erro("FonteVelopack.Reiniciar", e);
             return false;
         }
+        LogBarra.Info("Saindo: atualização");
         _limpezaDeSaida();
         Application.Current.Shutdown();
         return true;

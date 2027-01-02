@@ -18,6 +18,8 @@ public interface IPapelWindows
 {
     IReadOnlyList<MonitorDaTela> Monitores();
     EstadoPapel Ler();
+    /// O que o Windows ainda lembra para os monitores que não estão ligados agora, e volta a pôr quando eles voltam.
+    IReadOnlyList<string> ImagensDeDesligados();
     /// <param name="monitor">Nulo = todos, com uma imagem só (o "Estender" pede assim).</param>
     void DefinirImagem(string? monitor, string caminho);
     void DefinirPosicao(int posicao);

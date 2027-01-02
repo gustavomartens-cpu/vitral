@@ -43,6 +43,11 @@ internal sealed class PapelWindows : IPapelWindows
         return new EstadoPapel(tipo, imagens, posicao, cor, null);
     });
 
+    public IReadOnlyList<string> ImagensDeDesligados() => Com(d =>
+        Monitores(d).Where(m => !m.Conectado)
+            .Select(m => d.GetWallpaper(m.Id, out string caminho) == 0 ? caminho : null)
+            .Where(c => !string.IsNullOrEmpty(c)).Select(c => c!).ToList());
+
     /// Não há leitura oficial do Spotlight. O valor do registro não muda quando um programa troca a imagem: com uma imagem
     /// do Vitral (ou a foto do Wallpaper Engine) na tela, ele é resto de antes.
     private static bool EhSpotlight(IEnumerable<string> imagens)

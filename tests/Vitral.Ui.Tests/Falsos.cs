@@ -54,6 +54,18 @@ internal sealed class DialogosFalsos : IDialogos
     public void Avisar(string mensagem) => Avisos.Add(mensagem);
     public string? PedirTexto(string pergunta, string sugestao) => RespostaTexto;
 
+    public bool RespostaExcluir { get; set; } = true;
+    /// Roda com a pergunta aberta: o que mudou enquanto a pessoa decidia.
+    public Action? AoPerguntarExcluir { get; set; }
+    public List<string> Exclusoes { get; } = [];
+
+    public bool ConfirmarExclusao(string titulo, string texto)
+    {
+        Exclusoes.Add($"{titulo}\n{texto}");
+        AoPerguntarExcluir?.Invoke();
+        return RespostaExcluir;
+    }
+
     public RespostaPendente RespostaPendente { get; set; } = RespostaPendente.Cancelar;
     public List<string> PerguntasDeSalvar { get; } = [];
 

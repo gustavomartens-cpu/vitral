@@ -1,0 +1,39 @@
+{
+  "esquema": 4,
+  "nome": "Aurora",
+  "nativo": {
+    "modoSistema": "escuro",
+    "modoApps": "escuro",
+    "corDestaque": "#1E8C78"
+  },
+  "aparencia": {
+    "tema": "vidroEscuro",
+    "geral": {
+      "corFundo": "#071A26",
+      "transparencia": 32,
+      "corDestaque": "#4FE3B4"
+    },
+    "notch": {
+      "corFundo": "#030A10"
+    }
+  },
+  "formas": {
+    "doca": {
+      "formato": "flutuante",
+      "icones": "medio",
+      "corIcones": "originais"
+    },
+    "notch": {
+      "formato": "encaixado",
+      "tamanho": "normal"
+    },
+    "ilhas": {
+      "disposicao": "separadas",
+      "distancia": "comRespiro"
+    }
+  },
+  "papel": {
+    "imagem": "be2e9e6ae87c9767.jpg",
+    "ajuste": "preencher"
+  }
+}

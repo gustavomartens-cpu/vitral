@@ -9,6 +9,7 @@
         Foreground="{StaticResource Texto}" FontFamily="{StaticResource FonteCorpo}"
         Background="{StaticResource Noite}"
         FontSize="{StaticResource TextoCorpo}">
+    <Window.InputBindings><KeyBinding Key="Escape" Command="{Binding FecharGaleriaCommand}" /></Window.InputBindings>
     <Window.Resources>
         <!-- Campos do "personalizar" da aba Aparência (geral e cada parte do "diferenciar"); contexto: EditorAjustesAparencia -->
         <DataTemplate x:Key="CamposAparencia">
@@ -83,13 +84,33 @@
                     </StackPanel>
                 </Button>
 
+                <!-- A galeria dos visuais prontos (spec de 01/01/2027 §6) -->
+                <Button DockPanel.Dock="Top" HorizontalContentAlignment="Left" Padding="10,7" Margin="0,4,0,6" x:Name="BotaoVisuais"
+                        Command="{Binding AbrirGaleriaCommand}" ToolTip="Papel de parede, cores e formas que combinam" AutomationProperties.Name="Visuais prontos">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource BotaoVidro}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding GaleriaAberta}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource Selecao}" />
+                                    <Setter Property="AutomationProperties.ItemStatus" Value="aberta" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE790;" FontFamily="{StaticResource FonteIcones}" FontSize="{StaticResource TextoCorpo}" VerticalAlignment="Center" Foreground="{StaticResource Ambar}" />
+                        <TextBlock Text="Visuais prontos" Margin="10,0,0,0" FontSize="{StaticResource TextoCorpo}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
                 <DockPanel DockPanel.Dock="Top" Margin="6,8,0,4">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoIcone}" Content="&#xE712;" ToolTip="Importar, exportar, desfazer…" AutomationProperties.Name="Mais ações dos perfis"
+                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoIcone}" Content="&#xE712;" ToolTip="Importar, exportar, excluir, desfazer…" AutomationProperties.Name="Mais ações dos perfis"
                             Click="MaisPerfis_Click">
                         <Button.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="Importar perfil…" Command="{Binding ImportarCommand}" />
                                 <MenuItem Header="Exportar perfil…" Command="{Binding ExportarCommand}" />
+                                <MenuItem Header="Excluir perfil…" Command="{Binding ExcluirPerfilCommand}" />
                                 <Separator />
                                 <MenuItem Header="Desfazer última mudança" Command="{Binding DesfazerCommand}" />
                                 <MenuItem Header="Voltar ao Windows original" Command="{Binding OriginalCommand}" />
@@ -100,13 +121,24 @@
                     <TextBlock Text="PERFIS" Style="{StaticResource Rotulo}" Margin="0" VerticalAlignment="Center" />
                 </DockPanel>
                 <ListBox AutomationProperties.Name="Perfis" x:Name="ListaPerfis" ItemsSource="{Binding ItensPerfis}" SelectedValuePath="Nome" SelectedValue="{Binding Selecionado}"
-                         SelectionChanged="ListaPerfis_SelectionChanged"
-                         Style="{StaticResource ListaPerfis}" ItemContainerStyle="{StaticResource ItemListaPerfil}" />
+                         SelectionChanged="ListaPerfis_SelectionChanged" PreviewKeyDown="ListaPerfis_PreviewKeyDown"
+                         PreviewMouseLeftButtonUp="ListaPerfis_PreviewMouseLeftButtonUp" PreviewMouseRightButtonDown="ListaPerfis_PreviewMouseRightButtonDown"
+                         ContextMenuOpening="ListaPerfis_ContextMenuOpening"
+                         Style="{StaticResource ListaPerfis}" ItemContainerStyle="{StaticResource ItemListaPerfil}">
+                    <ListBox.ContextMenu>
+                        <ContextMenu><MenuItem Header="Excluir perfil…" InputGestureText="Del" Click="ExcluirPerfil_Click" /></ContextMenu>
+                    </ListBox.ContextMenu>
+                </ListBox>
             </DockPanel>
         </Border>
 
         <!-- Conteúdo -->
         <Grid Grid.Column="1" Margin="28,14,28,18">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers><DataTrigger Binding="{Binding GaleriaAberta}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+                </Style>
+            </Grid.Style>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -624,6 +656,43 @@
                 </TabItem>
             </TabControl>
 
+        </Grid>
+
+        <!-- Galeria dos visuais prontos, no lugar do editor (spec de 01/01/2027 §6) -->
+        <Grid Grid.Column="1" x:Name="PainelGaleria" Margin="28,14,28,18" IsVisibleChanged="PainelGaleria_IsVisibleChanged"
+              Visibility="{Binding GaleriaAberta, Converter={StaticResource BoolParaVisivel}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="Visuais prontos" FontFamily="{StaticResource FonteTitulo}" FontSize="{StaticResource TextoTitulo}" FontWeight="SemiBold" />
+                <TextBlock Text="Papel de parede, cores e formas que combinam. O visual vira um perfil seu, para testar e mudar como quiser."
+                           FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" TextWrapping="Wrap" Margin="0,4,0,0" />
+            </StackPanel>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <ListBox x:Name="ListaVisuais" AutomationProperties.Name="Visuais prontos" Style="{StaticResource GradeVisuais}" MaxWidth="1100" HorizontalAlignment="Stretch"
+                             ItemsSource="{Binding Galeria.Cartoes}" SelectedItem="{Binding Galeria.Selecionado}" />
+                    <TextBlock Text="Os visuais não foram encontrados. Reinstalar o Vitral resolve." Foreground="{StaticResource TextoSecundario}"
+                               Visibility="{Binding Galeria.Vazia, Converter={StaticResource BoolParaVisivel}, FallbackValue=Collapsed}" />
+                </Grid>
+            </ScrollViewer>
+            <Grid Grid.Row="2" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <CheckBox Content="Trocar também o papel de parede" IsChecked="{Binding Galeria.TrocarPapel}" Style="{StaticResource Caixa}" Margin="0,3" />
+                    <TextBlock Text="O Wallpaper Engine fica parado enquanto este perfil estiver em uso. Desmarque para manter o seu." TextWrapping="Wrap"
+                               FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}" Margin="26,0,0,3"
+                               Visibility="{Binding Galeria.MotorAberto, Converter={StaticResource BoolParaVisivel}, FallbackValue=Collapsed}" />
+                    <CheckBox Content="{Binding Galeria.TextoLigar}" IsChecked="{Binding Galeria.LigarTambem}" Style="{StaticResource Caixa}" Margin="0,3"
+                              Visibility="{Binding Galeria.MostrarLigar, Converter={StaticResource BoolParaVisivel}, FallbackValue=Collapsed}" />
+                    <TextBlock Text="{Binding Mensagem}" ToolTip="{Binding Mensagem}" FontSize="{StaticResource TextoApoio}" Foreground="{StaticResource TextoSecundario}"
+                               TextTrimming="CharacterEllipsis" MinHeight="18" Margin="0,3,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Usar este visual" Command="{Binding UsarVisualCommand}" Style="{StaticResource BotaoPrimario}" Padding="18,7" VerticalAlignment="Center" />
+            </Grid>
         </Grid>
     </Grid>
 </Window>

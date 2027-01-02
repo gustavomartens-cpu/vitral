@@ -41,9 +41,9 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
     /// O perfil muda o papel, ou desfaz o que um perfil anterior deixou: o retrato precisa dele.
     public bool VaiMexer(PapelPerfil? papel) => papel is not null || config.Ler().Papel is not null;
 
-    /// Os arquivos que o Windows está mostrando e os do perfil aplicado (um monitor desligado ainda vai precisar do dele).
+    /// Os arquivos que o Windows está mostrando, os que ele guarda para monitores desligados e os do perfil aplicado.
     public IReadOnlyList<string> EmUso() =>
-        [.. windows.Ler().Imagens.Values.Where(c => c.Length > 0), .. config.Ler().Papel?.Papel.Imagens() ?? []];
+        [.. windows.Ler().Imagens.Values.Where(c => c.Length > 0), .. windows.ImagensDeDesligados(), .. config.Ler().Papel?.Papel.Imagens() ?? []];
 
     public IReadOnlyList<string> Aplicar(string perfil, PapelPerfil? papel)
     {
@@ -118,8 +118,14 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         try
         {
             var e = windows.Ler();
+            var aplicado = config.Ler().Papel;
+            // A imagem de um monitor desligado só está no papel aplicado: também ganha cópia, para o caso de o perfil ser
+            // excluído. Sem ela, a volta ainda vale para o que está na tela.
+            foreach (string imagem in aplicado?.Papel.Imagens() ?? [])
+                try { Copiar(imagem); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             return new PapelRetrato(e.Tipo, [.. e.Imagens.Select(i => new ImagemRetratada(i.Key, i.Value, Copiar(i.Value)))],
-                e.Posicao, e.Cor, e.Slides, motor.Desenhando && !Parando, config.Ler().Papel);
+                e.Posicao, e.Cor, e.Slides, motor.Desenhando && !Parando, aplicado);
         }
         catch (Exception e) when (e is not OutOfMemoryException) { return null; }
     }
@@ -189,8 +195,18 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
             if ((r.MotorDesenhando || parouDepois) && (!desenhando || Parando)) RetomarMotor();
             else if (!r.MotorDesenhando && desenhando && r.Aplicado?.ParouMotor == true) motor.Parar();
         });
-        Guardar(r.Aplicado);
+        Guardar(ComCopias(r.Aplicado));
         return falhas;
+    }
+
+    /// O perfil pode ter sido excluído depois do retrato: a imagem dele que sumiu dá lugar à cópia (que tem o mesmo nome,
+    /// o hash), para o monitor que for religado.
+    private PapelAplicado? ComCopias(PapelAplicado? aplicado)
+    {
+        if (aplicado is null) return null;
+        string? Achar(string? c) => c is null || File.Exists(c) || Path.Combine(pastaCopias, Path.GetFileName(c)) is not { } copia || !File.Exists(copia) ? c : copia;
+        var p = aplicado.Papel;
+        return aplicado with { Papel = p with { Imagem = Achar(p.Imagem), PorMonitor = p.PorMonitor?.Select(m => m with { Imagem = Achar(m.Imagem) }).ToList() } };
     }
 
     /// O arquivo de antes, se ainda é o mesmo; senão a cópia (o Wallpaper Engine e o Spotlight apagam e regravam os seus).

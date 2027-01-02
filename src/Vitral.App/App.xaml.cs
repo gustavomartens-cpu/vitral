@@ -58,9 +58,14 @@ public partial class App : Application
         _instancia = new InstanciaUnica(() => Dispatcher.BeginInvoke(MostrarJanela), pedirParaMostrar: !peloWindows);
         if (!_instancia.EhPrimeira)
         {
+            Barra.LogBarra.Info($"Já havia um Vitral aberto: saindo (processo {Environment.ProcessId})");
             Shutdown(); // a outra instância mostra a janela, se foi pedido
             return;
         }
+
+        // Uma abertura sem a linha do fim do mesmo processo quer dizer que ele foi morto por fora.
+        Barra.LogBarra.Info($"Vitral aberto (processo {Environment.ProcessId})");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Barra.LogBarra.Info($"Fim do processo {Environment.ProcessId}");
 
         var registro = new RegistroWindows();
         var config = new ServicoConfig(System.IO.Path.Combine(Pastas.Raiz, "config.json"));
@@ -91,15 +96,16 @@ public partial class App : Application
         _barra.Notificacoes = ServicoDeNotificacoes; // o sino, os avisos e o painel do notch
         // Travamento fatal com a doca ligada: a barra do Windows volta antes de o processo sumir.
         // Na thread da interface também devolve os ícones da bandeja (a janela da ManagedShell morre com o processo).
-        AppDomain.CurrentDomain.UnhandledException += (_, _) =>
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
+            if (e.ExceptionObject is Exception fatal) Barra.LogBarra.Erro("Erro fatal", fatal);
             _quieto?.Encerrar();
             _barraWindows?.Mostrar();
             if (Dispatcher.CheckAccess())
                 try { _bandejaApps?.Desligar(); } catch (Exception) { /* processo caindo: melhor esforço */ }
         };
         // Sair da conta ou desligar o Windows: mesma limpeza do Sair (barra do Windows e ocultar automático de volta).
-        SessionEnding += (_, _) => Sair();
+        SessionEnding += (_, e) => Sair($"pedido do Windows ({e.ReasonSessionEnding})");
         // Papel de parede (spec de 29/12/2026)
         var perfis = new RepositorioPerfis(Pastas.Perfis);
         var papelWindows = new Papel.PapelWindows();
@@ -167,6 +173,8 @@ public partial class App : Application
         Principal.EditorPapel.LerMotorAberto = () => Papel.WallpaperEngine.Aberto;
         Principal.EditorPapel.AtualizarMonitores();
         Principal.PapeisEmUso = papel.EmUso;
+        Principal.MandarParaLixeira = Lixeira.Enviar;
+        Principal.LimparSobras(); // imagens de perfis excluídos que já saíram da tela
         Principal.AbrirPapelDoWindows = () => System.Diagnostics.Process.Start(
             new System.Diagnostics.ProcessStartInfo("ms-settings:personalization-background") { UseShellExecute = true })?.Dispose();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Principal.EditorPapel.AtualizarMonitores);
@@ -240,8 +248,10 @@ public partial class App : Application
     /// O Iniciar com o visual da doca (spec do Iniciar §4.2).
     internal Vitral.App.Iniciar.ServicoIniciar? ServicoDoIniciar { get; private set; }
 
-    internal void Sair()
+    /// <param name="motivo">Quem pediu a saída; vai para o log.</param>
+    internal void Sair(string motivo)
     {
+        Barra.LogBarra.Info($"Saindo: {motivo}");
         LimparParaSair();
         Shutdown();
     }

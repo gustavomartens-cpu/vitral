@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Vitral.Core.Atualizacao;
 using Vitral.Core.Configuracao;
 using Vitral.Ui;
@@ -23,6 +24,7 @@ public partial class JanelaPrincipal : Window
         Visivel();
         IsVisibleChanged += (_, _) => Visivel();
         StateChanged += (_, _) => Visivel();
+        Activated += (_, _) => vm.RelerLista(); // um perfil restaurado da Lixeira volta à lista
         _inicializacao = inicializacao;
         _atualizacao = atualizacao;
         _versao = versao;
@@ -59,6 +61,50 @@ public partial class JanelaPrincipal : Window
                 || string.Equals((ListaPerfis.SelectedItem as ItemPerfil)?.Nome, vm.Selecionado, StringComparison.OrdinalIgnoreCase)) return;
             ListaPerfis.SelectedItem = vm.ItensPerfis.FirstOrDefault(i => string.Equals(i.Nome, vm.Selecionado, StringComparison.OrdinalIgnoreCase));
         }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+
+    // ---- excluir perfil e sair da galeria pela lista (specs de 01/01/2027) ----
+
+    private PrincipalViewModel Vm => (PrincipalViewModel)DataContext;
+
+    private ListBoxItem? LinhaDe(object origem) =>
+        origem is DependencyObject d ? ItemsControl.ContainerFromElement(ListaPerfis, d) as ListBoxItem : null;
+
+    private static string? NomeDe(ListBoxItem? linha) => (linha?.DataContext as ItemPerfil)?.Nome;
+
+    private void ListaPerfis_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (LinhaDe(e.OriginalSource) is not { } linha) return;
+        if (e.Key == Key.Delete) Vm.ExcluirPerfilCommand.Execute(NomeDe(linha));
+        else if (e.Key is Key.Enter or Key.Space && Vm.GaleriaAberta) Vm.FecharGaleriaCommand.Execute(null);
+        else return;
+        e.Handled = true;
+    }
+
+    /// Clicar no perfil que já estava aberto não troca a seleção: a galeria sai por aqui.
+    private void ListaPerfis_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (LinhaDe(e.OriginalSource) is not null) Vm.FecharGaleriaCommand.Execute(null);
+    }
+
+    /// O botão direito age no perfil clicado sem abri-lo: trocar perguntaria pela edição aberta.
+    private void ListaPerfis_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = LinhaDe(e.OriginalSource) is not null;
+
+    private void ListaPerfis_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        string? nome = NomeDe(LinhaDe(e.OriginalSource));
+        if (nome is null) { e.Handled = true; return; } // fora de uma linha
+        ((MenuItem)ListaPerfis.ContextMenu.Items[0]).CommandParameter = nome;
+    }
+
+    private void ExcluirPerfil_Click(object sender, RoutedEventArgs e) => Vm.ExcluirPerfilCommand.Execute(((MenuItem)sender).CommandParameter);
+
+    /// O foco entra no visual escolhido ao abrir e volta para a lista de perfis ao sair.
+    private void PainelGaleria_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(() =>
+        {
+            var lista = PainelGaleria.IsVisible ? ListaVisuais : ListaPerfis;
+            if (lista.ItemContainerGenerator.ContainerFromItem(lista.SelectedItem) is ListBoxItem linha) linha.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Input);
 
     /// Aba Aparência: a transparência volta a "do tema" (o deslizante não tem como mostrar nulo).
     private void TransparenciaDoTema_Click(object sender, RoutedEventArgs e)

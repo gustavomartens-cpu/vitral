@@ -1,0 +1,40 @@
+{
+  "esquema": 4,
+  "nome": "Dunas",
+  "nativo": {
+    "modoSistema": "claro",
+    "modoApps": "claro",
+    "corDestaque": "#C2603F"
+  },
+  "aparencia": {
+    "tema": "claro",
+    "geral": {
+      "corFundo": "#FFF6EA",
+      "transparencia": 12,
+      "corDestaque": "#963C22"
+    },
+    "notch": {
+      "corFundo": "#3A1C14",
+      "corDestaque": "#FFB48A"
+    }
+  },
+  "formas": {
+    "doca": {
+      "formato": "flutuante",
+      "icones": "medio",
+      "corIcones": "originais"
+    },
+    "notch": {
+      "formato": "encaixado",
+      "tamanho": "normal"
+    },
+    "ilhas": {
+      "disposicao": "separadas",
+      "distancia": "comRespiro"
+    }
+  },
+  "papel": {
+    "imagem": "8678035d3f80e539.jpg",
+    "ajuste": "preencher"
+  }
+}

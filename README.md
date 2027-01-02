@@ -6,6 +6,9 @@ tarefa ou espera você.
 
 Cada perfil pode ser testado por 20 segundos antes de ser mantido, e o Vitral sempre sabe voltar ao Windows original.
 
+Para começar rápido, há seis visuais prontos (papel de parede, cores e formas). As imagens deles são do projeto, feitas por
+código em `tools/gerar-visuais`.
+
 ## Requisitos
 
 - Windows 11, 64 bits.
