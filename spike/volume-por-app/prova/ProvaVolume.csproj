@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Prova da fonte real e do painel real, sem iniciar o Vitral. Só mexe no volume do som que ela mesma toca. Fora da solução. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);WPF0001;CS0436</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Vitral.App\Vitral.App.csproj" />
+    <Compile Include="..\..\..\src\Vitral.App\Barra\CoreAudio.cs;..\..\..\src\Vitral.App\Barra\CoreAudioSessoes.cs;..\..\..\src\Vitral.App\Barra\IdentidadeDoSom.cs;..\..\..\src\Vitral.App\Barra\FonteVolumeAppsWindows.cs" LinkBase="Vitral" />
+  </ItemGroup>
+</Project>
