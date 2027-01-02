@@ -22,6 +22,7 @@ internal static class Gaveta
         if (e.OldValue is null || alvo.Parent is not FrameworkElement { IsVisible: true } pai || !Movimento.Ligado)
         {
             alvo.BeginAnimation(FrameworkElement.MaxHeightProperty, null);
+            alvo.ClipToBounds = false;
             alvo.Visibility = abrir ? Visibility.Visible : Visibility.Collapsed;
             return;
         }
@@ -42,6 +43,7 @@ internal static class Gaveta
         {
             if (GetAberta(alvo) != abrir) return; // mudou de ideia no meio: vale a animação mais nova
             if (!abrir) alvo.Visibility = Visibility.Collapsed;
+            alvo.ClipToBounds = false; // o realce das linhas passa da margem
             alvo.BeginAnimation(FrameworkElement.MaxHeightProperty, null);
         };
         alvo.BeginAnimation(FrameworkElement.MaxHeightProperty, a);

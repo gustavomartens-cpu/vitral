@@ -58,7 +58,7 @@ public sealed partial class PainelWifiViewModel : ObservableObject, IDisposable
     /// Todas as redes: a conectada primeiro, depois por sinal.
     public ObservableCollection<RedeWifi> Redes { get; } = [];
 
-    /// A lista da tela, sem a rede que já está no topo. A senha fica entre as duas partes: <see cref="Antes"/> termina na rede
+    /// A lista da tela, sem a rede que já está no topo (no cabo, a do Wi-Fi fica aqui). A senha fica entre as duas partes: <see cref="Antes"/> termina na rede
     /// escolhida. Assim a caixa é uma só, e o texto e o foco sobrevivem quando a lista muda.
     public ObservableCollection<LinhaRede> Antes { get; } = [];
     public ObservableCollection<LinhaRede> Depois { get; } = [];
@@ -218,8 +218,8 @@ public sealed partial class PainelWifiViewModel : ObservableObject, IDisposable
     private void MontarLista()
     {
         MostrarLista = TemAdaptador && Ligado;
-        var linhas = Redes.Where(r => !r.Conectada).Select(r => new LinhaRede(r,
-            r.Nome == Conectando ? "Conectando…" : r.Salva ? "Salva" : r.Protegida ? null : "Aberta")).ToList();
+        var linhas = Redes.Where(r => NoCabo || !r.Conectada).Select(r => new LinhaRede(r,
+            r.Conectada ? "Conectada" : r.Nome == Conectando ? "Conectando…" : r.Salva ? "Salva" : r.Protegida ? null : "Aberta")).ToList();
         int corte = PedindoSenha is { } p ? linhas.FindIndex(l => l.Rede.Nome == p.Nome) + 1 : linhas.Count;
         Antes.Igualar(linhas.Take(corte).ToList());
         Depois.Igualar(linhas.Skip(corte).ToList());

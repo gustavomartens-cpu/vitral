@@ -12,7 +12,7 @@ namespace Vitral.App.Barra;
 internal sealed class PainelPendencias : StackPanel
 {
     private readonly Pendencias _pendencias;
-    private readonly Dictionary<Pendencias.Pendencia, Button> _linhas = [];
+    private readonly List<(Pendencias.Pendencia Item, Button Linha, Border Cartao)> _cartoes = [];
     private Pendencias.Pendencia? _aberta;
 
     /// A lista ficou vazia: o painel pode fechar.
@@ -30,8 +30,11 @@ internal sealed class PainelPendencias : StackPanel
 
     private void Montar()
     {
+        // Os cartões são refeitos: o foco do teclado volta para o mesmo, ou para o vizinho de quem saiu.
+        int foco = _cartoes.FindIndex(c => c.Cartao.IsKeyboardFocusWithin);
+        var focada = foco < 0 ? null : _cartoes[foco].Item;
         Children.Clear();
-        _linhas.Clear();
+        _cartoes.Clear();
         if (_pendencias.Quantas == 0)
         {
             var vazio = new TextBlock { Text = "Nenhuma sessão sem resposta", Margin = new Thickness(0, 4, 0, 4) };
@@ -43,6 +46,9 @@ internal sealed class PainelPendencias : StackPanel
         if (_aberta is not null && !_pendencias.Itens.Contains(_aberta)) _aberta = null;
         Children.Add(Topo());
         foreach (var p in _pendencias.Itens) Children.Add(Cartao(p));
+        if (foco < 0) return;
+        int mesmo = _cartoes.FindIndex(c => c.Item == focada);
+        _cartoes[mesmo >= 0 ? mesmo : Math.Min(foco, _cartoes.Count - 1)].Linha.Focus();
     }
 
     private DockPanel Topo()
@@ -85,15 +91,12 @@ internal sealed class PainelPendencias : StackPanel
             resumo.Children.Add(primeira);
         }
         var linha = new Button { Style = Estilo("EscolhaPainel"), Content = resumo, Margin = new Thickness(0) };
-        _linhas[p] = linha;
         AutomationProperties.SetName(linha, $"{p.Sessao}, {quando}");
         AutomationProperties.SetItemStatus(linha, aberto ? "aberta" : "fechada");
         linha.Click += (_, _) =>
         {
-            bool teclado = linha.IsKeyboardFocused;
             _aberta = aberto ? null : p;
             Montar();
-            if (teclado) _linhas.GetValueOrDefault(p)?.Focus(); // os cartões são refeitos: o foco volta para o mesmo
         };
 
         var conteudo = new StackPanel();
@@ -107,6 +110,7 @@ internal sealed class PainelPendencias : StackPanel
         var cartao = new Border { CornerRadius = (CornerRadius)Application.Current.Resources["RaioCartao"], BorderThickness = new Thickness(1), Padding = new Thickness(6), Margin = new Thickness(0, 6, 0, 0), Child = conteudo };
         cartao.SetResourceReference(Border.BackgroundProperty, "Superficie");
         cartao.SetResourceReference(Border.BorderBrushProperty, "Borda");
+        _cartoes.Add((p, linha, cartao));
         return cartao;
     }
 

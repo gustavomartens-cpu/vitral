@@ -13,6 +13,7 @@ public partial class PainelWifi : UserControl
 {
     private readonly DispatcherTimer _tique = new() { Interval = TimeSpan.FromSeconds(1) };
     private PainelWifiViewModel? _vm;
+    private string? _pedindo;
 
     public PainelWifi()
     {
@@ -31,7 +32,9 @@ public partial class PainelWifi : UserControl
     {
         if (e.PropertyName == nameof(PainelWifiViewModel.Senha) && _vm?.Senha == "" && CaixaSenha.Password.Length > 0)
             CaixaSenha.Clear();
-        if (e.PropertyName == nameof(PainelWifiViewModel.PedindoSenha) && _vm?.PedindoSenha is not null)
+        if (e.PropertyName != nameof(PainelWifiViewModel.PedindoSenha) || _vm?.PedindoSenha?.Nome == _pedindo) return;
+        _pedindo = _vm?.PedindoSenha?.Nome; // a mesma rede com outro sinal não puxa o foco de volta
+        if (_pedindo is not null)
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () => CaixaSenha.Focus()); // depois de ficar visível
     }
 

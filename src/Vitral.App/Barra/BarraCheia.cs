@@ -33,13 +33,14 @@ internal sealed class BarraCheia : Slider
     /// A linha do pé, de 0 a 1 do que está preenchido.
     public double Nivel { get => (double)GetValue(NivelProperty); set => SetValue(NivelProperty, value); }
 
-    private FrameworkElement? _frente, _linha;
+    private FrameworkElement? _frente, _linha, _botaoIcone;
 
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
         _frente = GetTemplateChild("PART_Frente") as FrameworkElement;
         _linha = GetTemplateChild("PART_Nivel") as FrameworkElement;
+        _botaoIcone = GetTemplateChild("BotaoIcone") as FrameworkElement;
         Recortar();
     }
 
@@ -63,10 +64,11 @@ internal sealed class BarraCheia : Slider
         if (_linha is not null) _linha.Width = largura * Math.Clamp(Nivel, 0, 1);
     }
 
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    // Na descida do evento: na subida, o Slider sem foco fica com o primeiro clique só para se focar.
+    protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        base.OnMouseLeftButtonDown(e);
-        if (e.Handled) return;
+        base.OnPreviewMouseLeftButtonDown(e);
+        if (e.Handled || _botaoIcone is { IsMouseOver: true, IsVisible: true }) return; // o ícone é um botão
         e.Handled = true;
         Focus();
         if (CaptureMouse()) Levar(e);

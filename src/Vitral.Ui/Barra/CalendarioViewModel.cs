@@ -103,7 +103,7 @@ public sealed partial class CalendarioViewModel : ObservableObject, IDisposable
         NumeroDeHoje = hoje.Day;
         string semana = hoje.ToString("dddd", PtBr);
         SemanaDeHoje = char.ToUpper(semana[0], PtBr) + semana[1..];
-        ForaDeHoje = DiaEscolhido != Hoje_ || (_mes.Year, _mes.Month) != (hoje.Year, hoje.Month);
+        ForaDeHoje = (_agenda is not null && DiaEscolhido != Hoje_) || (_mes.Year, _mes.Month) != (hoje.Year, hoje.Month);
         DataPorExtenso = hoje.ToString("dddd, d 'de' MMMM 'de' yyyy", PtBr);
     }
 

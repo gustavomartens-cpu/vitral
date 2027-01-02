@@ -220,6 +220,28 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
+    <!-- Caixa de senha nas cores do perfil: a do WPF usa as do Windows, e no foco ficava escura no tema claro -->
+    <Style x:Key="SenhaPainel" TargetType="PasswordBox">
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Texto}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Ambar}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Border x:Name="Fundo" Background="{DynamicResource SuperficieBotao}" BorderBrush="{DynamicResource Borda}" BorderThickness="1"
+                            CornerRadius="{StaticResource RaioBotao}" Padding="7,0">
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Fundo" Property="BorderBrush" Value="{DynamicResource Foco}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Botão só de ícone -->
     <Style x:Key="IconePainel" TargetType="Button" BasedOn="{StaticResource BotaoIlha}">
         <Setter Property="Focusable" Value="True" />

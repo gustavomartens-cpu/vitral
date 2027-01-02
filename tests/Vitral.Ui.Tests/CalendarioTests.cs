@@ -139,6 +139,10 @@ public sealed class CalendarioTests
         Assert.False(vm.ForaDeHoje);
         vm.EscolherDiaCommand.Execute(vm.Dias.Single(d => d.DoMes && d.Numero == 3));
         Assert.True(vm.ForaDeHoje);
+
+        var semAgenda = new CalendarioViewModel(_agora); // o dia escolhido não aparece: "Hoje" não teria o que desfazer
+        semAgenda.EscolherDiaCommand.Execute(semAgenda.Dias.Single(d => d.DoMes && d.Numero == 3));
+        Assert.False(semAgenda.ForaDeHoje);
     }
 
     [Fact]

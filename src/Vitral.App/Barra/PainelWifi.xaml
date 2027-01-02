@@ -102,8 +102,8 @@
                 </StackPanel.Style>
                 <TextBlock Text="{Binding Mensagem}" Style="{StaticResource MensagemRede}" Margin="0,0,0,6" />
             </StackPanel>
-            <ScrollViewer MaxHeight="{DynamicResource AlturaLista}" Style="{StaticResource RolagemPainel}" Margin="-6,0,-11,0">
-                <StackPanel Margin="6,0,0,0">
+            <ScrollViewer MaxHeight="{DynamicResource AlturaLista}" Style="{StaticResource RolagemPainel}" Margin="-10,0,-11,0">
+                <StackPanel Margin="10,0,0,0">
                     <ItemsControl ItemsSource="{Binding Antes}" ItemTemplate="{StaticResource Rede}" Focusable="False" />
                     <!-- A senha, logo embaixo da rede escolhida: uma caixa só, entre as duas partes da lista, para o texto e o foco
                          sobreviverem às atualizações -->
@@ -116,8 +116,7 @@
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Conectar" Style="{StaticResource PilulaDestaque}" Height="28" Margin="8,0,0,0" Command="{Binding ConectarComSenhaCommand}" />
                             <PasswordBox x:Name="CaixaSenha" PasswordChanged="Senha_Mudou" KeyDown="Senha_Tecla" AutomationProperties.Name="Senha da rede" ToolTip="Senha da rede"
-                                         Background="{DynamicResource Superficie}" Foreground="{DynamicResource Texto}" CaretBrush="{DynamicResource Texto}"
-                                         BorderBrush="{DynamicResource Borda}" Padding="8,4" MinHeight="0" />
+                                         Style="{StaticResource SenhaPainel}" />
                         </DockPanel>
                         <TextBlock Text="{Binding Mensagem}" Style="{StaticResource MensagemRede}" Margin="0,6,0,0" />
                     </StackPanel>

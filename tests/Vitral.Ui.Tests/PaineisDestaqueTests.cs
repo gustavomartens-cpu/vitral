@@ -192,6 +192,7 @@ public sealed class RedeDestaqueTests
         _rede.Disparar();
         Assert.Equal("Cabo de rede", vm.Titulo);
         Assert.Empty(vm.Etiquetas);
+        Assert.Equal((_wifi.Atual!.Redes.Single(r => r.Conectada).Nome, "Conectada"), (vm.Antes[0].Rede.Nome, vm.Antes[0].Detalhe)); // o que "Desconectar o Wi-Fi" desliga
     }
 
     [Fact]

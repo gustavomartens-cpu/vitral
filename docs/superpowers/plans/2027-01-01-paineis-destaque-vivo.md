@@ -6,16 +6,16 @@
 `Vitral.App` lê o Windows e desenha. As peças visuais comuns ficam em `Barra/PaineisEstilos.xaml` e no controle
 `BarraCheia`; cada painel só as combina. Execução na própria sessão, com revisão independente no fim.
 
-- [ ] **1. Som** (`Fontes.cs`, `PainelVolumeViewModel.cs`, `PainelVolumeTests.cs`): `DispositivoAudio(…, TipoSom Tipo, string? Placa)`
+- [x] **1. Som** (`Fontes.cs`, `PainelVolumeViewModel.cs`, `PainelVolumeTests.cs`): `DispositivoAudio(…, TipoSom Tipo, string? Placa)`
   com `Titulo`, `Detalhe`, `Icone`; `SaidaAtual`, `EntradaAtual`, `SaidasAbertas`, `EntradasAbertas`, `TextoVolume`,
   `IconeVolume`, `VolumeMicrofone`, `Nivel`. `IFonteMicrofone` ganha `Volume` e `Definir`; `IFonteNivelSom` é nova.
-- [ ] **2. Wi-Fi e tráfego** (`EtiquetasRede.cs`, `MedidorTrafego.cs`, `PainelWifiViewModel.cs`, testes): topo, `Antes` e
+- [x] **2. Wi-Fi e tráfego** (`EtiquetasRede.cs`, `MedidorTrafego.cs`, `PainelWifiViewModel.cs`, testes): topo, `Antes` e
   `Depois` da caixa de senha, `Procurando`, `Conectando`, `Desconectar`, etiquetas, tráfego de 60 pontos.
-- [ ] **3. Bateria, controles, calendário, pendências** (ViewModels e testes): saúde, aparelhos conectados, próximo compromisso, textos.
-- [ ] **4. Fontes do Windows** (`FonteDispositivosAudioWindows`, `FonteNivelSomWindows`, `ConexaoWlan`, `FonteTrafegoWindows`,
+- [x] **3. Bateria, controles, calendário, pendências** (ViewModels e testes): saúde, aparelhos conectados, próximo compromisso, textos.
+- [x] **4. Fontes do Windows** (`FonteDispositivosAudioWindows`, `FonteNivelSomWindows`, `ConexaoWlan`, `FonteTrafegoWindows`,
   `FonteWifiWindows`, `FontesSistema`).
-- [ ] **5. Telas** (`BarraCheia.cs`, `GraficoTrafego.cs`, `PaineisEstilos.xaml`, os sete painéis, `JanelaPainel.cs`, `ControleBarra.cs`).
-- [ ] **6. Imagens** dos painéis reais (`spike/paineis`), claro e escuro; suítes, 0 avisos, revisão e acertos.
+- [x] **5. Telas** (`BarraCheia.cs`, `GraficoTrafego.cs`, `PaineisEstilos.xaml`, os sete painéis, `JanelaPainel.cs`, `ControleBarra.cs`).
+- [x] **6. Imagens** dos painéis reais (`spike/paineis`), claro e escuro; suítes, 0 avisos, revisão e acertos.
 
 ## Pontos para a revisão
 
