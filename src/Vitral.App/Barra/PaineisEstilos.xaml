@@ -289,7 +289,8 @@
                                 </DockPanel>
                             </Grid>
                         </Border>
-                        <Button x:Name="BotaoIcone" Width="42" HorizontalAlignment="Left" Cursor="Hand" Command="{TemplateBinding ComandoIcone}"
+                        <!-- Stretch escrito: o estilo padrão do Windows centraliza, e o botão ficava com poucos pixels de altura -->
+                        <Button x:Name="BotaoIcone" Width="42" MinHeight="0" HorizontalAlignment="Left" VerticalAlignment="Stretch" Cursor="Hand" Command="{TemplateBinding ComandoIcone}"
                                 ToolTip="{TemplateBinding NomeIcone}" AutomationProperties.Name="{TemplateBinding NomeIcone}"
                                 FocusVisualStyle="{StaticResource FocoVitral}">
                             <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent" /></ControlTemplate></Button.Template>

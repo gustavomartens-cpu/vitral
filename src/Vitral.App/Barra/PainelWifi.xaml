@@ -102,8 +102,8 @@
                 </StackPanel.Style>
                 <TextBlock Text="{Binding Mensagem}" Style="{StaticResource MensagemRede}" Margin="0,0,0,6" />
             </StackPanel>
-            <ScrollViewer MaxHeight="{DynamicResource AlturaLista}" Style="{StaticResource RolagemPainel}" Margin="-10,0,-11,0">
-                <StackPanel Margin="10,0,0,0">
+            <ScrollViewer MaxHeight="{DynamicResource AlturaLista}" Style="{StaticResource RolagemDoPainel}" Margin="-10,0,-11,0">
+                <StackPanel Margin="10,0,11,0">
                     <ItemsControl ItemsSource="{Binding Antes}" ItemTemplate="{StaticResource Rede}" Focusable="False" />
                     <!-- A senha, logo embaixo da rede escolhida: uma caixa só, entre as duas partes da lista, para o texto e o foco
                          sobreviverem às atualizações -->
