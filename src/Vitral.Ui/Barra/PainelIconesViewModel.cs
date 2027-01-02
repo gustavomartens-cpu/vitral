@@ -10,6 +10,7 @@ public sealed partial class PainelIconesViewModel : ObservableObject, IDisposabl
     private readonly IFonteBandeja _fonte;
 
     [ObservableProperty] private bool _disponivel;
+    [ObservableProperty] private bool _vazio;
 
     public ObservableCollection<IconeBandeja> Icones { get; } = [];
 
@@ -28,6 +29,7 @@ public sealed partial class PainelIconesViewModel : ObservableObject, IDisposabl
         Disponivel = _fonte.Disponivel;
         Icones.Clear();
         foreach (var i in _fonte.Icones.Where(i => !i.JaNoTopo)) Icones.Add(i);
+        Vazio = Icones.Count == 0;
     }
 
     [RelayCommand] private void ClicarEsquerdo(IconeBandeja? icone) { if (icone is not null) _fonte.Clicar(icone.Id, BotaoMouse.Esquerdo); }

@@ -113,6 +113,35 @@ public sealed class CalendarioTests
     }
 
     [Fact]
+    public async Task Proximo_de_hoje_diz_quanto_falta()
+    {
+        _agora.Agora = new DateTime(2026, 10, 25, 13, 20, 0);
+        var (vm, _, _) = await ComAgenda(_agora, C("passou", 25, 9), C("proximo", 25, 14), C("depois", 25, 17), C("amanha", 26, 9));
+        Assert.Equal(["09:00–10:00", "14:00–15:00, em 40 min", "17:00–18:00"], vm.DoDia.Select(i => i.Quando));
+        var antes = vm.DoDia;
+        vm.Tique();
+        Assert.Same(antes, vm.DoDia);
+        _agora.Agora = new DateTime(2026, 10, 25, 14, 0, 0);
+        vm.Tique();
+        Assert.Equal(["09:00–10:00", "14:00–15:00", "17:00–18:00, em 3 h"], vm.DoDia.Select(i => i.Quando));
+        vm.EscolherDiaCommand.Execute(vm.Dias.Single(d => d.DoMes && d.Numero == 26));
+        Assert.Null(Assert.Single(vm.DoDia).Falta);
+    }
+
+    [Fact]
+    public async Task Hoje_so_aparece_fora_do_mes_ou_do_dia()
+    {
+        var (vm, _, _) = await ComAgenda(_agora);
+        Assert.Equal((25, "Domingo", false), (vm.NumeroDeHoje, vm.SemanaDeHoje, vm.ForaDeHoje));
+        vm.ProximoCommand.Execute(null);
+        Assert.True(vm.ForaDeHoje);
+        vm.HojeCommand.Execute(null);
+        Assert.False(vm.ForaDeHoje);
+        vm.EscolherDiaCommand.Execute(vm.Dias.Single(d => d.DoMes && d.Numero == 3));
+        Assert.True(vm.ForaDeHoje);
+    }
+
+    [Fact]
     public async Task Lista_do_dia_com_dia_inteiro_primeiro()
     {
         var feriado = new Core.Agenda.Compromisso("f", Google, "Feriado", new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.FromHours(-3)),

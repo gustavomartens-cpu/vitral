@@ -15,10 +15,31 @@ public sealed partial class PainelControlesViewModel(IFonteControles fonte, Func
     private readonly Dictionary<string, DateTime> _ultimaEscrita = [];
     private readonly Dictionary<string, int> _brilhoPendente = [];
 
-    [ObservableProperty] private bool? _bluetooth;
-    [ObservableProperty] private bool _aviao;
-    [ObservableProperty] private bool? _naoPerturbe;
-    [ObservableProperty] private bool? _luzNoturna;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstadoBluetooth))]
+    private bool? _bluetooth;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstadoAviao))]
+    private bool _aviao;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstadoNaoPerturbe))]
+    private bool? _naoPerturbe;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstadoLuzNoturna))]
+    private bool? _luzNoturna;
+
+    /// A linha de baixo de cada bloco. No Bluetooth, quantos aparelhos estão conectados.
+    public string EstadoBluetooth => Bluetooth == true && Aparelhos.Count(a => a.Conectado) is > 0 and var n
+        ? n == 1 ? "1 conectado" : $"{n} conectados"
+        : Estado(Bluetooth);
+    public string EstadoAviao => Estado(Aviao);
+    public string EstadoNaoPerturbe => Estado(NaoPerturbe);
+    public string EstadoLuzNoturna => LuzNoturna switch { true => "Ligada", false => "Desligada", _ => "Indisponível" };
+    private static string Estado(bool? ligado) => ligado switch { true => "Ligado", false => "Desligado", _ => "Indisponível" };
+
     [ObservableProperty] private string? _textoLuzNoturna;
     [ObservableProperty] private bool _avisoTeclado;
     [ObservableProperty] private bool _mostrarAparelhos;
@@ -47,7 +68,8 @@ public sealed partial class PainelControlesViewModel(IFonteControles fonte, Func
         TextoLuzNoturna = e.LuzNoturna is null ? TextoLuzDesconhecida : null;
         // As mesmas telas: os deslizantes ficam (recriar no meio de um arrasto solta o deslizante da mão do usuário).
         if (!Telas.Select(t => (t.Id, t.Nome)).SequenceEqual(e.Telas.Select(t => (t.Id, t.Nome)))) Trocar(Telas, e.Telas);
-        Trocar(Aparelhos, e.Aparelhos);
+        Aparelhos.Igualar(e.Aparelhos);
+        OnPropertyChanged(nameof(EstadoBluetooth));
         AvisoTeclado = RegrasControles.AvisarTeclado(e.Aparelhos);
     }
 

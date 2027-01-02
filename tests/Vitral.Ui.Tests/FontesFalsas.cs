@@ -30,6 +30,7 @@ internal sealed class VolumeFalso : IFonteVolume
 internal sealed class RedeFalsa : IFonteRede
 {
     public TipoRede? Atual { get; set; } = TipoRede.Wifi;
+    public AcessoRede? Acesso { get; set; }
     public event Action? Mudou;
     public void Disparar() => Mudou?.Invoke();
 }
@@ -37,6 +38,8 @@ internal sealed class RedeFalsa : IFonteRede
 internal sealed class BateriaFalsa : IFonteBateria
 {
     public EstadoBateria? Atual { get; set; }
+    public (int Hoje, int Nova)? Guarda { get; set; }
+    public (int Hoje, int Nova)? Capacidade() => Guarda;
     public event Action? Mudou;
     public void Disparar() => Mudou?.Invoke();
 }
@@ -94,10 +97,15 @@ internal sealed class WifiFalso : IFonteWifi
     public List<bool> Ligacoes { get; } = [];
     public List<string> Abertos { get; } = [];
 
-    public Task AtualizarAsync() { Atualizacoes++; Mudou?.Invoke(); return Task.CompletedTask; }
-    public Task<ResultadoConexao> ConectarAsync(string rede, string? senha) { Conexoes.Add((rede, senha)); 
+    /// Preenchida: a busca demora até ela terminar.
+    public Task Busca { get; set; } = Task.CompletedTask;
+    public Task Conexao { get; set; } = Task.CompletedTask;
+    public void Disparar() => Mudou?.Invoke();
+    public async Task AtualizarAsync() { Atualizacoes++; await Busca; Mudou?.Invoke(); }
+    public async Task<ResultadoConexao> ConectarAsync(string rede, string? senha) { Conexoes.Add((rede, senha));
+        await Conexao;
         if (AtualizarAoConectar) { Atual = Atual! with { Redes = Atual.Redes.Select(r => r with { }).ToList() }; Mudou?.Invoke(); } // como o Windows: lista nova
-        return Task.FromResult(Resposta);
+        return Resposta;
     }
     public bool AtualizarAoConectar { get; set; }
     public void Desconectar() => Desconexoes++;
@@ -119,4 +127,20 @@ internal sealed class BandejaFalsa : IFonteBandeja
     public List<(string Id, BotaoMouse Botao)> Cliques { get; } = [];
     public void Clicar(string id, BotaoMouse botao) => Cliques.Add((id, botao));
     public void Disparar() => Mudou?.Invoke();
+}
+
+internal sealed class TrafegoFalso : IFonteTrafego
+{
+    public ContadorTrafego? Proximo { get; set; }
+    public ContadorTrafego? Ler() => Proximo;
+}
+
+internal sealed class NivelFalso : IFonteNivelSom
+{
+    public int Aberturas { get; private set; }
+    public bool Aberta { get; private set; }
+    public double? Proximo { get; set; }
+    public void Abrir() { Aberturas++; Aberta = true; }
+    public void Fechar() => Aberta = false;
+    public double? Ler() => Aberta ? Proximo : null;
 }

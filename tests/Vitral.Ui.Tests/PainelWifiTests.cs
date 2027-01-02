@@ -68,10 +68,13 @@ public sealed class PainelWifiTests
     }
 
     [Fact]
-    public async Task Conectada_desconecta()
+    public async Task Clicar_na_conectada_nao_desconecta_e_o_botao_sim()
     {
         using var vm = Criar();
         await vm.EscolherCommand.ExecuteAsync(Rede(vm, "Casa"));
+        Assert.Equal(0, _wifi.Desconexoes);
+        Assert.True(vm.PodeDesconectar);
+        vm.DesconectarCommand.Execute(null);
         Assert.Equal(1, _wifi.Desconexoes);
     }
 
@@ -119,7 +122,8 @@ public sealed class PainelWifiTests
         _wifi.Atual = new EstadoWifi(false, false, true, []);
         using var vm = Criar();
         Assert.False(vm.TemAdaptador);
-        Assert.True(vm.SemAdaptador);
+        Assert.Equal(("Sem conexão", "Este PC não tem Wi-Fi"), (vm.Titulo, vm.Subtitulo));
+        Assert.False(vm.MostrarLista);
         Assert.Empty(vm.Redes);
         vm.AbrirMaisCommand.Execute(null);
         Assert.Equal(["ms-settings:network-wifi"], _wifi.Abertos);
