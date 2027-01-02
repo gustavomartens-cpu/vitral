@@ -57,7 +57,7 @@ internal sealed class DialogosFalsos : IDialogos
     public List<(string Pergunta, string Sugestao)> Textos { get; } = [];
     public Action? AoPedirTexto { get; set; }
 
-    public string? PedirTexto(string pergunta, string sugestao)
+    public string? PedirTexto(string pergunta, string sugestao, string titulo = "Vitral")
     {
         Textos.Add((pergunta, sugestao));
         AoPedirTexto?.Invoke();

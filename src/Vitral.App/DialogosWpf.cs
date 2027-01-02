@@ -43,7 +43,7 @@ internal sealed class DialogosWpf : IDialogos
     public bool ConfirmarExclusao(string titulo, string texto) =>
         JanelaSolta.Perguntar(new JanelaExcluir(titulo, texto) { Owner = Application.Current.Windows.OfType<JanelaPrincipal>().FirstOrDefault(j => j.IsVisible) });
 
-    public string? PedirTexto(string pergunta, string sugestao)
+    public string? PedirTexto(string pergunta, string sugestao, string titulo = "Vitral")
     {
         var caixa = new TextBox { Text = sugestao, Margin = new Thickness(0, 8, 0, 12), MinWidth = 280, MaxWidth = 420 };
         System.Windows.Automation.AutomationProperties.SetName(caixa, pergunta);
@@ -59,7 +59,7 @@ internal sealed class DialogosWpf : IDialogos
 
         var janela = new Window
         {
-            Title = "Vitral", Content = painel, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize,
+            Title = titulo, Content = painel, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = Application.Current.Windows.OfType<JanelaPrincipal>().FirstOrDefault(),
         };
         ok.Click += (_, _) => janela.DialogResult = true;

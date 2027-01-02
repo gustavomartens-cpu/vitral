@@ -28,7 +28,7 @@ public sealed partial class PrincipalViewModel
         string novo = nome;
         while (true)
         {
-            if (_dialogos.PedirTexto($"Novo nome para \"{nome}\":", novo)?.Trim() is not { Length: > 0 } digitado || digitado == nome) return;
+            if (_dialogos.PedirTexto($"Novo nome para \"{nome}\":", novo, "Renomear perfil")?.Trim() is not { Length: > 0 } digitado || digitado == nome) return;
             novo = digitado;
             if (NomeUsado(novo, menos: nome) is not { } aviso) break;
             _dialogos.Avisar(aviso);
