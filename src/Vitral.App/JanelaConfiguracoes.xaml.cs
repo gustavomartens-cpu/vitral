@@ -28,6 +28,7 @@ public partial class JanelaConfiguracoes : Window
         AvisosClaude.IsChecked = _ganchos.EstaLigado();
         AgendaNoNotch.IsChecked = agenda?.Config.Avisar ?? false;
         AgendaNoNotch.IsEnabled = agenda is not null;
+        LetraNoNotch.IsChecked = Barra.LetraDoApp.Servico.Ligada;
         TextoVersao.Text = $"Vitral {versao}";
         TextoBuild.Text = $"Windows {Environment.OSVersion.Version}";
         _atualizacao.Mudou += MostrarAtualizacao;
@@ -113,6 +114,11 @@ public partial class JanelaConfiguracoes : Window
     {
         if (_carregando || _agenda is null) return;
         _agenda.DefinirAvisar(AgendaNoNotch.IsChecked == true);
+    }
+
+    private void LetraNoNotch_Mudou(object sender, RoutedEventArgs e)
+    {
+        if (!_carregando) Barra.LetraDoApp.Servico.Ligada = LetraNoNotch.IsChecked == true;
     }
 
     private void ContasAgenda_Click(object sender, RoutedEventArgs e)

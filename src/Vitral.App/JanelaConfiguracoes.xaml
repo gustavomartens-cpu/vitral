@@ -23,6 +23,11 @@
                     <Run Text="Google e Outlook · " />
                     <Hyperlink Click="ContasAgenda_Click" Foreground="{StaticResource Ambar}" TextDecorations="None">Contas…</Hyperlink>
                 </TextBlock>
+                <!-- Letra da música (spec da letra §2): vem desligada, porque a busca sai do computador -->
+                <CheckBox x:Name="LetraNoNotch" Content="Letra da música no notch" Style="{StaticResource Chave}" Margin="0,14,0,0"
+                          Checked="LetraNoNotch_Mudou" Unchecked="LetraNoNotch_Mudou" />
+                <TextBlock Margin="0,4,0,0" FontSize="{StaticResource TextoApoio}" TextWrapping="Wrap" Foreground="{StaticResource TextoSecundario}"
+                           Text="Ao passar o mouse, envia o nome da música, o artista, o álbum e a duração ao LRCLIB, um serviço gratuito de fora." />
             </StackPanel>
         </Border>
 
