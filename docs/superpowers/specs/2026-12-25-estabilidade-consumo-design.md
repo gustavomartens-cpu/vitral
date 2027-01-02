@@ -61,15 +61,21 @@ CPU em % de um núcleo, cursor parado, versões intercaladas, sem a recompilaç�
   26/12 às 20:19 também coincide com um (20:19:00 a 20:19:34).
 - Medido, numa janela isolada do mesmo tamanho: a barrinha de tempo, como está, gasta 19 a 27%; a 10 quadros por segundo,
   1,6 a 1,9%; o spinner, até 0,4%; nada se mexendo, até 0,1%.
-- Conclusão: a causa provável é a barrinha de tempo dos cartões (resposta, 30 s; permissão; pergunta, até 5 min), animada a
-  cada quadro. Falta repetir no Vitral. O código é anterior a este branch e igual nas duas versões. Não explica os picos
-  curtos com o PC em uso. Correção proposta, não feita: `Timeline.SetDesiredFrameRate` nas três animações.
+- Conclusão: os picos longos vêm da barrinha de tempo dos cartões (resposta, 30 s; permissão; pergunta, até 5 min), que era
+  animada a cada quadro. O código era anterior a este branch e igual nas duas versões. Não explica os picos curtos com o PC
+  em uso.
+- Correção (`00826a6`): as três barrinhas a 10 quadros por segundo (`Efeitos.Esvaziar`). No Vitral, com a ficha de resposta
+  aberta, 4 aberturas de cada, 2 leituras de 11 s por abertura: antes 3,7 a 25,0% (média 11,4); depois 1,3 a 4,4% (média
+  2,6). Sem a ficha: 0,2 a 2,2% nas duas.
 
 ### Convivência com a 0.25.0
 - O log de abertura e saída (`7847de3`) diz também quando o Vitral reabriu pelo desenho e no lugar de qual processo; a vigia
   grava o fim antes de matar o processo, para não parecer que ele foi morto por fora.
-- Papel de parede, conferido na leitura, não na tela: a reabertura não conta como login, então não reaplica o perfil nem mexe
+- Papel de parede, provado na tela em 01/01/2027, com o Wallpaper Engine ligado e um perfil de teste: a reabertura não conta como login, então não reaplica o perfil nem mexe
   no Wallpaper Engine; a marca de que o Vitral o parou fica no `config.json`. Num teste em andamento, a limpeza volta ao papel
   anterior; se a vigia a cortar no meio, a marca do teste continua e a abertura seguinte repete a volta.
 - Limite: se o desenho morrer nos 3 min depois do login, o Vitral reaberto não confere mais se o Wallpaper Engine cobriu o
   papel do perfil.
+- Provado também: perfil aplicado, falha do desenho e reabertura com a imagem na tela e o Wallpaper Engine ainda parado;
+  depois, "Desfazer" devolveu os dois. Com um teste em aberto, a reabertura devolveu os dois sozinha.
+- Doca em tela cheia, 2 vezes: não aparece com o mouse na borda; fora dela, aparece em 190 a 250 ms, antes e depois.
