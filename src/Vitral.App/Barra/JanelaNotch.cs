@@ -88,7 +88,7 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
     // Lembrete da agenda: confere de vez em quando se o compromisso já acabou (o _tique só corre com aviso ou mouse).
     private readonly DispatcherTimer _tiqueAgenda = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly TextBlock _textoSino = new() { Text = "Notificações", FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Image _iconeNotificacao = new() { Width = 22, Height = 22, Visibility = Visibility.Collapsed };
+    private readonly PratoIcone _iconeNotificacao = new() { Width = 22, Height = 22, Parte = Tema.ParteAparencia.Notch, Visibility = Visibility.Collapsed };
     private readonly TextBlock _iconeAgenda = new() { Text = "", FontSize = 20, Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private Border? _entrar;
 
@@ -425,7 +425,7 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
         if (notificacao is not null)
         {
             // Notificação de outro app (spec das notificações §5): ícone e nome do app, título e texto.
-            _iconeNotificacao.Source = null;
+            _iconeNotificacao.Mostrar(null);
             if (IconeDoApp is { } icone) _ = PreencherIcone(icone, notificacao.AppId);
             _titulo.Text = notificacao.Linha;
             _detalhe.Text = notificacao.Detalhe;
@@ -472,7 +472,7 @@ internal sealed partial class JanelaNotch : Window, IPedePainel
         try
         {
             var imagem = await icone(appId);
-            if (_estado.AvisoNotificacaoAtual?.AppId == appId) _iconeNotificacao.Source = imagem; // ainda é a mesma
+            if (_estado.AvisoNotificacaoAtual?.AppId == appId) _iconeNotificacao.Mostrar(imagem); // ainda é a mesma
         }
         catch (Exception e) when (e is not OutOfMemoryException) { LogBarra.Erro("JanelaNotch.Icone", e); }
     }

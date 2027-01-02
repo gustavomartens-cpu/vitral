@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using System.IO;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Vitral.Core.Notificacoes;
 using Windows.Foundation;
@@ -20,6 +18,7 @@ internal sealed class ServicoNotificacoes(Dispatcher ui, WindowsQuieto quieto) :
     private IReadOnlyList<NotificacaoApp> _atuais = [];
     private readonly Dictionary<string, Windows.ApplicationModel.AppInfo> _apps = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ImageSource?> _icones = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _falhasIcone = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _espera = new(DispatcherPriority.Background, ui) { Interval = TimeSpan.FromSeconds(1) };
     private bool _lendo, _relerDepois, _avisarDepois, _leuOk, _encerrado;
     private DateTime _ultimaLeitura;
@@ -135,10 +134,11 @@ internal sealed class ServicoNotificacoes(Dispatcher ui, WindowsQuieto quieto) :
     }
 
     // As limpezas avisam as novas também: uma notificação que chega junto com o × não pode ser engolida.
-    public async Task Limpar(uint id)
+    public async Task Limpar(IReadOnlyList<uint> ids)
     {
-        try { _ouvinte?.RemoveNotification(id); }
-        catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro("ServicoNotificacoes.Limpar", e); }
+        foreach (var id in ids)
+            try { _ouvinte?.RemoveNotification(id); }
+            catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro("ServicoNotificacoes.Limpar", e); }
         await Ler(avisar: true);
     }
 
@@ -168,39 +168,23 @@ internal sealed class ServicoNotificacoes(Dispatcher ui, WindowsQuieto quieto) :
         catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro("ServicoNotificacoes.AbrirApp", e); }
     }
 
-    /// O ícone do app (32 px), guardado por app; null se o Windows não tem.
+    /// O ícone do app, guardado por app; nulo se o Windows não tem.
     public async Task<ImageSource?> Icone(string appId)
     {
         if (_icones.TryGetValue(appId, out var pronto)) return pronto;
-        ImageSource? icone = null;
-        bool falhou = false;
         try
         {
-            // Apps sem logo (o PowerShell, alguns programas antigos) ficam sem ícone.
-            if (_apps.TryGetValue(appId, out var info) && info.DisplayInfo?.GetLogo(new Size(32, 32)) is { } logo
-                && await logo.OpenReadAsync() is { } aberto)
-            {
-                using var fluxo = aberto;
-                using var copia = new MemoryStream();
-                await fluxo.AsStreamForRead().CopyToAsync(copia);
-                copia.Position = 0;
-                var imagem = new BitmapImage();
-                imagem.BeginInit();
-                imagem.CacheOption = BitmapCacheOption.OnLoad;
-                imagem.StreamSource = copia;
-                imagem.EndInit();
-                imagem.Freeze();
-                icone = imagem;
-            }
+            var info = _apps.GetValueOrDefault(appId);
+            var (icone, falhou) = await Task.Run(() => IconesDeApp.Ler(appId, info));
+            // Uma falha passageira não fica guardada: a próxima leitura tenta de novo, até três vezes. "Sem ícone" fica.
+            if (!falhou || (_falhasIcone[appId] = _falhasIcone.GetValueOrDefault(appId) + 1) >= 3) _icones[appId] = icone;
+            return icone;
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             Barra.LogBarra.Erro("ServicoNotificacoes.Icone", e);
-            falhou = true;
+            return null;
         }
-        // Uma falha passageira não fica guardada: a próxima notificação do app tenta de novo. "Sem logo" fica.
-        if (!falhou) _icones[appId] = icone;
-        return icone;
     }
 
     private void Publicar(EstadoNotificacoes estado)

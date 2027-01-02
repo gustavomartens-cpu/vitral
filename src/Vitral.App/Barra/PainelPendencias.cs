@@ -57,7 +57,7 @@ internal sealed class PainelPendencias : StackPanel
             var inteiro = new TextBlock { Text = p.Completo, TextWrapping = TextWrapping.Wrap, LineHeight = 17 };
             textos.Children.Add(new ScrollViewer
             {
-                MaxHeight = 110, Margin = new Thickness(0, 4, 0, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false,
+                MaxHeight = 110, Margin = new Thickness(0, 4, 0, 0), Style = (Style)Application.Current.Resources["RolagemPainel"],
                 Content = inteiro,
             });
             var acoes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-3, 8, 0, 0) };
