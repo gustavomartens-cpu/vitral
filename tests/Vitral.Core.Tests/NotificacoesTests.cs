@@ -147,3 +147,80 @@ public sealed class NotificacoesTests
         Assert.Equal("SemNome", grupos.Single(g => g.AppId == "SemNome").NomeApp);
     }
 }
+
+public sealed class AvisosIguaisTests
+{
+    private static readonly DateTimeOffset Agora = new(2027, 1, 1, 10, 0, 0, TimeSpan.FromHours(-3));
+    private static NotificacaoApp N(uint id, string? titulo, string? texto, double min) => new(id, "App", "App", titulo, texto, Agora.AddMinutes(-min));
+
+    [Fact]
+    public void Iguais_viram_um_so_mesmo_alternados()
+    {
+        var juntos = RegrasNotificacoes.JuntarIguais([N(1, "Equilibrado", null, 30), N(2, "Desempenho", null, 20), N(3, "Equilibrado", null, 10), N(4, "Desempenho", null, 40)]);
+        Assert.Equal([[3u, 1u], [2u, 4u]], juntos.Select(j => j.Select(n => n.Id).ToArray()));
+    }
+
+    [Fact]
+    public void Texto_diferente_nao_junta()
+    {
+        Assert.Equal(2, RegrasNotificacoes.JuntarIguais([N(1, "Ana", "oi", 1), N(2, "Ana", "tudo bem?", 2)]).Count);
+        Assert.Equal(2, RegrasNotificacoes.JuntarIguais([N(1, "ana", null, 1), N(2, "Ana", null, 2)]).Count);
+    }
+
+    [Fact]
+    public void Espaco_nas_pontas_e_texto_vazio_nao_separam() =>
+        Assert.Single(RegrasNotificacoes.JuntarIguais([N(1, "Ana ", "", 1), N(2, "Ana", null, 2), N(3, " Ana", "  ", 3)]));
+
+    [Theory]
+    [InlineData("Alienware Command Center", "A")]
+    [InlineData("  émile", "É")]
+    [InlineData("(Beta) 7zip", "B")]
+    [InlineData("7zip", "7")]
+    [InlineData("", null)]
+    [InlineData("…", null)]
+    public void Inicial_do_app(string nome, string? inicial) => Assert.Equal(inicial, RegrasNotificacoes.Inicial(nome));
+}
+
+public sealed class RegrasIconeTests
+{
+    /// Imagem transparente com um retângulo da cor dada (BGRA pré-multiplicado, opaco).
+    private static byte[] Imagem(int l, int a, int x0, int y0, int x1, int y1, byte cor)
+    {
+        var p = new byte[l * a * 4];
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+                (p[(y * l + x) * 4], p[(y * l + x) * 4 + 1], p[(y * l + x) * 4 + 2], p[(y * l + x) * 4 + 3]) = (cor, cor, cor, 255);
+        return p;
+    }
+
+    [Fact]
+    public void Corta_a_sobra_e_fica_quadrado()
+    {
+        Assert.Equal((40, 50, 60), RegrasIcone.Desenho(Imagem(150, 150, 40, 60, 99, 99, 200), 150, 150)); // 60x40 no meio de 60x60
+        Assert.Equal((0, 0, 32), RegrasIcone.Desenho(Imagem(32, 32, 0, 0, 31, 31, 200), 32, 32));
+    }
+
+    [Fact]
+    public void Quadrado_nao_sai_da_imagem() =>
+        Assert.Equal((0, 0, 100), RegrasIcone.Desenho(Imagem(100, 100, 0, 0, 99, 9, 200), 100, 100));
+
+    [Fact]
+    public void Imagem_vazia_nao_tem_desenho() => Assert.Null(RegrasIcone.Desenho(new byte[16 * 16 * 4], 16, 16));
+
+    [Fact]
+    public void Desenho_maior_que_o_lado_menor_fica_inteiro() =>
+        Assert.Null(RegrasIcone.Desenho(Imagem(40, 20, 0, 0, 39, 19, 200), 40, 20)); // não cabe num quadrado: sem corte
+
+    [Theory]
+    [InlineData(20, true, true)]    // preto no escuro
+    [InlineData(20, false, false)]
+    [InlineData(250, true, false)]
+    [InlineData(250, false, true)]  // branco no claro
+    [InlineData(128, true, false)]
+    [InlineData(128, false, false)]
+    public void Fundo_contrario_so_quando_some(byte cor, bool temaEscuro, bool precisa) =>
+        Assert.Equal(precisa, RegrasIcone.PrecisaFundo(Imagem(16, 16, 4, 4, 12, 12, cor), temaEscuro));
+
+    [Fact]
+    public void Transparente_nao_precisa_de_fundo() => Assert.False(RegrasIcone.PrecisaFundo(new byte[64], true));
+}

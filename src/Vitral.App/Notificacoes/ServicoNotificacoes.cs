@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using System.IO;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Vitral.Core.Notificacoes;
 using Windows.Foundation;
@@ -135,10 +133,11 @@ internal sealed class ServicoNotificacoes(Dispatcher ui, WindowsQuieto quieto) :
     }
 
     // As limpezas avisam as novas também: uma notificação que chega junto com o × não pode ser engolida.
-    public async Task Limpar(uint id)
+    public async Task Limpar(IReadOnlyList<uint> ids)
     {
-        try { _ouvinte?.RemoveNotification(id); }
-        catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro("ServicoNotificacoes.Limpar", e); }
+        foreach (var id in ids)
+            try { _ouvinte?.RemoveNotification(id); }
+            catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro("ServicoNotificacoes.Limpar", e); }
         await Ler(avisar: true);
     }
 
@@ -168,39 +167,21 @@ internal sealed class ServicoNotificacoes(Dispatcher ui, WindowsQuieto quieto) :
         catch (Exception e) when (e is not OutOfMemoryException) { Barra.LogBarra.Erro("ServicoNotificacoes.AbrirApp", e); }
     }
 
-    /// O ícone do app (32 px), guardado por app; null se o Windows não tem.
+    /// O ícone do app, guardado por app; nulo se o Windows não tem.
     public async Task<ImageSource?> Icone(string appId)
     {
         if (_icones.TryGetValue(appId, out var pronto)) return pronto;
-        ImageSource? icone = null;
-        bool falhou = false;
         try
         {
-            // Apps sem logo (o PowerShell, alguns programas antigos) ficam sem ícone.
-            if (_apps.TryGetValue(appId, out var info) && info.DisplayInfo?.GetLogo(new Size(32, 32)) is { } logo
-                && await logo.OpenReadAsync() is { } aberto)
-            {
-                using var fluxo = aberto;
-                using var copia = new MemoryStream();
-                await fluxo.AsStreamForRead().CopyToAsync(copia);
-                copia.Position = 0;
-                var imagem = new BitmapImage();
-                imagem.BeginInit();
-                imagem.CacheOption = BitmapCacheOption.OnLoad;
-                imagem.StreamSource = copia;
-                imagem.EndInit();
-                imagem.Freeze();
-                icone = imagem;
-            }
+            var info = _apps.GetValueOrDefault(appId);
+            return _icones[appId] = await Task.Run(() => IconesDeApp.Ler(appId, info));
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
+            // Uma falha passageira não fica guardada: a próxima notificação do app tenta de novo. "Sem ícone" fica.
             Barra.LogBarra.Erro("ServicoNotificacoes.Icone", e);
-            falhou = true;
+            return null;
         }
-        // Uma falha passageira não fica guardada: a próxima notificação do app tenta de novo. "Sem logo" fica.
-        if (!falhou) _icones[appId] = icone;
-        return icone;
     }
 
     private void Publicar(EstadoNotificacoes estado)

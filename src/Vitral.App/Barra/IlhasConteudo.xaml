@@ -68,6 +68,72 @@
         </Setter>
     </Style>
 
+    <!-- Rolagem dos painéis (spec de 01/01/2027 §5): fina, sem setas, numa faixa só dela. A do tema do Windows fica por cima
+         do conteúdo. Num painel, Margin="0,0,-11,0" leva a faixa para a borda e o conteúdo não perde largura. -->
+    <Style x:Key="TrilhoRolagem" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate></Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="BarraRolagemPainel" TargetType="ScrollBar">
+        <Setter Property="Width" Value="11" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Track x:Name="PART_Track" IsDirectionReversed="True">
+                        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource TrilhoRolagem}" Command="ScrollBar.PageUpCommand" /></Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource TrilhoRolagem}" Command="ScrollBar.PageDownCommand" /></Track.IncreaseRepeatButton>
+                        <Track.Thumb>
+                            <Thumb MinHeight="24">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent">
+                                            <Border x:Name="Risco" Width="4" CornerRadius="3" HorizontalAlignment="Right" Margin="0,0,2,0" Background="{DynamicResource PilulaBorda}" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Risco" Property="Width" Value="6" /></Trigger>
+                                            <Trigger Property="IsDragging" Value="True">
+                                                <Setter TargetName="Risco" Property="Width" Value="6" />
+                                                <Setter TargetName="Risco" Property="Background" Value="{DynamicResource TextoSecundario}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track.Thumb>
+                    </Track>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="RolagemPainel" TargetType="ScrollViewer">
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="11" />
+                        </Grid.ColumnDefinitions>
+                        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" />
+                        <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Style="{StaticResource BarraRolagemPainel}"
+                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                   Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="DeslizanteVidro" TargetType="Slider">
         <Setter Property="Focusable" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />

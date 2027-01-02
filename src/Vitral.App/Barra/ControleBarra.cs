@@ -271,7 +271,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
 
     private void LigarPainelNotificacoes(PainelNotificacoesViewModel vm, Notificacoes.ServicoNotificacoes s)
     {
-        vm.PediuLimpar += id => _ = s.Limpar(id);
+        vm.PediuLimpar += ids => _ = s.Limpar(ids);
         vm.PediuLimparApp += app => _ = s.LimparApp(app);
         vm.PediuLimparTudo += () => _ = s.LimparTudo();
         vm.PediuAbrirApp += app => { Vitral.App.Notificacoes.ServicoNotificacoes.AbrirApp(app); _coordenador.FecharTodos(); };
@@ -431,7 +431,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
             case Painel.Notificacoes when Notificacoes is not null:
                 _vmNotificacoes = new PainelNotificacoesViewModel(() => DateTimeOffset.Now);
                 LigarPainelNotificacoes(_vmNotificacoes, Notificacoes);
-                nova = new JanelaPainel("Notificações", 380) { Conteudo = new PainelNotificacoes(_vmNotificacoes, Notificacoes.Icone) };
+                nova = new JanelaPainel("Notificações", 400) { Conteudo = new PainelNotificacoes(_vmNotificacoes, Notificacoes.Icone) };
                 break;
             case Painel.Icones:
                 var icones = Guardar(new PainelIconesViewModel(bandeja));
