@@ -12,13 +12,45 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
     private readonly IFonteDispositivosAudio _fonteDispositivos;
     private bool _lendo;
 
-    [ObservableProperty] private int _volume;
-    [ObservableProperty] private bool _mudo;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoVolume), nameof(IconeVolume))]
+    private int _volume;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoVolume), nameof(IconeVolume), nameof(NomeBotaoMudo))]
+    private bool _mudo;
     [ObservableProperty] private bool _disponivel;
     [ObservableProperty] private bool _mostrarSaidas;
-    [ObservableProperty] private bool _microfoneMudo;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoMicrofone), nameof(IconeMicrofone), nameof(NomeBotaoMicrofone))]
+    private bool _microfoneMudo;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoMicrofone))]
+    private int _volumeMicrofone;
+
+    /// A saída e o microfone em uso, no alto de cada parte; null quando não há nenhum.
+    [ObservableProperty] private DispositivoAudio? _saidaAtual;
+    [ObservableProperty] private DispositivoAudio? _entradaAtual;
+
+    /// As listas de troca abertas.
+    [ObservableProperty] private bool _saidasAbertas;
+    [ObservableProperty] private bool _entradasAbertas;
+
+    /// O som de agora, de 0 a 1 (spec dos painéis §4.1).
+    [ObservableProperty] private double _nivel;
+
     [ObservableProperty] private bool _mostrarMicrofone;
     [ObservableProperty] private bool _mostrarEntradas;
+
+    public string TextoVolume => Mudo ? "Mudo" : $"{Volume}";
+    public string TextoMicrofone => MicrofoneMudo ? "Mudo" : $"{VolumeMicrofone}";
+    public string NomeBotaoMudo => Mudo ? "Tirar do mudo" : "Mudo";
+    public string NomeBotaoMicrofone => MicrofoneMudo ? "Ligar o microfone" : "Deixar o microfone mudo";
+    public string IconeMicrofone => MicrofoneMudo ? "\uEC54" : "\uE720";
+    public string IconeVolume => Mudo ? "\uE74F" : Volume switch { 0 => "\uE992", < 34 => "\uE993", < 67 => "\uE994", _ => "\uE995" };
+    public string TextoSaidas => $"{Saidas.Count} saídas";
 
     public ObservableCollection<DispositivoAudio> Saidas { get; } = [];
 
@@ -36,11 +68,13 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
     [ObservableProperty] private bool _segurarEntradas;
 
     private readonly IFonteVolumeApps? _fonteApps;
+    private readonly IFonteNivelSom? _fonteNivel;
     private bool _aberto;
 
     public PainelVolumeViewModel(IFonteVolume volume, IFonteDispositivosAudio dispositivos, IFonteMicrofone? microfone = null,
-        IFonteVolumeApps? apps = null)
+        IFonteVolumeApps? apps = null, IFonteNivelSom? nivel = null)
     {
+        _fonteNivel = nivel;
         _fonteApps = apps;
         _fonteVolume = volume;
         _fonteDispositivos = dispositivos;
@@ -55,7 +89,22 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
 
     partial void OnVolumeChanged(int value)
     {
-        if (!_lendo) _fonteVolume.Definir(Math.Clamp(value, 0, 100));
+        if (_lendo) return;
+        bool mudo = Mudo;
+        _fonteVolume.Definir(Math.Clamp(value, 0, 100));
+        if (!mudo || value <= 0) return;
+        Mudo = false; // já aqui: o próximo passo do arrasto chega antes do aviso do Windows
+        _fonteVolume.AlternarMudo();
+    }
+
+    partial void OnVolumeMicrofoneChanged(int value)
+    {
+        if (_lendo || _microfone is null) return;
+        bool mudo = MicrofoneMudo;
+        _microfone.Definir(Math.Clamp(value, 0, 100));
+        if (!mudo || value <= 0) return;
+        MicrofoneMudo = false;
+        _microfone.AlternarMudo();
     }
 
     [RelayCommand]
@@ -68,6 +117,7 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
     [RelayCommand]
     private void Escolher(DispositivoAudio? dispositivo)
     {
+        SaidasAbertas = false;
         if (dispositivo is null || dispositivo.Padrao || !_fonteDispositivos.PodeTrocar) return;
         _fonteDispositivos.TornarPadrao(dispositivo.Id);
     }
@@ -86,18 +136,29 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
 
     private void LerSaidas()
     {
-        Saidas.Clear();
-        foreach (var s in _fonteDispositivos.Saidas) Saidas.Add(s);
-        MostrarSaidas = _fonteDispositivos.PodeTrocar && Saidas.Count > 0;
-        Entradas.Clear();
-        foreach (var e in _fonteDispositivos.Entradas) Entradas.Add(e);
-        MostrarEntradas = _fonteDispositivos.PodeTrocar && Entradas.Count > 0; // sem a troca, o clique não faria nada
+        Saidas.Igualar(_fonteDispositivos.Saidas);
+        Entradas.Igualar(_fonteDispositivos.Entradas);
+        SaidaAtual = Saidas.FirstOrDefault(s => s.Padrao);
+        EntradaAtual = Entradas.FirstOrDefault(e => e.Padrao);
+        // Sem a troca do Windows, ou sem outro para escolher, a lista não abre.
+        MostrarSaidas = _fonteDispositivos.PodeTrocar && Saidas.Any(s => !s.Padrao);
+        MostrarEntradas = _fonteDispositivos.PodeTrocar && Entradas.Any(e => !e.Padrao);
+        if (!MostrarSaidas) SaidasAbertas = false;
+        if (!MostrarEntradas) EntradasAbertas = false;
+        OnPropertyChanged(nameof(TextoSaidas));
+        if (_aberto) _fonteNivel?.Abrir(); // o nível é o da saída de agora
     }
 
     private void LerMicrofone()
     {
         MostrarMicrofone = _microfone?.Mudo is not null;
-        MicrofoneMudo = _microfone?.Mudo ?? false;
+        _lendo = true;
+        try
+        {
+            MicrofoneMudo = _microfone?.Mudo ?? false;
+            VolumeMicrofone = _microfone?.Volume ?? 0;
+        }
+        finally { _lendo = false; }
     }
 
     [RelayCommand]
@@ -106,6 +167,7 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
     [RelayCommand]
     private void EscolherEntrada(DispositivoAudio? entrada)
     {
+        EntradasAbertas = false;
         if (entrada is null || entrada.Padrao || !_fonteDispositivos.PodeTrocar) return;
         _fonteDispositivos.TornarEntradaPadrao(entrada.Id);
     }
@@ -113,8 +175,10 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
     /// O painel abriu: começa a acompanhar os apps.
     public void Abrir()
     {
-        if (_aberto || _fonteApps is null) return;
+        if (_aberto) return;
         _aberto = true;
+        _fonteNivel?.Abrir();
+        if (_fonteApps is null) return;
         _fonteApps.Mudou += LerApps;
         _fonteApps.Abrir();
         if (_aberto) LerApps(); // a fonte espera um pouco ao abrir, e o painel pode ter fechado nesse meio
@@ -123,8 +187,12 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
     /// O painel fechou: solta os apps; a próxima abertura começa do zero.
     public void Fechar()
     {
-        if (!_aberto || _fonteApps is null) return;
+        if (!_aberto) return;
         _aberto = false;
+        _fonteNivel?.Fechar();
+        Nivel = 0;
+        SaidasAbertas = EntradasAbertas = false;
+        if (_fonteApps is null) return;
         _fonteApps.Mudou -= LerApps;
         _fonteApps.Fechar();
         SegurarEntradas = false;
@@ -132,9 +200,22 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
         MostrarApps = false;
     }
 
-    partial void OnSegurarEntradasChanged(bool value)
+    /// Chamado várias vezes por segundo com o painel aberto: sobe na hora e desce aos poucos.
+    public void LerNivel()
     {
-        if (!value && _aberto) LerApps();
+        if (!_aberto || _fonteNivel is null) return;
+        Nivel = Math.Max(Mudo ? 0 : Math.Clamp(_fonteNivel.Ler() ?? 0, 0, 1), Math.Max(0, Nivel - 0.08));
+    }
+
+    partial void OnSegurarEntradasChanged(bool value) => Soltar();
+    partial void OnSaidasAbertasChanged(bool value) => Soltar();
+    partial void OnEntradasAbertasChanged(bool value) => Soltar();
+
+    private bool Segurando => SegurarEntradas || SaidasAbertas || EntradasAbertas;
+
+    private void Soltar()
+    {
+        if (!Segurando && _aberto && _fonteApps is not null) LerApps();
     }
 
     /// As linhas que já estão seguem no lugar; quem começou a tocar entra no fim.
@@ -142,7 +223,7 @@ public sealed partial class PainelVolumeViewModel : ObservableObject, IDisposabl
     {
         var apps = _fonteApps!.Sessoes.GroupBy(s => s.Chave).ToDictionary(g => g.Key, g => g.ToList());
         foreach (var linha in Apps) linha.Ler(apps.Remove(linha.Chave, out var sessoes) ? sessoes : []);
-        if (!SegurarEntradas)
+        if (!Segurando)
             foreach (var sessoes in apps.Values.Where(s => s.Any(x => x.Tocando)).OrderBy(s => s[0].Nome, StringComparer.CurrentCultureIgnoreCase))
                 Apps.Add(new AppSomViewModel(_fonteApps, sessoes));
         MostrarApps = Apps.Count > 0;

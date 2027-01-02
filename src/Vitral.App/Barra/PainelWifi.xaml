@@ -1,73 +1,129 @@
 <UserControl x:Class="Vitral.App.Barra.PainelWifi"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:barra="clr-namespace:Vitral.App.Barra"
              x:Name="Raiz">
-    <!-- Painel de Wi-Fi (spec v2 §3.3 e §6). DataContext: PainelWifiViewModel. -->
+    <!-- Painel de rede (spec dos painéis §4.2). DataContext: PainelWifiViewModel. -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="Rede">
+            <Button Style="{StaticResource EscolhaPainel}" Command="{Binding DataContext.EscolherCommand, ElementName=Raiz}" CommandParameter="{Binding Rede}"
+                    AutomationProperties.Name="{Binding Rede.Nome}" AutomationProperties.HelpText="{Binding Detalhe}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="&#xE72E;" FontSize="13" Style="{StaticResource GlifoPainel}" Margin="8,0,2,0" ToolTip="Protegida por senha"
+                               Visibility="{Binding Rede.Protegida, Converter={StaticResource BoolParaVisivel}}" />
+                    <ContentControl Style="{StaticResource CirculoMenor}" Content="{Binding Rede.Sinal, Converter={StaticResource SinalParaIcone}}" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Rede.Nome}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Detalhe}" Style="{StaticResource DetalhePainel}" />
+                    </StackPanel>
+                </DockPanel>
+            </Button>
+        </DataTemplate>
+        <Style x:Key="MensagemRede" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Ambar}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+            <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
     <StackPanel>
-        <DockPanel Margin="0,0,0,6">
+        <DockPanel>
             <ToggleButton DockPanel.Dock="Right" Style="{StaticResource ChaveVidro}" IsChecked="{Binding Ligado}" ToolTip="Ligar ou desligar o Wi-Fi"
+                          AutomationProperties.Name="Wi-Fi" VerticalAlignment="Center" Margin="6,0,0,0"
                           Visibility="{Binding TemAdaptador, Converter={StaticResource BoolParaVisivel}}" />
-            <TextBlock Text="WI-FI" Style="{StaticResource TituloPainel}" VerticalAlignment="Center" Margin="0" />
+            <ToggleButton DockPanel.Dock="Right" Style="{StaticResource SetaPainel}" IsChecked="{Binding DetalhesAbertos}" ToolTip="Tráfego e dados da rede"
+                          AutomationProperties.Name="Tráfego e dados da rede" Visibility="{Binding TemDetalhes, Converter={StaticResource BoolParaVisivel}}" />
+            <ContentControl Tag="{Binding Conectado}">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource Circulo}">
+                        <Setter Property="Content" Value="{Binding Sinal, Converter={StaticResource SinalParaIcone}}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Conectado}" Value="False"><Setter Property="Content" Value="&#xEB5E;" /></DataTrigger>
+                            <DataTrigger Binding="{Binding NoCabo}" Value="True"><Setter Property="Content" Value="&#xE839;" /></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Titulo}" ToolTip="{Binding Titulo}" Style="{StaticResource NomePainel}" />
+                <TextBlock Text="{Binding Subtitulo}" Style="{StaticResource DetalhePainel}" />
+            </StackPanel>
         </DockPanel>
 
-        <TextBlock Text="Este PC não tem Wi-Fi." Foreground="{DynamicResource TextoSecundario}" Margin="0,4,0,8"
-                   Visibility="{Binding SemAdaptador, Converter={StaticResource BoolParaVisivel}}" />
-
-        <ScrollViewer MaxHeight="320" Style="{StaticResource RolagemPainel}" Margin="0,0,-11,0">
-            <ItemsControl ItemsSource="{Binding Redes}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel>
-                            <Button x:Name="Linha" Style="{StaticResource LinhaPainel}" Margin="0,1"
-                                    Command="{Binding DataContext.EscolherCommand, ElementName=Raiz}" CommandParameter="{Binding}">
-                                <DockPanel>
-                                    <TextBlock x:Name="Estado" DockPanel.Dock="Right" Text="&#xE72E;" FontFamily="{StaticResource FonteIcones}"
-                                               Foreground="{DynamicResource TextoSecundario}" VerticalAlignment="Center" Visibility="Collapsed" />
-                                    <TextBlock Text="{Binding Sinal, Converter={StaticResource SinalParaIcone}}" FontFamily="{StaticResource FonteIcones}"
-                                               VerticalAlignment="Center" Margin="0,0,8,0" />
-                                    <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Button>
+        <StackPanel Visibility="{Binding TemDetalhes, Converter={StaticResource BoolParaVisivel}}">
+            <StackPanel barra:Gaveta.Aberta="{Binding DetalhesAbertos}">
+                <StackPanel Visibility="{Binding MostrarTrafego, Converter={StaticResource BoolParaVisivel}}" Margin="0,10,0,0">
+                    <barra:GraficoTrafego Height="36" Pontos="{Binding Grafico}" Cor="{DynamicResource Ambar}" Base="{DynamicResource Linha}" />
+                    <DockPanel Margin="0,6,0,0" LastChildFill="False">
+                        <StackPanel Orientation="Horizontal" ToolTip="Descida agora">
+                            <TextBlock Text="&#xE74B;" Style="{StaticResource GlifoPainel}" Margin="0,0,5,0" />
+                            <TextBlock Text="{Binding Descida}" AutomationProperties.HelpText="Descida agora" />
                         </StackPanel>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Protegida}" Value="True"><Setter TargetName="Estado" Property="Visibility" Value="Visible" /></DataTrigger>
-                            <DataTrigger Binding="{Binding Conectada}" Value="True">
-                                <Setter TargetName="Estado" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="Estado" Property="Text" Value="Conectado" />
-                                <Setter TargetName="Estado" Property="FontFamily" Value="{StaticResource FonteCorpo}" />
-                                <Setter TargetName="Estado" Property="Foreground" Value="{DynamicResource Ambar}" />
-                                <Setter TargetName="Linha" Property="Background" Value="{DynamicResource Selecao}" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
-
-        <!-- Senha da rede escolhida: caixa única fora da lista, para o texto sobreviver às atualizações da lista -->
-        <StackPanel Margin="0,8,0,0">
-            <StackPanel.Style>
-                <Style TargetType="StackPanel">
-                    <Style.Triggers><DataTrigger Binding="{Binding PedindoSenha}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
-                </Style>
-            </StackPanel.Style>
-            <TextBlock FontSize="11" Foreground="{DynamicResource TextoSecundario}" Margin="0,0,0,4">
-                <Run Text="Senha de " /><Run Text="{Binding PedindoSenha.Nome, Mode=OneWay}" />
-            </TextBlock>
-            <PasswordBox x:Name="CaixaSenha" PasswordChanged="Senha_Mudou" KeyDown="Senha_Tecla"
-                         Background="{DynamicResource Superficie}" Foreground="{DynamicResource Texto}"
-                         BorderBrush="{DynamicResource Borda}" Padding="8,5" />
-            <Button Content="Conectar" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Right" Margin="0,6,0,0"
-                    Command="{Binding ConectarComSenhaCommand}" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" ToolTip="Subida agora">
+                            <TextBlock Text="&#xE74A;" Style="{StaticResource GlifoPainel}" Margin="0,0,5,0" />
+                            <TextBlock Text="{Binding Subida}" AutomationProperties.HelpText="Subida agora" />
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+                <DockPanel Visibility="{Binding PodeDesconectar, Converter={StaticResource BoolParaVisivel}}" Margin="0,10,0,0" LastChildFill="False">
+                    <Button DockPanel.Dock="Right" Command="{Binding DesconectarCommand}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource PilulaPainel}">
+                                <Setter Property="Content" Value="Desconectar" />
+                                <Style.Triggers><DataTrigger Binding="{Binding NoCabo}" Value="True"><Setter Property="Content" Value="Desconectar o Wi-Fi" /></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Etiquetas}" Focusable="False" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><Border Style="{StaticResource EtiquetaPainel}"><TextBlock Text="{Binding}" FontSize="11" /></Border></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </StackPanel>
         </StackPanel>
 
-        <TextBlock Text="{Binding Mensagem}" Foreground="{DynamicResource Ambar}" TextWrapping="Wrap" Margin="0,6,0,0">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                    <Style.Triggers><DataTrigger Binding="{Binding Mensagem}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
+        <StackPanel Visibility="{Binding MostrarLista, Converter={StaticResource BoolParaVisivel}}">
+            <Border Style="{StaticResource DivisorPainel}" />
+            <DockPanel Margin="0,0,0,4">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding SituacaoLista}" Style="{StaticResource DetalhePainel}" VerticalAlignment="Center" />
+                <TextBlock Style="{StaticResource SecaoPainel}" Text="Outras redes" />
+            </DockPanel>
+            <!-- Sem senha aberta, o erro fica no alto da lista; com ela, embaixo da caixa -->
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers><DataTrigger Binding="{Binding PedindoSenha}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="{Binding Mensagem}" Style="{StaticResource MensagemRede}" Margin="0,0,0,6" />
+            </StackPanel>
+            <ScrollViewer MaxHeight="{DynamicResource AlturaLista}" Style="{StaticResource RolagemDoPainel}" Margin="-10,0,-11,0">
+                <StackPanel Margin="10,0,11,0">
+                    <ItemsControl ItemsSource="{Binding Antes}" ItemTemplate="{StaticResource Rede}" Focusable="False" />
+                    <!-- A senha, logo embaixo da rede escolhida: uma caixa só, entre as duas partes da lista, para o texto e o foco
+                         sobreviverem às atualizações -->
+                    <StackPanel Margin="38,2,2,8">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers><DataTrigger Binding="{Binding PedindoSenha}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Conectar" Style="{StaticResource PilulaDestaque}" Height="28" Margin="8,0,0,0" Command="{Binding ConectarComSenhaCommand}" />
+                            <PasswordBox x:Name="CaixaSenha" PasswordChanged="Senha_Mudou" KeyDown="Senha_Tecla" AutomationProperties.Name="Senha da rede" ToolTip="Senha da rede"
+                                         Style="{StaticResource SenhaPainel}" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding Mensagem}" Style="{StaticResource MensagemRede}" Margin="0,6,0,0" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Depois}" ItemTemplate="{StaticResource Rede}" Focusable="False" />
+                </StackPanel>
+            </ScrollViewer>
+        </StackPanel>
 
         <StackPanel Margin="0,8,0,0" Visibility="{Binding AvisoLocalizacao, Converter={StaticResource BoolParaVisivel}}">
             <TextBlock Text="Para ver redes por perto, permita a localização para apps da área de trabalho" TextWrapping="Wrap"
@@ -77,8 +133,11 @@
             </TextBlock>
         </StackPanel>
 
-        <TextBlock FontSize="11" Margin="0,10,0,0">
-            <Hyperlink Command="{Binding AbrirMaisCommand}" Foreground="{DynamicResource TextoSecundario}" TextDecorations="None">Mais configurações de rede…</Hyperlink>
-        </TextBlock>
+        <Button Style="{StaticResource EscolhaPainel}" Margin="-6,8,-6,-6" Command="{Binding AbrirMaisCommand}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="&#xE713;" FontSize="13" Style="{StaticResource GlifoPainel}" />
+                <TextBlock Text="Configurações de rede do Windows" Style="{StaticResource DetalhePainel}" />
+            </DockPanel>
+        </Button>
     </StackPanel>
 </UserControl>

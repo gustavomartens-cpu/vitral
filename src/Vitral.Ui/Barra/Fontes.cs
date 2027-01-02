@@ -44,9 +44,15 @@ public interface IFonteVolume
 
 public enum TipoRede { Desconectada, Wifi, Cabo }
 
+/// Portal: a rede pede login numa página (hotel, aeroporto).
+public enum AcessoRede { SemInternet, Portal, Internet }
+
 public interface IFonteRede
 {
     TipoRede? Atual { get; }
+
+    /// O que a conexão principal alcança; null quando o Windows não diz.
+    AcessoRede? Acesso => null;
     event Action? Mudou;
 }
 
@@ -58,6 +64,9 @@ public interface IFonteBateria
     /// Null sem bateria (desktop) ou indisponível.
     EstadoBateria? Atual { get; }
     event Action? Mudou;
+
+    /// Quanto a bateria guarda hoje e quanto guardava nova (mWh); null quando o Windows não diz.
+    (int Hoje, int Nova)? Capacidade() => null;
 }
 
 /// CPU e memória em uso, de 0 a 1.
@@ -74,7 +83,44 @@ public interface IRelogioDoSistema
     DateTime Agora { get; }
 }
 
-public sealed record DispositivoAudio(string Id, string Nome, bool Padrao);
+/// O tipo que o Windows informa (EndpointFormFactor).
+public enum TipoSom { Outro, AltoFalante, Fone, Headset, Tela, Microfone }
+
+/// <param name="Nome">O nome inteiro do Windows: "Alto-falantes (HyperX DuoCast)".</param>
+/// <param name="Placa">A parte entre parênteses, quando o Windows a informa à parte.</param>
+public sealed record DispositivoAudio(string Id, string Nome, bool Padrao, TipoSom Tipo = TipoSom.Outro, string? Placa = null)
+{
+    /// O nome sem a placa: "Alto-falantes", "Odyssey G50SF". O Windows numera a placa reinstalada: "Alto-falantes (2- Realtek Audio)".
+    public string Titulo
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Placa) || !Nome.EndsWith($"{Placa})", StringComparison.Ordinal)) return Nome;
+            int abre = Nome.LastIndexOf(" (", Nome.Length - Placa.Length - 1, StringComparison.Ordinal);
+            if (abre <= 0) return Nome;
+            string numero = Nome[(abre + 2)..^(Placa.Length + 1)];
+            return numero.Length == 0 || (numero.EndsWith("- ", StringComparison.Ordinal) && int.TryParse(numero[..^2], out _)) ? Nome[..abre] : Nome;
+        }
+    }
+
+    /// A linha de baixo: a placa. Numa tela, a placa de vídeo não diz nada a quem usa: fica "Monitor".
+    public string? Detalhe => Tipo == TipoSom.Tela ? "Monitor"
+        : Titulo == Nome ? null
+        : Placa!.Replace("(R)", "", StringComparison.OrdinalIgnoreCase).Replace("(TM)", "", StringComparison.OrdinalIgnoreCase).Trim();
+
+    /// Para o leitor de tela e a dica.
+    public string Descricao => Detalhe is { } d ? $"{Titulo}, {d}" : Titulo;
+
+    /// Segoe Fluent Icons.
+    public string Icone => Tipo switch
+    {
+        TipoSom.Fone => "\uE7F6",
+        TipoSom.Headset => "\uE95B",
+        TipoSom.Tela => "\uE7F4",
+        TipoSom.Microfone => "\uE720",
+        _ => "\uE7F5",
+    };
+}
 
 /// Dispositivos de reprodução ativos e a troca do padrão (spec v2 §5). PodeTrocar = false quando a interface
 /// não documentada do Windows (IPolicyConfig) não está disponível.
@@ -94,8 +140,22 @@ public interface IFonteDispositivosAudio
 public interface IFonteMicrofone
 {
     bool? Mudo { get; }
+
+    /// 0 a 100; null quando indisponível.
+    int? Volume { get; }
     event Action? Mudou;
+    void Definir(int volume);
     void AlternarMudo();
+}
+
+/// O nível do som que sai agora. Só lê o Windows entre Abrir e Fechar.
+public interface IFonteNivelSom
+{
+    void Abrir();
+    void Fechar();
+
+    /// 0 a 1; null fechada ou em falha.
+    double? Ler();
 }
 
 /// Uma sessão de som de um app (spec do volume por app §4); a Chave é igual em todas as do mesmo app.
@@ -150,7 +210,20 @@ public interface IFonteModoEnergia
 public sealed record RedeWifi(string Nome, int Sinal, bool Protegida, bool Salva, bool Conectada, bool Corporativa);
 
 /// PermissaoLocalizacao false: o Windows não mostra as redes por perto (só a atual).
-public sealed record EstadoWifi(bool TemAdaptador, bool RadioLigado, bool PermissaoLocalizacao, IReadOnlyList<RedeWifi> Redes);
+public sealed record EstadoWifi(bool TemAdaptador, bool RadioLigado, bool PermissaoLocalizacao, IReadOnlyList<RedeWifi> Redes,
+    AcessoRede? Acesso = null, DetalhesRede? Detalhes = null);
+
+/// A conexão Wi-Fi de agora. Cada dado é null quando o Windows não o informa.
+public sealed record DetalhesRede(int? FrequenciaKhz, int? Geracao, long? BitsPorSegundo);
+
+/// O total de bytes da interface por onde passa a internet, desde que ela ligou.
+public sealed record ContadorTrafego(string Interface, long Recebidos, long Enviados);
+
+public interface IFonteTrafego
+{
+    /// Null sem conexão ou em falha.
+    ContadorTrafego? Ler();
+}
 
 public sealed record ResultadoConexao(bool Ok, string? Mensagem);
 
@@ -170,6 +243,9 @@ public interface IFonteWifi
 public sealed record IconeBandeja(string Id, string Titulo, object? Imagem, bool JaNoTopo)
 {
     public bool DoVitral { get; init; }
+
+    /// Embaixo do ícone: a primeira linha da dica do app (muitos põem o estado nas seguintes).
+    public string Nome => Titulo.Split('\r', '\n')[0].Trim() is { Length: > 0 } n ? n : "Sem nome";
 }
 
 public enum BotaoMouse { Esquerdo, Direito }

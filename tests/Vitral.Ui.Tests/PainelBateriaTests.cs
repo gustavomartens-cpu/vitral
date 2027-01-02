@@ -10,9 +10,9 @@ public sealed class PainelBateriaTests
     private PainelBateriaViewModel Criar() => new(_bateria, _modo);
 
     [Theory]
-    [InlineData(3, 20, "3 h 20 min")]
-    [InlineData(0, 45, "45 min")]
-    [InlineData(3, 0, "3 h")]
+    [InlineData(3, 20, "Cerca de 3 h 20 min")]
+    [InlineData(0, 45, "Cerca de 45 min")]
+    [InlineData(3, 0, "Cerca de 3 h")]
     public void Tempo_restante_formatado(int horas, int minutos, string esperado)
     {
         _bateria.Atual = new EstadoBateria(81, false, new TimeSpan(horas, minutos, 0));
@@ -30,15 +30,15 @@ public sealed class PainelBateriaTests
         Assert.Equal("Carregando", vm.Detalhe);
         _bateria.Atual = new EstadoBateria(100, true);
         _bateria.Disparar();
-        Assert.Equal("Conectado", vm.Detalhe);
+        Assert.Equal(("Na tomada", "Carga completa"), (vm.Titulo, vm.Detalhe));
     }
 
     [Fact]
-    public void Tempo_desconhecido_mostra_usando_a_bateria()
+    public void Tempo_desconhecido_e_dito()
     {
         _bateria.Atual = new EstadoBateria(50, false);
         using var vm = Criar();
-        Assert.Equal("Usando a bateria", vm.Detalhe);
+        Assert.Equal(("Na bateria", "Sem estimativa de tempo"), (vm.Titulo, vm.Detalhe));
     }
 
     [Fact]

@@ -75,6 +75,10 @@ public static class PosicaoIlhas
         return new Retangulo(x, ilha.Y + ilha.Altura + FolgaPainel, largura, altura);
     }
 
+    /// O quanto um painel pode crescer sem passar do fim do monitor; o que não couber rola (spec dos painéis §5).
+    public static double AlturaMaximaPainel(Retangulo ilha, Retangulo monitor) =>
+        Math.Max(160, monitor.Y + monitor.Altura - Borda - (ilha.Y + ilha.Altura + FolgaPainel));
+
     public static (Retangulo Midia, Retangulo Relogio, Retangulo Status) Calcular(
         Retangulo monitor, double larguraMidia, double larguraRelogio, double larguraStatus) =>
         Calcular(monitor, larguraMidia, larguraRelogio, larguraStatus, Padrao.Ilhas, Padrao.Notch);

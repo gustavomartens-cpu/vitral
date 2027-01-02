@@ -18,7 +18,14 @@ internal sealed partial class JanelaPainel : Window
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static partial IntPtr GetLong(IntPtr h, int i);
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static partial IntPtr SetLong(IntPtr h, int i, IntPtr v);
 
+    /// Abaixo disto a tela é baixa: as listas abrem inteiras e só o painel rola, em vez de uma rolagem dentro da outra.
+    private const double TelaBaixa = 720;
+
+    /// A rolagem recorta o conteúdo: ela avança sobre a margem do painel para o realce e o contorno do foco não saírem cortados.
+    private const double Folga = 10;
+
     private readonly Border _casca;
+    private readonly ScrollViewer _rolagem;
     private System.Windows.Threading.DispatcherTimer? _vigiaMenu;
     private DateTime _inicioMenu;
     private bool _vistoMenu;
@@ -56,6 +63,9 @@ internal sealed partial class JanelaPainel : Window
             BorderThickness = new Thickness(1),
             Padding = new Thickness(16, 14, 16, 14),
         };
+        // O conteúdo ocupa também a faixa da barra, que só aparece quando o painel não cabe na tela.
+        _rolagem = new ScrollViewer { Style = (Style)Application.Current.Resources["RolagemDoPainel"], Margin = new Thickness(-Folga, -Folga, -Folga - 1, -Folga) };
+        _casca.Child = _rolagem;
         Content = _casca;
         VidroIlha.Preparar(this, _casca);
         SourceInitialized += (_, _) =>
@@ -66,6 +76,7 @@ internal sealed partial class JanelaPainel : Window
         Deactivated += (_, _) => { if (_vigiaMenu is null) PerdeuFoco?.Invoke(); };
         Activated += (_, _) => PararVigia();
         Closed += (_, _) => PararVigia();
+        PreviewMouseWheel += AoRodar;
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape) return;
@@ -111,6 +122,17 @@ internal sealed partial class JanelaPainel : Window
         _vigiaMenu = null;
     }
 
+    /// Uma lista sem mais o que rolar para aquele lado passa a roda do mouse ao painel; o ScrollViewer do WPF a engoliria.
+    private void AoRodar(object sender, MouseWheelEventArgs e)
+    {
+        var d = e.OriginalSource as DependencyObject;
+        while (d is not null and not ScrollViewer) d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        if (d is not ScrollViewer lista || lista == _rolagem) return;
+        if (e.Delta > 0 ? lista.VerticalOffset > 0 : lista.VerticalOffset < lista.ScrollableHeight) return;
+        e.Handled = true;
+        _rolagem.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+    }
+
     /// Menu do Windows ("#32768") visível em algum lugar.
     private static bool MenuVisivel()
     {
@@ -134,14 +156,22 @@ internal sealed partial class JanelaPainel : Window
 
     public object? Conteudo
     {
-        get => _casca.Child;
-        set => _casca.Child = (UIElement?)value;
+        get => _rolagem.Content;
+        set
+        {
+            if (value is FrameworkElement e) e.Margin = new Thickness(Folga, Folga, Folga + 1, Folga); // à direita fica a faixa da barra de rolagem
+            _rolagem.Content = value;
+        }
     }
 
     /// Mostra em <paramref name="posicao"/> (DIPs do monitor de escala <paramref name="dpi"/>), assentando de cima com o
     /// conteúdo em cascata. Sem <paramref name="ativar"/> (aberto pelo mouse), não tira o foco de onde se está digitando.
-    public void Mostrar(Retangulo posicao, uint dpi, bool ativar = true)
+    public void Mostrar(Retangulo posicao, uint dpi, double alturaMaxima, bool ativar = true)
     {
+        MaxHeight = alturaMaxima;
+        if (alturaMaxima < TelaBaixa) Resources["AlturaLista"] = double.PositiveInfinity;
+        else Resources.Remove("AlturaLista");
+        _rolagem.ScrollToTop();
         PosicaoNativa.Colocar(this, posicao.X, posicao.Y, dpi);
         ShowActivated = ativar;
         Show();

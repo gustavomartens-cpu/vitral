@@ -10,6 +10,7 @@
                 <ResourceDictionary Source="Tema/Estilos.xaml" />
                 <ResourceDictionary Source="Tema/Logo.xaml" />
                 <ResourceDictionary Source="Barra/IlhasConteudo.xaml" />
+                <ResourceDictionary Source="Barra/PaineisEstilos.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

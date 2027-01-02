@@ -1,0 +1,321 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:tema="clr-namespace:Vitral.App.Tema"
+                    xmlns:barra="clr-namespace:Vitral.App.Barra">
+    <!-- A linguagem dos painéis da barra do topo, "destaque vivo" (spec de 01/01/2027): os sete painéis usam estas peças. -->
+    <sys:Boolean x:Key="Sim">True</sys:Boolean>
+    <!-- Uma lista rola por dentro a partir daqui. Em tela baixa a JanelaPainel tira o limite, e só o painel rola. -->
+    <sys:Double x:Key="AlturaLista">250</sys:Double>
+
+    <sys:Double x:Key="Um">1</sys:Double>
+
+    <!-- A rolagem do painel inteiro, quando ele não cabe na tela: a barra fica por cima da margem, e o conteúdo usa a largura toda -->
+    <Style x:Key="RolagemDoPainel" TargetType="ScrollViewer">
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid>
+                        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" />
+                        <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Style="{StaticResource BarraRolagemPainel}"
+                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                   Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Textos -->
+    <Style x:Key="NomePainel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="SecaoPainel" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Vazio, some: o dado que o Windows não deu não deixa buraco -->
+    <Style x:Key="DetalhePainel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="GlifoPainel" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource FonteIcones}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="DivisorPainel" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Linha}" />
+        <Setter Property="Margin" Value="0,12" />
+    </Style>
+
+    <!-- Ícone no círculo. Content = o glifo; Tag True = ligado ou escolhido, na cor de destaque -->
+    <Style x:Key="Circulo" TargetType="ContentControl">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="FontFamily" Value="{StaticResource FonteIcones}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border x:Name="Fundo" CornerRadius="16" Background="{DynamicResource SuperficieBotao}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{StaticResource Sim}">
+                            <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource Ambar}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextoSobreAmbar}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="CirculoMenor" TargetType="ContentControl" BasedOn="{StaticResource Circulo}">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <!-- O alto de um painel, ou de uma parte dele, que abre uma lista. Sem o que abrir (IsEnabled False), a seta some e o texto
+         continua inteiro. A margem negativa deixa o conteúdo alinhado com o resto. -->
+    <Style x:Key="TopoAbrivel" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="-6,-4,-6,6" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Fundo" Background="Transparent" CornerRadius="{StaticResource RaioBotao}" Padding="6,4">
+                        <DockPanel>
+                            <TextBlock x:Name="Seta" DockPanel.Dock="Right" Text="&#xE70D;" FontSize="10" Margin="8,0,2,0" Style="{StaticResource GlifoPainel}" />
+                            <ContentPresenter />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SuperficieHover}" /></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Seta" Property="Text" Value="&#xE70E;" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Seta" Property="Visibility" Value="Collapsed" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Só a seta, para abrir uma parte do painel -->
+    <Style x:Key="SetaPainel" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Fundo" Width="26" Height="26" Background="Transparent" CornerRadius="{StaticResource RaioPequeno}">
+                        <TextBlock x:Name="Seta" Text="&#xE70D;" FontSize="10" HorizontalAlignment="Center" Style="{StaticResource GlifoPainel}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SuperficieHover}" /></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Seta" Property="Text" Value="&#xE70E;" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Linha clicável encostada nas margens do painel -->
+    <Style x:Key="EscolhaPainel" TargetType="Button" BasedOn="{StaticResource LinhaPainel}">
+        <Setter Property="Margin" Value="-6,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Fundo" Background="Transparent" CornerRadius="{StaticResource RaioBotao}" Padding="6,5">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SuperficieHover}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Um aparelho de som. O comando da escolha vem no Tag da lista -->
+    <DataTemplate x:Key="EscolhaSom">
+        <Button x:Name="Linha" Style="{StaticResource EscolhaPainel}" AutomationProperties.Name="{Binding Descricao}" ToolTip="{Binding Nome}"
+                Command="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+            <DockPanel>
+                <TextBlock x:Name="Visto" DockPanel.Dock="Right" Text="&#xE73E;" Style="{StaticResource GlifoPainel}" Foreground="{DynamicResource Texto}"
+                           Margin="8,0,2,0" Visibility="Collapsed" />
+                <ContentControl Style="{StaticResource CirculoMenor}" Content="{Binding Icone}" Tag="{Binding Padrao}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Detalhe}" Style="{StaticResource DetalhePainel}" />
+                </StackPanel>
+            </DockPanel>
+        </Button>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Padrao}" Value="True">
+                <Setter TargetName="Visto" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Linha" Property="AutomationProperties.ItemStatus" Value="em uso" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Uma informação curta -->
+    <Style x:Key="EtiquetaPainel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SuperficieBotao}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RaioPequeno}" />
+        <Setter Property="Padding" Value="7,2,7,3" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Botões em pílula, com teclado e leitor de tela -->
+    <Style x:Key="PilulaPainel" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource SuperficieBotao}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Fundo" CornerRadius="13" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fundo" Property="Opacity" Value="0.85" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Fundo" Property="Opacity" Value="0.45" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="PilulaDestaque" TargetType="Button" BasedOn="{StaticResource PilulaPainel}">
+        <Setter Property="Background" Value="{DynamicResource Ambar}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextoSobreAmbar}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="PilulaCheia" TargetType="Button" BasedOn="{StaticResource PilulaPainel}">
+        <Setter Property="Background" Value="{DynamicResource PilulaFundo}" />
+        <Setter Property="Foreground" Value="{DynamicResource PilulaTexto}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Caixa de senha nas cores do perfil: a do WPF usa as do Windows, e no foco ficava escura no tema claro -->
+    <Style x:Key="SenhaPainel" TargetType="PasswordBox">
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Texto}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Ambar}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Border x:Name="Fundo" Background="{DynamicResource SuperficieBotao}" BorderBrush="{DynamicResource Borda}" BorderThickness="1"
+                            CornerRadius="{StaticResource RaioBotao}" Padding="7,0">
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Fundo" Property="BorderBrush" Value="{DynamicResource Foco}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Botão só de ícone -->
+    <Style x:Key="IconePainel" TargetType="Button" BasedOn="{StaticResource BotaoIlha}">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Seletor na largura toda do painel -->
+    <Style x:Key="SeletorPainel" TargetType="ListBox" BasedOn="{StaticResource SeletorPilula}">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value><DataTemplate><TextBlock Text="{Binding Rotulo}" HorizontalAlignment="Center" /></DataTemplate></Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="barra:BarraCheia" x:Key="BarraCheia">
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="SmallChange" Value="2" />
+        <Setter Property="LargeChange" Value="10" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="barra:BarraCheia">
+                    <Grid x:Name="Tudo">
+                        <Border CornerRadius="{StaticResource RaioCartao}" Background="{DynamicResource SuperficieBotao}">
+                            <DockPanel TextElement.Foreground="{DynamicResource Texto}">
+                                <TextBlock Text="{TemplateBinding Texto}" DockPanel.Dock="Right" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,13,0" />
+                                <TextBlock Text="{TemplateBinding Icone}" FontFamily="{StaticResource FonteIcones}" FontSize="17" VerticalAlignment="Center" Margin="13,0,0,0" />
+                            </DockPanel>
+                        </Border>
+                        <Border x:Name="PART_Frente" CornerRadius="{StaticResource RaioCartao}" Background="{DynamicResource Ambar}" IsHitTestVisible="False">
+                            <Grid>
+                                <Border x:Name="PART_Nivel" Height="3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Opacity="0.4" Background="{DynamicResource TextoSobreAmbar}" />
+                                <DockPanel x:Name="Textos" TextElement.Foreground="{DynamicResource TextoSobreAmbar}">
+                                    <TextBlock Text="{TemplateBinding Texto}" DockPanel.Dock="Right" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,13,0" />
+                                    <TextBlock Text="{TemplateBinding Icone}" FontFamily="{StaticResource FonteIcones}" FontSize="17" VerticalAlignment="Center" Margin="13,0,0,0" />
+                                </DockPanel>
+                            </Grid>
+                        </Border>
+                        <!-- Stretch escrito: o estilo padrão do Windows centraliza, e o botão ficava com poucos pixels de altura -->
+                        <Button x:Name="BotaoIcone" Width="42" MinHeight="0" HorizontalAlignment="Left" VerticalAlignment="Stretch" Cursor="Hand" Command="{TemplateBinding ComandoIcone}"
+                                ToolTip="{TemplateBinding NomeIcone}" AutomationProperties.Name="{TemplateBinding NomeIcone}"
+                                FocusVisualStyle="{StaticResource FocoVitral}">
+                            <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent" /></ControlTemplate></Button.Template>
+                        </Button>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ComandoIcone" Value="{x:Null}"><Setter TargetName="BotaoIcone" Property="Visibility" Value="Collapsed" /></Trigger>
+                        <Trigger Property="Neutra" Value="True">
+                            <Setter TargetName="PART_Frente" Property="Background" Value="{DynamicResource SuperficieBotaoHover}" />
+                            <Setter TargetName="Textos" Property="TextElement.Foreground" Value="{DynamicResource Texto}" />
+                        </Trigger>
+                        <Trigger Property="Apagada" Value="True">
+                            <Setter TargetName="PART_Frente" Property="Background" Value="{DynamicResource SuperficieHover}" />
+                            <Setter TargetName="Textos" Property="TextElement.Foreground" Value="{DynamicResource Texto}" />
+                            <Setter TargetName="PART_Nivel" Property="Visibility" Value="Hidden" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Tudo" Property="Opacity" Value="0.45" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="BarraMenor" TargetType="barra:BarraCheia" BasedOn="{StaticResource BarraCheia}">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Neutra" Value="True" />
+    </Style>
+</ResourceDictionary>

@@ -11,11 +11,15 @@ namespace Vitral.App.Barra;
 /// ViewModel, limpa a caixa quando ele zera a senha, dá o foco quando uma rede pede senha e conecta com Enter.
 public partial class PainelWifi : UserControl
 {
+    private readonly DispatcherTimer _tique = new() { Interval = TimeSpan.FromSeconds(1) };
     private PainelWifiViewModel? _vm;
+    private string? _pedindo;
 
     public PainelWifi()
     {
         InitializeComponent();
+        _tique.Tick += (_, _) => _vm?.Tique();
+        IsVisibleChanged += (_, _) => _tique.IsEnabled = IsVisible; // o tráfego só com o painel aberto
         DataContextChanged += (_, _) =>
         {
             if (_vm is not null) _vm.PropertyChanged -= AoMudarVm;
@@ -28,7 +32,9 @@ public partial class PainelWifi : UserControl
     {
         if (e.PropertyName == nameof(PainelWifiViewModel.Senha) && _vm?.Senha == "" && CaixaSenha.Password.Length > 0)
             CaixaSenha.Clear();
-        if (e.PropertyName == nameof(PainelWifiViewModel.PedindoSenha) && _vm?.PedindoSenha is not null)
+        if (e.PropertyName != nameof(PainelWifiViewModel.PedindoSenha) || _vm?.PedindoSenha?.Nome == _pedindo) return;
+        _pedindo = _vm?.PedindoSenha?.Nome; // a mesma rede com outro sinal não puxa o foco de volta
+        if (_pedindo is not null)
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () => CaixaSenha.Focus()); // depois de ficar visível
     }
 

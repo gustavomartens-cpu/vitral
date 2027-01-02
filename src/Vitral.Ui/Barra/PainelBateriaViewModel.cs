@@ -11,7 +11,12 @@ public sealed partial class PainelBateriaViewModel : ObservableObject, IDisposab
 
     [ObservableProperty] private string _porcentagem = IlhaStatusViewModel.SemDado;
     [ObservableProperty] private double _fracao;
+    [ObservableProperty] private string _titulo = "";
     [ObservableProperty] private string _detalhe = "";
+    [ObservableProperty] private bool _naTomada;
+
+    /// Quanto a bateria guarda hoje perto do que guardava nova; null quando o Windows não diz.
+    [ObservableProperty] private string? _saude;
     [ObservableProperty] private ModoEnergia? _modo;
     [ObservableProperty] private bool _mostrarModo;
 
@@ -23,6 +28,7 @@ public sealed partial class PainelBateriaViewModel : ObservableObject, IDisposab
         _fonteModo.Mudou += LerModo;
         LerBateria();
         LerModo();
+        LerSaude();
     }
 
     /// Ao abrir o painel: relê o modo (pode ter sido trocado pelas configurações do Windows).
@@ -30,6 +36,7 @@ public sealed partial class PainelBateriaViewModel : ObservableObject, IDisposab
     {
         _fonteModo.Reler();
         LerModo();
+        LerSaude();
     }
 
     partial void OnModoChanged(ModoEnergia? value)
@@ -42,14 +49,23 @@ public sealed partial class PainelBateriaViewModel : ObservableObject, IDisposab
         var b = _fonteBateria.Atual;
         Porcentagem = b is null ? IlhaStatusViewModel.SemDado : $"{b.Porcentagem}%";
         Fracao = (b?.Porcentagem ?? 0) / 100.0;
+        NaTomada = b?.Carregando ?? false;
+        Titulo = b is null ? "Bateria" : NaTomada ? "Na tomada" : "Na bateria";
         Detalhe = b switch
         {
             null => "",
-            { Carregando: true, Porcentagem: >= 100 } => "Conectado",
+            { Carregando: true, Porcentagem: >= 100 } => "Carga completa",
             { Carregando: true } => "Carregando",
-            { TempoRestante: { } t } => Tempo(t),
-            _ => "Usando a bateria",
+            { TempoRestante: { } t } => $"Cerca de {Tempo(t)}",
+            _ => "Sem estimativa de tempo",
         };
+    }
+
+    private void LerSaude()
+    {
+        // Bateria nova pode guardar um pouco mais que o nominal: 100% é o teto.
+        Saude = _fonteBateria.Capacidade() is { Hoje: > 0, Nova: > 0 } c
+            ? $"{Math.Min(100, (int)Math.Round(100.0 * c.Hoje / c.Nova))}%" : null;
     }
 
     private void LerModo()

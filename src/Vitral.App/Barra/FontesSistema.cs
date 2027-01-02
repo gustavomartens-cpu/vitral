@@ -12,6 +12,10 @@ internal sealed class FonteRedeWindows : IFonteRede, IDisposable
     private readonly Dispatcher _ui;
 
     public TipoRede? Atual { get; private set; }
+    public AcessoRede? Acesso { get; private set; }
+
+    /// A placa por onde a internet passa; null sem conexão.
+    public Guid? Placa { get; private set; }
     public event Action? Mudou;
 
     public FonteRedeWindows(Dispatcher ui)
@@ -29,14 +33,31 @@ internal sealed class FonteRedeWindows : IFonteRede, IDisposable
         try
         {
             var perfil = NetworkInformation.GetInternetConnectionProfile();
-            Atual = perfil is null ? TipoRede.Desconectada : perfil.IsWlanConnectionProfile ? TipoRede.Wifi : TipoRede.Cabo;
+            Atual = perfil is null ? TipoRede.Desconectada : perfil.IsWlanConnectionProfile || PorCimaDoWifi(perfil) ? TipoRede.Wifi : TipoRede.Cabo;
+            Acesso = AcessoDe(perfil);
+            Placa = perfil?.NetworkAdapter?.NetworkAdapterId;
         }
         catch (Exception e)
         {
             LogBarra.Erro("Rede.Ler", e);
             Atual = null;
+            Acesso = null;
+            Placa = null;
         }
     }
+
+    /// Uma VPN vira a conexão principal, mas quem está ligado é o Wi-Fi: dizer "cabo" seria errado.
+    private static bool PorCimaDoWifi(ConnectionProfile perfil) =>
+        perfil.NetworkAdapter?.IanaInterfaceType != 6 /* ethernet */
+        && NetworkInformation.GetConnectionProfiles().Any(p => p.IsWlanConnectionProfile && p.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.None);
+
+    public static AcessoRede? AcessoDe(ConnectionProfile? perfil) => perfil?.GetNetworkConnectivityLevel() switch
+    {
+        null => null,
+        NetworkConnectivityLevel.InternetAccess => AcessoRede.Internet,
+        NetworkConnectivityLevel.ConstrainedInternetAccess => AcessoRede.Portal,
+        _ => AcessoRede.SemInternet,
+    };
 
     public void Dispose()
     {
@@ -81,6 +102,20 @@ internal sealed class FonteBateriaWindows : IFonteBateria, IDisposable
         {
             LogBarra.Erro("Bateria.Ler", e);
             Atual = null;
+        }
+    }
+
+    public (int Hoje, int Nova)? Capacidade()
+    {
+        try
+        {
+            var r = Windows.Devices.Power.Battery.AggregateBattery.GetReport();
+            return r.FullChargeCapacityInMilliwattHours is { } hoje && r.DesignCapacityInMilliwattHours is { } nova ? (hoje, nova) : null;
+        }
+        catch (Exception e)
+        {
+            LogBarra.Erro("Bateria.Capacidade", e);
+            return null;
         }
     }
 

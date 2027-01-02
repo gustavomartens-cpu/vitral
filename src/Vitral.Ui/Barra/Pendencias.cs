@@ -13,6 +13,11 @@ public sealed class Pendencias
 
     public IReadOnlyList<Pendencia> Itens => _itens;
     public int Quantas => _itens.Count;
+
+    /// O topo do painel.
+    public string Titulo => Quantas == 1 ? "Sessão sem resposta" : "Sessões sem resposta";
+    public string Detalhe => Quantas == 0 ? "" : $"A mais recente às {_itens.Max(p => p.Hora):HH:mm}";
+
     public event Action? Mudou;
 
     /// Entra em cima; a pendência anterior da mesma sessão sai.

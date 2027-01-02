@@ -260,6 +260,9 @@ public sealed class PainelControlesTests
 internal sealed class MicrofoneFalso : IFonteMicrofone
 {
     public bool? Mudo { get; private set; } = false;
+    public int? Volume { get; set; } = 75;
+    public List<int> Definidos { get; } = [];
     public event Action? Mudou;
+    public void Definir(int volume) { Definidos.Add(volume); Volume = volume; Mudou?.Invoke(); }
     public void AlternarMudo() { Mudo = !Mudo; Mudou?.Invoke(); }
 }

@@ -59,11 +59,17 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
         public FonteMidiaWindows MidiaWindows { get; } = new(Application.Current.Dispatcher);
         // A música com a prévia do Spotify fechado (spec da prévia do Spotify): é esta que o notch e o cartão leem.
         public FonteMidiaComPrevia Midia { get; }
-        public Fontes() => Midia = new(MidiaWindows, new Core.Barra.GuardaUltimaMusica(Core.Windows.Pastas.Raiz), new AbridorSpotify());
+        public Fontes()
+        {
+            Midia = new(MidiaWindows, new Core.Barra.GuardaUltimaMusica(Core.Windows.Pastas.Raiz), new AbridorSpotify());
+            Trafego = new(() => Rede.Placa);
+        }
         public FonteVolumeWindows Volume { get; } = new(Application.Current.Dispatcher);
         public FonteVolumeWindows Microfone { get; } = new(Application.Current.Dispatcher, CoreAudio.Entrada);
         public FonteVolumeAppsWindows VolumeApps { get; } = new(Application.Current.Dispatcher); // parada até o painel abrir
+        public FonteNivelSomWindows NivelSom { get; } = new(); // parada até o painel abrir
         public FonteRedeWindows Rede { get; } = new(Application.Current.Dispatcher);
+        public FonteTrafegoWindows Trafego { get; }
         public FonteBateriaWindows Bateria { get; } = new(Application.Current.Dispatcher);
         public FonteDispositivosAudioWindows Dispositivos { get; } = new(Application.Current.Dispatcher);
         public FonteModoEnergiaWindows ModoEnergia { get; } = new();
@@ -78,6 +84,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
             Volume.Dispose();
             Microfone.Dispose();
             VolumeApps.Dispose();
+            NivelSom.Dispose();
             Rede.Dispose();
             Bateria.Dispose();
             Dispositivos.Dispose();
@@ -386,7 +393,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
             var monitor = PosicaoIlhas.ParaDips(p.X, p.Y, p.Largura, p.Altura, p.Dpi);
             var ret = ilha is JanelaNotch notch ? notch.AreaDoRelogio(p.Dpi) : PosicaoNativa.Ler(ilha, p.Dpi);
             janelaPainel.Mostrar(PosicaoIlhas.Painel(ret, janelaPainel.Width, janelaPainel.ActualHeight, alinhamento, monitor),
-                p.Dpi, ativar: !_coordenador.SemFoco);
+                p.Dpi, PosicaoIlhas.AlturaMaximaPainel(ret, monitor), ativar: !_coordenador.SemFoco);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -413,11 +420,11 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
             case Painel.Calendario when _fontes is not null:
                 _vmCalendario = Guardar(new CalendarioViewModel(_fontes.Agora, Agenda?.Agenda));
                 if (Agenda is not null) _ = Agenda.AtualizarAgora(); // ao abrir o painel (spec da agenda §5.2)
-                nova = new JanelaPainel("Calendário", 280) { Conteudo = new PainelCalendario(), DataContext = _vmCalendario };
+                nova = new JanelaPainel("Calendário", 320) { Conteudo = new PainelCalendario(), DataContext = _vmCalendario };
                 break;
             case Painel.Volume when _fontes is not null:
-                _vmVolume = Guardar(new PainelVolumeViewModel(_fontes.Volume, _fontes.Dispositivos, _fontes.Microfone, _fontes.VolumeApps));
-                nova = new JanelaPainel("Volume", 280) { Conteudo = new PainelVolume(), DataContext = _vmVolume };
+                _vmVolume = Guardar(new PainelVolumeViewModel(_fontes.Volume, _fontes.Dispositivos, _fontes.Microfone, _fontes.VolumeApps, _fontes.NivelSom));
+                nova = new JanelaPainel("Volume", 320) { Conteudo = new PainelVolume(), DataContext = _vmVolume };
                 _vmVolume.Abrir();
                 break;
             case Painel.Bateria when _fontes is not null:
@@ -425,14 +432,14 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
                 nova = new JanelaPainel("Bateria", 320) { Conteudo = new PainelBateria(), DataContext = _vmBateria };
                 break;
             case Painel.Wifi when _fontes is not null:
-                _vmWifi = Guardar(new PainelWifiViewModel(_fontes.Wifi));
-                nova = new JanelaPainel("Wi-Fi", 280) { Conteudo = new PainelWifi(), DataContext = _vmWifi };
+                _vmWifi = Guardar(new PainelWifiViewModel(_fontes.Wifi, _fontes.Rede, _fontes.Trafego, _fontes.Agora));
+                nova = new JanelaPainel("Wi-Fi", 320) { Conteudo = new PainelWifi(), DataContext = _vmWifi };
                 _ = _vmWifi.AbrirAsync();
                 break;
             case Painel.Controles when Controles is not null:
                 _vmControles = new PainelControlesViewModel(Controles, () => DateTime.Now);
                 _vmControles.MudouNaoPerturbe += ligado => { if (_relogio is not null) _relogio.NaoPerturbe = ligado; };
-                nova = new JanelaPainel("Controles", 300) { Conteudo = new PainelControles(), DataContext = _vmControles };
+                nova = new JanelaPainel("Controles", 320) { Conteudo = new PainelControles(), DataContext = _vmControles };
                 _ = _vmControles.Abrir();
                 break;
             case Painel.Pendencias when _relogio is not null:
@@ -447,7 +454,7 @@ internal sealed class ControleBarra(Action<string> avisar, IFonteBandeja bandeja
                 break;
             case Painel.Icones:
                 var icones = Guardar(new PainelIconesViewModel(bandeja));
-                var janelaIcones = new JanelaPainel("Ícones", 280) { Conteudo = new PainelIcones(), DataContext = icones };
+                var janelaIcones = new JanelaPainel("Ícones", 320) { Conteudo = new PainelIcones(), DataContext = icones };
                 // Depois do clique: dentro dele, o menu abriria e fecharia na hora.
                 icones.PediuMenuDoVitral += () => _ = janelaIcones.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
                     () => { if (janelaIcones.IsVisible) MenuDoVitral?.Invoke(janelaIcones); });
