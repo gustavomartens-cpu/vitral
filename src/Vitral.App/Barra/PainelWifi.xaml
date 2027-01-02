@@ -13,7 +13,7 @@
         <TextBlock Text="Este PC não tem Wi-Fi." Foreground="{DynamicResource TextoSecundario}" Margin="0,4,0,8"
                    Visibility="{Binding SemAdaptador, Converter={StaticResource BoolParaVisivel}}" />
 
-        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer MaxHeight="320" Style="{StaticResource RolagemPainel}" Margin="0,0,-11,0">
             <ItemsControl ItemsSource="{Binding Redes}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
