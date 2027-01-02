@@ -5,6 +5,7 @@ using Vitral.Core.Letra;
 namespace Vitral.Core.Tests;
 
 /// Letra da música (spec de 01/01/2027). Toda letra, música e banda daqui é inventada.
+[Collection(ArquivoPreso.Nome)]
 public sealed class LetraTests : IDisposable
 {
     private readonly string _pasta = Path.Combine(Path.GetTempPath(), "vitral-letra-" + Guid.NewGuid().ToString("N"));
@@ -308,6 +309,79 @@ public sealed class LetraTests : IDisposable
         Assert.Null(await busca);
         b.Resposta = new([new(S(1), "um"), new(S(2), "dois")]);
         Assert.NotNull(await s.BuscarAsync(Pedido with { Titulo = "Outra" }, default));
+    }
+
+    // ---- letra.json em uso por outro programa ----
+
+    private string ArquivoLetra => Path.Combine(_pasta, ServicoLetra.Arquivo);
+    private FileStream Prender(FileShare deixa = FileShare.None) => new(ArquivoLetra, FileMode.Open, FileAccess.Read, deixa);
+
+    /// Ligada e com uma música tirada, como o usuário deixou da última vez.
+    private string LigarETirar()
+    {
+        var s = Servico(new());
+        s.Ligada = true;
+        s.Esconder(Pedido);
+        return File.ReadAllText(ArquivoLetra);
+    }
+
+    [Fact]
+    public async Task Preso_ao_abrir_mexer_depois_nao_perde_as_tiradas()
+    {
+        string original = LigarETirar();
+        ServicoLetra s;
+        using (Prender())
+        {
+            s = Servico(new());
+            Assert.Null(s.Escolha); // não se sabe: não é "desligada"
+            Assert.Null(await s.BuscarAsync(Pedido with { Titulo = "Outra" }, default)); // e nada sai do PC
+        }
+        s.Ligada = true;
+        Assert.Equal(original, File.ReadAllText(ArquivoLetra));
+        Assert.Null(await s.BuscarAsync(Pedido, default));
+        Assert.NotNull(await s.BuscarAsync(Pedido with { Titulo = "Outra" }, default)); // a escolha dele voltou a valer
+    }
+
+    [Fact]
+    public async Task Solto_enquanto_a_mudanca_espera_nao_perde_as_tiradas()
+    {
+        string original = LigarETirar();
+        var preso = Prender();
+        var s = Servico(new());
+        var solta = ArquivoPreso.SoltarDepois(preso);
+        s.Ligada = true; // já era a escolha dele
+        await solta;
+        Assert.Equal(original, File.ReadAllText(ArquivoLetra));
+    }
+
+    [Theory]
+    [InlineData(FileShare.None)]
+    [InlineData(FileShare.Read)] // deixa ler, não trocar
+    public void Preso_recusa_a_mudanca_e_tudo_fica_como_estava(FileShare deixa)
+    {
+        string original = LigarETirar();
+        var s = Servico(new());
+        int avisos = 0;
+        s.Mudou += () => avisos++;
+        using (Prender(deixa))
+        {
+            Assert.ThrowsAny<IOException>(() => s.Ligada = false);
+            Assert.ThrowsAny<IOException>(() => s.Esconder(Pedido with { Titulo = "Outra" }));
+        }
+        Assert.True(s.Ligada);
+        Assert.Equal(0, avisos);
+        Assert.Equal(original, File.ReadAllText(ArquivoLetra));
+        s.Esconder(Pedido with { Titulo = "Outra" }); // solto, a mesma mudança vale
+        Assert.Equal(1, avisos);
+    }
+
+    [Fact]
+    public void Estragado_ganha_copia_antes_de_ser_trocado()
+    {
+        Directory.CreateDirectory(_pasta);
+        File.WriteAllText(ArquivoLetra, "{quebrado");
+        Servico(new()).Ligada = true;
+        Assert.Equal("{quebrado", File.ReadAllText(Assert.Single(Directory.GetFiles(_pasta), f => f != ArquivoLetra)));
     }
 
     [Fact]

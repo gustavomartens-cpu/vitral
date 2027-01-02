@@ -27,14 +27,13 @@ public sealed partial class PainelIconesViewModel : ObservableObject, IDisposabl
     private void Ler()
     {
         Disponivel = _fonte.Disponivel;
-        Icones.Clear();
-        foreach (var i in _fonte.Icones.Where(i => !i.JaNoTopo)) Icones.Add(i);
+        Icones.Igualar(_fonte.Icones.Where(i => !i.JaNoTopo).ToList()); // só o que mudou: o foco do teclado fica onde está
         Vazio = Icones.Count == 0;
     }
 
     [RelayCommand] private void ClicarEsquerdo(IconeBandeja? icone) { if (icone is not null) _fonte.Clicar(icone.Id, BotaoMouse.Esquerdo); }
     /// No ícone do próprio Vitral o menu não é repassado: ele abriria dentro deste clique e fecharia na hora; o App abre o
-    /// menu dele (o da bandeja) depois de fechar o painel.
+    /// menu dele (o da bandeja) logo depois do clique.
     [RelayCommand]
     private void ClicarDireito(IconeBandeja? icone)
     {

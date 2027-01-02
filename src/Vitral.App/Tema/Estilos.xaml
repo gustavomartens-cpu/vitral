@@ -154,6 +154,11 @@
                             <Setter TargetName="Bola" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="Bola" Property="Margin" Value="0,0,2,0" />
                         </Trigger>
+                        <!-- Sem saber o que está guardado: no meio, nem ligada nem desligada -->
+                        <Trigger Property="IsChecked" Value="{x:Null}">
+                            <Setter TargetName="Bola" Property="HorizontalAlignment" Value="Center" />
+                            <Setter TargetName="Bola" Property="Margin" Value="0" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

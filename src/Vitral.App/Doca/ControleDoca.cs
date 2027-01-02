@@ -86,7 +86,7 @@ internal sealed partial class ControleDoca(BarraDoWindows barraWindows, FonteBan
         {
             // As janelas vêm do mesmo ShellManager da bandeja; os fixados, do fixados.json (importado do Windows na 1ª vez).
             _fonteJanelas = new FonteJanelas(bandeja, _janela.Dispatcher);
-            _vm = new DocaViewModel(_fonteJanelas, new FonteFixados(new RepositorioFixados(System.IO.Path.Combine(Pastas.Raiz, "fixados.json"))), new AtalhosDoca(), new DialogosWpf());
+            _vm = new DocaViewModel(_fonteJanelas, new FonteFixados(new RepositorioFixados(System.IO.Path.Combine(Pastas.Raiz, "fixados.json"), LogBarra.Erro)), new AtalhosDoca(), new DialogosWpf());
             ((FrameworkElement)_janela.Conteudo!).DataContext = _vm;
         }
         if (_esconder) LigarEsconder(reiniciar: mudouEsconder || _vigiaMouse?.IsEnabled != true);

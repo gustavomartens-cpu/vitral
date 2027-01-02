@@ -75,7 +75,7 @@ public partial class App : Application
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Barra.LogBarra.Info($"Fim do processo {Environment.ProcessId}");
 
         var registro = new RegistroWindows();
-        var config = new ServicoConfig(System.IO.Path.Combine(Pastas.Raiz, "config.json"));
+        var config = new ServicoConfig(System.IO.Path.Combine(Pastas.Raiz, "config.json"), Barra.LogBarra.Erro);
         _notificador = new NotificadorEmSegundoPlano(new NotificadorWindows()); // ver comentário da classe
         _bandejaApps = new Doca.FonteBandeja(Dispatcher);
         _barra = new ControleBarra(m => _bandeja?.Avisar("Vitral", m), _bandejaApps);
@@ -201,7 +201,8 @@ public partial class App : Application
         if (estado.Aviso is not null) Principal.Mensagem = estado.Aviso;
 
         _bandeja = new Bandeja(this);
-        if (_barra is not null) _barra.MenuDoVitral = () => _bandeja?.AbrirNoCursor(); // clique direito no ícone do Vitral no painel da setinha
+        if (_bandejaApps is not null) _bandeja.ManterNoPainel(_bandejaApps);
+        if (_barra is not null) _barra.MenuDoVitral = painel => _bandeja?.AbrirNoCursor(painel); // clique direito no ícone do Vitral no painel da setinha
         if (reaberto) _bandeja.Avisar("Vitral", "O desenho na tela parou, e o Vitral se reabriu sozinho.");
         else if (!peloWindows) MostrarJanela();
         else if (estado.Aviso is not null || estado.TesteCancelado) _bandeja.Avisar("Vitral", Principal.Mensagem ?? "");

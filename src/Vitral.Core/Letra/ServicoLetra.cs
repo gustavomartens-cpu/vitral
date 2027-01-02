@@ -1,8 +1,8 @@
-using System.Text.Json;
+using Vitral.Core.Arquivos;
 
 namespace Vitral.Core.Letra;
 
-/// A letra para o cartão do notch. Usado na thread da interface; nunca lança.
+/// A letra para o cartão do notch. Usado na thread da interface.
 public interface IServicoLetra
 {
     bool Ligada { get; }
@@ -13,70 +13,83 @@ public interface IServicoLetra
     /// Null: sem letra (desligada, tirada pelo ×, não achada, sem rede).
     Task<IReadOnlyList<LinhaLetra>?> BuscarAsync(PedidoLetra pedido, CancellationToken cancelar);
 
-    /// O ×: a letra desta música não aparece mais, até desligar e ligar a opção.
+    /// O ×: a letra desta música não aparece mais, até desligar e ligar a opção. Lança
+    /// <see cref="ArquivoIndisponivelException"/>, sem mudar nada, se não der para guardar.
     void Esconder(PedidoLetra pedido);
 }
 
-/// A opção e as músicas tiradas pelo × vão para letra.json; as letras ficam só na memória (spec da letra §3).
+/// A opção e as músicas tiradas pelo × vão para letra.json; as letras ficam só na memória (spec da letra §3). Com o
+/// arquivo em uso por outro programa, a escolha guardada é desconhecida até ele ser solto, e nada é gravado por cima.
+/// <param name="registrar">O log das falhas: origem e erro. Não pode lançar.</param>
 public sealed class ServicoLetra : IServicoLetra
 {
     public const string Arquivo = "letra.json";
     private const int NaMemoria = 20, EscondidasMaximo = 500;
     private static readonly TimeSpan EsperaMinima = TimeSpan.FromSeconds(60), EsperaMaxima = TimeSpan.FromDays(7);
-    private static readonly JsonSerializerOptions Opcoes = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     private sealed record Dados(bool Ligada, List<string>? Escondidas);
 
-    private readonly string _pasta;
+    private readonly ArquivoJson<Dados> _json;
     private readonly IBuscaLetra _busca;
     private readonly Func<DateTime> _agora;
     private readonly SemaphoreSlim _vez = new(1); // o serviço pede um pedido por vez
     private readonly LinkedList<(PedidoLetra Pedido, IReadOnlyList<LinhaLetra>? Linhas)> _memoria = new();
-    private readonly List<string> _escondidas = [];
-    private bool _ligada;
+    private Dados? _dados; // nulo: ainda não deu para ler
     private DateTime _naoAntesDe;
 
     public event Action? Mudou;
 
-    public ServicoLetra(string pasta, IBuscaLetra busca, Func<DateTime> agora)
+    public ServicoLetra(string pasta, IBuscaLetra busca, Func<DateTime> agora, Action<string, Exception>? registrar = null)
     {
-        (_pasta, _busca, _agora) = (pasta, busca, agora);
-        try
-        {
-            if (File.Exists(Caminho) && JsonSerializer.Deserialize<Dados>(File.ReadAllText(Caminho), Opcoes) is { } d)
-            {
-                _ligada = d.Ligada;
-                if (d.Escondidas is { } e) _escondidas.AddRange(e);
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { } // fica desligada
+        _json = new(Path.Combine(pasta, Arquivo), "a opção da letra", registrar);
+        (_busca, _agora) = (busca, agora);
+        _ = Guardados;
     }
 
-    private string Caminho => Path.Combine(_pasta, Arquivo);
+    private Dados? Guardados
+    {
+        get
+        {
+            if (_dados is null)
+                try { _dados = _json.Ler() ?? new Dados(false, null); } // ausente ou estragado: desligada
+                catch (ArquivoIndisponivelException) { }
+            return _dados;
+        }
+    }
 
-    /// Vem desligada: a busca manda a música a um serviço de fora. Ligar de novo traz de volta as letras tiradas pelo ×.
+    /// O que o usuário escolheu; nulo enquanto não der para ler o arquivo.
+    public bool? Escolha => Guardados?.Ligada;
+
+    /// Vem desligada: a busca manda a música a um serviço de fora. Sem saber a escolha, também não busca. Ligar de novo traz
+    /// de volta as letras tiradas pelo ×. Mudar lança <see cref="ArquivoIndisponivelException"/> se não der para guardar, e
+    /// fica como estava.
     public bool Ligada
     {
-        get => _ligada;
+        get => Escolha == true;
         set
         {
-            if (_ligada == value) return;
-            _ligada = value;
-            if (value) _escondidas.Clear();
-            Gravar();
-            Mudou?.Invoke();
+            if (Escolha == value) return;
+            // Lido só agora, pode já ser o que se pede: as tiradas pelo × ficam.
+            Mudar(d => d.Ligada == value ? d : new Dados(value, value ? null : d.Escondidas));
         }
     }
 
     public void Esconder(PedidoLetra pedido)
     {
         var chave = Chave(pedido);
-        if (_escondidas.Contains(chave)) return;
-        _escondidas.Add(chave);
-        if (_escondidas.Count > EscondidasMaximo) _escondidas.RemoveAt(0);
-        Gravar();
+        if (Escondida(chave)) return;
+        Mudar(d => d with { Escondidas = [.. (d.Escondidas ?? []).Append(chave).TakeLast(EscondidasMaximo)] });
+    }
+
+    private void Mudar(Func<Dados, Dados> mudar)
+    {
+        Dados? novos = null;
+        _json.Atualizar(d => novos = mudar(d ?? new Dados(false, null)));
+        _dados = novos;
         Mudou?.Invoke();
     }
+
+    private bool Escondida(string chave) => Guardados?.Escondidas?.Contains(chave) == true;
 
     public async Task<IReadOnlyList<LinhaLetra>?> BuscarAsync(PedidoLetra pedido, CancellationToken cancelar)
     {
@@ -105,7 +118,7 @@ public sealed class ServicoLetra : IServicoLetra
         finally { _vez.Release(); }
     }
 
-    private bool Pode(PedidoLetra pedido) => _ligada && !_escondidas.Contains(Chave(pedido));
+    private bool Pode(PedidoLetra pedido) => Ligada && !Escondida(Chave(pedido));
 
     private bool Lembrada(PedidoLetra pedido, out IReadOnlyList<LinhaLetra>? linhas)
     {
@@ -122,16 +135,4 @@ public sealed class ServicoLetra : IServicoLetra
     }
 
     private static string Chave(PedidoLetra p) => $"{MusicaCerta.Simples(p.Artista)}|{MusicaCerta.Simples(p.Titulo)}";
-
-    private void Gravar()
-    {
-        try
-        {
-            Directory.CreateDirectory(_pasta);
-            var tmp = Caminho + ".tmp"; // trocado de uma vez: uma queda no meio não deixa o arquivo truncado
-            File.WriteAllText(tmp, JsonSerializer.Serialize(new Dados(_ligada, _escondidas), Opcoes));
-            File.Move(tmp, Caminho, overwrite: true);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // vale até fechar o Vitral
-    }
 }

@@ -2,6 +2,28 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Ícones dos apps (spec da doca §7 e dos painéis §4.6). DataContext: PainelIconesViewModel. -->
+    <UserControl.Resources>
+        <Style x:Key="CartaoIcone" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Height" Value="62" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocoVitral}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fundo" CornerRadius="{StaticResource RaioCartao}" Background="{DynamicResource Superficie}" Padding="5,0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SuperficieBotao}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <StackPanel>
         <TextBlock Text="Apps em segundo plano" Style="{StaticResource NomePainel}" Margin="0,0,0,8" />
         <TextBlock Text="Nenhum app em segundo plano" Foreground="{DynamicResource TextoSecundario}" Margin="0,2,0,4"
@@ -10,18 +32,13 @@
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" VerticalAlignment="Top" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border x:Name="Fundo" Height="62" Margin="3" Padding="5,0" CornerRadius="{StaticResource RaioCartao}" Background="{DynamicResource Superficie}" Cursor="Hand"
-                            ToolTip="{Binding Titulo}" MouseUp="Icone_Clique">
+                    <Button Style="{StaticResource CartaoIcone}" ToolTip="{Binding Titulo}" AutomationProperties.Name="{Binding Titulo}"
+                            Click="Icone_Clique" MouseRightButtonUp="Icone_Direito" KeyDown="Icone_Tecla" KeyUp="Icone_Tecla">
                         <StackPanel VerticalAlignment="Center">
                             <Image Source="{Binding Imagem}" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality" />
                             <TextBlock Text="{Binding Nome}" FontSize="11" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" Margin="0,5,0,0" />
                         </StackPanel>
-                    </Border>
-                    <DataTemplate.Triggers>
-                        <Trigger SourceName="Fundo" Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SuperficieBotao}" />
-                        </Trigger>
-                    </DataTemplate.Triggers>
+                    </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
+using Vitral.Core.Arquivos;
 using Vitral.Core.Atualizacao;
 using Vitral.Core.Configuracao;
 using Vitral.Ui;
@@ -26,9 +27,7 @@ public partial class JanelaConfiguracoes : Window
         _agenda = agenda;
         IniciarComWindows.IsChecked = inicializacao.Ativa();
         AvisosClaude.IsChecked = _ganchos.EstaLigado();
-        AgendaNoNotch.IsChecked = agenda?.Config.Avisar ?? false;
-        AgendaNoNotch.IsEnabled = agenda is not null;
-        LetraNoNotch.IsChecked = Barra.LetraDoApp.Servico.Ligada;
+        MostrarGuardados();
         TextoVersao.Text = $"Vitral {versao}";
         TextoBuild.Text = $"Windows {Environment.OSVersion.Version}";
         _atualizacao.Mudou += MostrarAtualizacao;
@@ -113,12 +112,35 @@ public partial class JanelaConfiguracoes : Window
     private void AgendaNoNotch_Mudou(object sender, RoutedEventArgs e)
     {
         if (_carregando || _agenda is null) return;
-        _agenda.DefinirAvisar(AgendaNoNotch.IsChecked == true);
+        MudarOuVoltar(() => _agenda.DefinirAvisar(AgendaNoNotch.IsChecked == true));
     }
 
     private void LetraNoNotch_Mudou(object sender, RoutedEventArgs e)
     {
-        if (!_carregando) Barra.LetraDoApp.Servico.Ligada = LetraNoNotch.IsChecked == true;
+        if (!_carregando) MudarOuVoltar(() => Barra.LetraDoApp.Servico.Ligada = LetraNoNotch.IsChecked == true);
+    }
+
+    /// Recusada (o arquivo está em uso por outro programa), a chave volta ao que está guardado.
+    private void MudarOuVoltar(Action mudar)
+    {
+        try { mudar(); }
+        catch (ArquivoIndisponivelException ex)
+        {
+            MessageBox.Show(this, ex.Message, "Vitral");
+            MostrarGuardados();
+        }
+    }
+
+    /// As chaves da agenda e da letra como estão guardadas; sem conseguir ler, no meio e sem clique.
+    private void MostrarGuardados()
+    {
+        bool antes = _carregando;
+        _carregando = true;
+        bool? avisar = _agenda is null ? false : _agenda.Avisar, letra = Barra.LetraDoApp.Servico.Escolha;
+        (AgendaNoNotch.IsChecked, AgendaNoNotch.IsEnabled) = (avisar, _agenda is not null && avisar is not null);
+        (LetraNoNotch.IsChecked, LetraNoNotch.IsEnabled) = (letra, letra is not null);
+        SemLeitura.Visibility = avisar is null || letra is null ? Visibility.Visible : Visibility.Collapsed;
+        _carregando = antes;
     }
 
     private void ContasAgenda_Click(object sender, RoutedEventArgs e)

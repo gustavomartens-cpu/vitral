@@ -90,14 +90,16 @@ internal sealed class DialogosFalsos : IDialogos
 internal sealed class Ambiente : IDisposable
 {
     public const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-    public string Raiz { get; } = Path.Combine(Path.GetTempPath(), "vitral-ui-" + Guid.NewGuid().ToString("N"));
+    public string Raiz { get; }
     public RegistroEmMemoria Registro { get; } = new();
     public RepositorioPerfis Perfis { get; }
     public ServicoConfig Config { get; }
     public ServicoVitral Servico { get; }
 
-    public Ambiente()
+    /// <param name="raiz">A pasta de outro ambiente, para simular o app aberto de novo; nula = uma nova.</param>
+    public Ambiente(string? raiz = null)
     {
+        Raiz = raiz ?? Path.Combine(Path.GetTempPath(), "vitral-ui-" + Guid.NewGuid().ToString("N"));
         Perfis = new RepositorioPerfis(Path.Combine(Raiz, "perfis"));
         Config = new ServicoConfig(Path.Combine(Raiz, "config.json"));
         var retratos = new ServicoRetratos(Registro, Path.Combine(Raiz, "retratos"));

@@ -1,14 +1,23 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using H.NotifyIcon;
 using Vitral.Ui;
 
 namespace Vitral.App;
 
 /// Ícone do Vitral perto do relógio. O menu é refeito a cada abertura, com os perfis atuais.
-internal sealed class Bandeja : IDisposable
+internal sealed partial class Bandeja : IDisposable
 {
+    private const int VoltasMaximo = 3;
+
+    [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint RegisterWindowMessage(string nome);
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW")] [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessage(IntPtr janela, uint mensagem, IntPtr w, IntPtr l);
+
     private readonly TaskbarIcon _icone;
     private readonly App _app;
 
@@ -26,6 +35,26 @@ internal sealed class Bandeja : IDisposable
         _icone.ForceCreate(false);
     }
 
+    /// Com a doca ligada, o registro do ícone feito enquanto a bandeja troca de dono às vezes se perde (visto na 0.27.0), e o
+    /// Vitral some do painel da setinha. Se, 5 s depois da última mudança, ele não estiver na lista, recebe só ele o
+    /// TaskbarCreated e se registra de novo.
+    public void ManterNoPainel(Doca.FonteBandeja fonte)
+    {
+        int voltas = 0;
+        var espera = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        espera.Tick += (_, _) =>
+        {
+            espera.Stop();
+            if (!fonte.Disponivel || fonte.Icones.Any(i => i.DoVitral)) { voltas = 0; return; }
+            if (voltas++ >= VoltasMaximo) return;
+            Barra.LogBarra.Info("O ícone do Vitral não estava no painel: registrado de novo");
+            PostMessage(_icone.TrayIcon.WindowHandle, RegisterWindowMessage("TaskbarCreated"), IntPtr.Zero, IntPtr.Zero);
+            espera.Start();
+        };
+        fonte.Mudou += () => { espera.Stop(); espera.Start(); };
+        espera.Start();
+    }
+
     /// O balão do Windows; se ele falhar (o H.NotifyIcon lança "Show notification failed"), fica só no log, sem
     /// interromper quem avisou (a doca recriando, por exemplo).
     public void Avisar(string titulo, string mensagem)
@@ -35,16 +64,15 @@ internal sealed class Bandeja : IDisposable
     }
 
     /// O menu do ícone aberto pelo próprio Vitral no cursor (clique direito no ícone do Vitral no painel da setinha): o
-    /// clique repassado ao ícone abria o menu dentro do mesmo clique e ele fechava na hora. Fecha num clique fora, como
-    /// o menu da doca.
-    public void AbrirNoCursor()
+    /// clique repassado ao ícone abria o menu dentro do mesmo clique e ele fechava na hora. O painel continua aberto por
+    /// baixo, como no menu dos outros apps, e é a janela ativa antes de o menu abrir: sem janela ativa, ou com o foco
+    /// chegando no meio da abertura, o WPF perde a captura do mouse e fecha o menu (ver <see cref="Doca.MenuDoca"/>).
+    public void AbrirNoCursor(Window painel)
     {
-        // StaysOpen: com o painel fechado, nenhuma janela do Vitral fica ativa e o WPF fechava o menu ao perder a captura
-        // do mouse (1,2 s depois, sem clique). Quem fecha é o clique fora (abaixo), o Esc ou a escolha de uma opção.
-        var menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint, StaysOpen = true };
+        painel.Activate();
+        var menu = new ContextMenu { PlacementTarget = painel, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
         MontarMenu(menu);
-        menu.Opened += (_, _) => { Doca.MenuDoca.TrazerParaFrente(menu); Tema.Efeitos.Assentar(menu, Tema.AssentarDe.Cima, cascata: false); };
-        menu.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) menu.IsOpen = false; };
+        menu.Opened += (_, _) => Tema.Efeitos.Assentar(menu, Tema.AssentarDe.Cima, cascata: false);
         menu.IsOpen = true;
         Doca.MenuDoca.FecharAoClicarFora(menu);
     }

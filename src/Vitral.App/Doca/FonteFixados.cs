@@ -2,6 +2,7 @@ using System.IO;
 using ManagedShell.Common.Enums;
 using ManagedShell.Common.Helpers;
 using Vitral.App.Barra;
+using Vitral.Core.Arquivos;
 using Vitral.Core.Doca;
 using Vitral.Ui.Doca;
 
@@ -14,7 +15,15 @@ internal sealed class FonteFixados(RepositorioFixados repositorio) : IFonteFixad
     private IReadOnlyList<Fixado>? _lista;
     private readonly Dictionary<string, (bool Existe, DateTime Quando)> _existe = new(StringComparer.OrdinalIgnoreCase);
 
-    public IReadOnlyList<Fixado> Lista => _lista ??= Carregar();
+    /// Com o fixados.json preso por outro programa, vazia por enquanto: importar de novo apagaria os do usuário.
+    public IReadOnlyList<Fixado> Lista
+    {
+        get
+        {
+            try { return _lista ??= Carregar(); }
+            catch (ArquivoIndisponivelException) { return []; }
+        }
+    }
 
     private IReadOnlyList<Fixado> Carregar()
     {
@@ -64,6 +73,7 @@ internal sealed class FonteFixados(RepositorioFixados repositorio) : IFonteFixad
 
     public void Salvar(IReadOnlyList<Fixado> lista)
     {
+        if (_lista is null) return; // montada sobre a lista vazia de quem não conseguiu ler: não pode valer
         _lista = lista;
         Gravar(lista);
     }
@@ -71,6 +81,6 @@ internal sealed class FonteFixados(RepositorioFixados repositorio) : IFonteFixad
     private void Gravar(IReadOnlyList<Fixado> lista)
     {
         try { repositorio.Gravar(lista); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogBarra.Erro("FonteFixados.Gravar", e); }
+        catch (ArquivoIndisponivelException) { /* já foi para o log; a lista vale até fechar o Vitral */ }
     }
 }
