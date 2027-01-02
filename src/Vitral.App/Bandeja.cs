@@ -1,14 +1,23 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using H.NotifyIcon;
 using Vitral.Ui;
 
 namespace Vitral.App;
 
 /// Ícone do Vitral perto do relógio. O menu é refeito a cada abertura, com os perfis atuais.
-internal sealed class Bandeja : IDisposable
+internal sealed partial class Bandeja : IDisposable
 {
+    private const int VoltasMaximo = 3;
+
+    [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint RegisterWindowMessage(string nome);
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW")] [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessage(IntPtr janela, uint mensagem, IntPtr w, IntPtr l);
+
     private readonly TaskbarIcon _icone;
     private readonly App _app;
 
@@ -24,6 +33,26 @@ internal sealed class Bandeja : IDisposable
         _icone.ContextMenu.Opened += (_, _) => { MontarMenu(); Assentar(); };
         _icone.TrayLeftMouseUp += (_, _) => _app.MostrarJanela();
         _icone.ForceCreate(false);
+    }
+
+    /// Com a doca ligada, o registro do ícone feito enquanto a bandeja troca de dono às vezes se perde (visto na 0.27.0), e o
+    /// Vitral some do painel da setinha. Se, 5 s depois da última mudança, ele não estiver na lista, recebe só ele o
+    /// TaskbarCreated e se registra de novo.
+    public void ManterNoPainel(Doca.FonteBandeja fonte)
+    {
+        int voltas = 0;
+        var espera = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        espera.Tick += (_, _) =>
+        {
+            espera.Stop();
+            if (!fonte.Disponivel || fonte.Icones.Any(i => i.DoVitral)) { voltas = 0; return; }
+            if (voltas++ >= VoltasMaximo) return;
+            Barra.LogBarra.Info("O ícone do Vitral não estava no painel: registrado de novo");
+            PostMessage(_icone.TrayIcon.WindowHandle, RegisterWindowMessage("TaskbarCreated"), IntPtr.Zero, IntPtr.Zero);
+            espera.Start();
+        };
+        fonte.Mudou += () => { espera.Stop(); espera.Start(); };
+        espera.Start();
     }
 
     /// O balão do Windows; se ele falhar (o H.NotifyIcon lança "Show notification failed"), fica só no log, sem
