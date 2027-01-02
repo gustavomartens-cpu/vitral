@@ -40,15 +40,16 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
     private bool Parando => Environment.TickCount64 < _parandoAte;
 
     /// O perfil muda o papel, ou desfaz o que um perfil anterior deixou: o retrato precisa dele.
-    public bool VaiMexer(PapelPerfil? papel) => papel is not null || config.Ler().Papel is not null;
+    public bool VaiMexer(PapelPerfil? papel) => papel is not null || config.LerOuFalhar().Papel is not null;
 
     /// Os arquivos que o Windows está mostrando, os que ele guarda para monitores desligados e os do perfil aplicado.
+    /// Lança se não der para saber: quem pergunta vai apagar os outros.
     public IReadOnlyList<string> EmUso() =>
-        [.. windows.Ler().Imagens.Values.Where(c => c.Length > 0), .. windows.ImagensDeDesligados(), .. config.Ler().Papel?.Papel.Imagens() ?? []];
+        [.. windows.Ler().Imagens.Values.Where(c => c.Length > 0), .. windows.ImagensDeDesligados(), .. config.LerOuFalhar().Papel?.Papel.Imagens() ?? []];
 
     public IReadOnlyList<string> Aplicar(string perfil, PapelPerfil? papel)
     {
-        var anterior = config.Ler().Papel;
+        var anterior = config.LerOuFalhar().Papel;
         var falhas = new List<string>();
         if (papel is null)
         {
@@ -127,7 +128,7 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
         try
         {
             var e = windows.Ler();
-            var aplicado = config.Ler().Papel;
+            var aplicado = config.LerOuFalhar().Papel;
             // A imagem de um monitor desligado só está no papel aplicado: também ganha cópia, para o caso de o perfil ser
             // excluído. Sem ela, a volta ainda vale para o que está na tela.
             foreach (string imagem in aplicado?.Papel.Imagens() ?? [])

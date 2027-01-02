@@ -8,5 +8,5 @@ public sealed class EstadoIcones(ServicoConfig config)
 {
     public IReadOnlyList<string>? Atual() => config.Ler().IconesVisiveis;
 
-    public void Definir(IReadOnlyList<string>? lista) => config.Gravar(config.Ler() with { IconesVisiveis = lista });
+    public void Definir(IReadOnlyList<string>? lista) => config.Atualizar(c => c with { IconesVisiveis = lista });
 }

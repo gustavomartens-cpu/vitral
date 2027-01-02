@@ -23,7 +23,8 @@ public sealed class LetraTests
             Pedidos.Add(p);
             return Lentas.TryGetValue(p.Titulo, out var t) ? t.Task : Task.FromResult(Letra);
         }
-        public void Esconder(PedidoLetra p) { Escondidas.Add(p); Letra = null; Mudou?.Invoke(); }
+        public IOException? Recusa { get; set; }
+        public void Esconder(PedidoLetra p) { if (Recusa is { } r) throw r; Escondidas.Add(p); Letra = null; Mudou?.Invoke(); }
     }
 
     /// Guarda os despertadores pedidos; o teste os toca.
@@ -348,6 +349,18 @@ public sealed class LetraTests
         Assert.Single(_servico.Escondidas);
         Assert.False(vm.Visivel);
         Assert.Empty(_despertador.Pendentes);
+    }
+
+    [Fact]
+    public void O_x_recusado_avisa_e_a_letra_continua()
+    {
+        using var vm = ComMouse(Musica());
+        string? aviso = null;
+        vm.Recusado += m => aviso = m;
+        _servico.Recusa = new Vitral.Core.Arquivos.ArquivoIndisponivelException("preso", new IOException());
+        vm.EsconderCommand.Execute(null);
+        Assert.Equal("preso", aviso);
+        Assert.True(vm.Visivel);
     }
 
     [Fact]

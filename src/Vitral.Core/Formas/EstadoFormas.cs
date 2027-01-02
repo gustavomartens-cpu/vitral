@@ -21,7 +21,7 @@ public sealed class EstadoFormas(IControleFormas controle, ServicoConfig config)
     public void Aplicar(FormasPerfil? formas)
     {
         if (formas is null) return;
-        Gravar(ResolverFormas.Mesclar(Atual(), formas));
+        Gravar(atual => ResolverFormas.Mesclar(atual, formas));
     }
 
     /// Volta a um retrato (testar, desfazer, original): substitui tudo, para um campo que estava em "não mexer" voltar
@@ -29,12 +29,13 @@ public sealed class EstadoFormas(IControleFormas controle, ServicoConfig config)
     public void Restaurar(FormasPerfil? formas)
     {
         if (formas is null) return;
-        Gravar(formas);
+        Gravar(_ => formas);
     }
 
-    private void Gravar(FormasPerfil formas)
+    private void Gravar(Func<FormasPerfil, FormasPerfil> mudar)
     {
-        config.Gravar(config.Ler() with { Formas = formas });
+        var formas = Padrao;
+        config.Atualizar(c => c with { Formas = formas = mudar(c.Formas ?? Padrao) });
         controle.Aplicar(formas);
     }
 

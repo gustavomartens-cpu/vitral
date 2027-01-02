@@ -28,6 +28,8 @@
                           Checked="LetraNoNotch_Mudou" Unchecked="LetraNoNotch_Mudou" />
                 <TextBlock Margin="0,4,0,0" FontSize="{StaticResource TextoApoio}" TextWrapping="Wrap" Foreground="{StaticResource TextoSecundario}"
                            Text="Ao passar o mouse, envia o nome da música, o artista, o álbum e a duração ao LRCLIB, um serviço gratuito de fora." />
+                <TextBlock x:Name="SemLeitura" Margin="0,14,0,0" FontSize="{StaticResource TextoApoio}" TextWrapping="Wrap" Visibility="Collapsed"
+                           Text="Outro programa está usando um arquivo do Vitral, e não deu para ler todas as suas escolhas. Elas continuam guardadas: feche e abra esta janela daqui a pouco." />
             </StackPanel>
         </Border>
 

@@ -40,7 +40,7 @@ internal sealed class FonteControlesWindows(ServicoConfig config) : IFonteContro
             foreach (var r in radios) await r.SetStateAsync(RadioState.Off);
             return true;
         }
-        if (config.Ler().RadiosAntesDoAviao is not { } guardado) return true;
+        if (config.LerOuFalhar().RadiosAntesDoAviao is not { } guardado) return true; // sem saber quais religar, não finge
         var religar = RegrasControles.DevolverAviao(guardado, agora);
         bool todos = true;
         foreach (var r in radios.Where(r => religar.Contains(r.Kind.ToString())))

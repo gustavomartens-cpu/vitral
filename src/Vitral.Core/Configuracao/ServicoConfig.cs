@@ -1,55 +1,43 @@
-using System.Text.Json;
+using Vitral.Core.Arquivos;
 
 namespace Vitral.Core.Configuracao;
 
-/// Lê e grava o config.json. Arquivo ausente ou corrompido vira o padrão (o app nunca deixa de abrir por isso).
-public sealed class ServicoConfig(string arquivo)
+/// Lê e grava o config.json. Arquivo ausente ou corrompido vira o padrão (o app nunca deixa de abrir por isso); do
+/// corrompido fica uma cópia ao lado. Preso por outro programa, a leitura segue com o último conteúdo bom e a mudança é
+/// recusada: o padrão nunca é gravado por cima do que o usuário tinha.
+/// <param name="registrar">O log das falhas: origem e erro. Não pode lançar.</param>
+public sealed class ServicoConfig(string arquivo, Action<string, Exception>? registrar = null)
 {
-    private static readonly JsonSerializerOptions Opcoes = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true,
-    };
-
-    public ConfigApp Ler()
-    {
-        lock (Trava) return LerSemTrava();
-    }
-
-    /// Lê, muda e grava de uma vez, sem outra thread no meio (o modo avião grava fora da thread da interface).
-    public void Atualizar(Func<ConfigApp, ConfigApp> mudar)
-    {
-        lock (Trava) GravarSemTrava(mudar(LerSemTrava()));
-    }
-
     /// Uma trava para todas as instâncias: o app tem um config.json só, aberto por vários serviços.
     private static readonly object Trava = new();
 
-    private ConfigApp LerSemTrava()
+    private readonly ArquivoJson<ConfigApp> _json = new(arquivo, "as configurações", registrar);
+
+    /// Nunca lança. Preso sem nunca ter sido lido, devolve o padrão: serve para mostrar, não para decidir o que apagar ou
+    /// mudar no Windows (ver <see cref="LerOuFalhar"/>).
+    public ConfigApp Ler()
     {
-        try
-        {
-            return File.Exists(arquivo)
-                ? JsonSerializer.Deserialize<ConfigApp>(File.ReadAllText(arquivo), Opcoes) ?? ConfigApp.Padrao
-                : ConfigApp.Padrao;
-        }
-        catch (Exception e) when (e is JsonException or IOException)
-        {
-            return ConfigApp.Padrao;
-        }
+        try { return LerOuFalhar(); }
+        catch (ArquivoIndisponivelException) { return ConfigApp.Padrao; }
     }
 
-    /// Grava num temporário e troca, para uma queda no meio não deixar o arquivo pela metade.
-    public void Gravar(ConfigApp c)
+    /// Como <see cref="Ler"/>, mas lança <see cref="ArquivoIndisponivelException"/> quando não dá para saber o que está guardado.
+    public ConfigApp LerOuFalhar()
     {
-        lock (Trava) GravarSemTrava(c);
+        lock (Trava) return _json.Ler() ?? ConfigApp.Padrao;
     }
 
-    private void GravarSemTrava(ConfigApp c)
+    /// Lê, muda e grava de uma vez, sem outra thread no meio (o modo avião grava fora da thread da interface). Lança
+    /// <see cref="ArquivoIndisponivelException"/>, com o arquivo intacto, se ele continuar preso. Quem muda o Windows grava
+    /// antes de mudar.
+    public void Atualizar(Func<ConfigApp, ConfigApp> mudar)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(arquivo))!);
-        string tmp = arquivo + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(c, Opcoes));
-        File.Move(tmp, arquivo, overwrite: true);
+        lock (Trava) _json.Atualizar(c => mudar(c ?? ConfigApp.Padrao));
     }
+
+    /// Troca tudo. Para mudar uma parte, <see cref="Atualizar"/>.
+    public void Gravar(ConfigApp c) => Atualizar(_ => c);
+
+    /// Antes de uma mudança grande no Windows: lança já, com tudo como estava, se o que for feito não puder ser guardado.
+    public void ConferirGravacao() => Atualizar(c => c);
 }

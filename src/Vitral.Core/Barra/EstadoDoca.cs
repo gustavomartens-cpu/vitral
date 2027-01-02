@@ -1,3 +1,4 @@
+using Vitral.Core.Arquivos;
 using Vitral.Core.Configuracao;
 using Vitral.Core.Perfis;
 
@@ -14,15 +15,19 @@ public sealed class EstadoDoca(IControleDoca controle, IBarraDoWindows barraWind
     public void Aplicar(BarraBaixoPerfil? estado)
     {
         if (estado is null) return;
-        var atual = Atual();
+        var atual = config.LerOuFalhar().BarraBaixo ?? BarraBaixoPerfil.Desligada;
         bool estava = atual.Visivel;
         // "Esconder automaticamente" nulo mantém o aplicado (spec de 17/11/2026 §5); o controle recebe sempre o valor.
         // Desligada, guarda a escolha para a próxima vez que um perfil ligar a doca com "não mexer" (revisão final, M3).
         estado = estado with { EsconderAutomatico = estado.EsconderAutomatico ?? atual.EsconderAutomatico ?? (estado.Visivel ? false : null) };
-        if (estado.Visivel) Ligar(guardar: !estava, estado);
+        // Tudo gravado antes de mexer no Windows: se não gravar, nada muda; numa queda no meio, a abertura seguinte acerta.
+        bool guardar = estado.Visivel && !estava;
+        bool ocultar = guardar && (barraWindows.OcultarAutomatico() ?? false);
+        config.Atualizar(c => c with { BarraBaixo = estado, OcultarAutomaticoAntesDaDoca = guardar ? ocultar : c.OcultarAutomaticoAntesDaDoca });
+        if (guardar) barraWindows.DefinirOcultarAutomatico(true);
+        if (estado.Visivel) Ligar(estado);
         else if (estava) Desligar();
         else controle.Aplicar(estado);
-        config.Gravar(config.Ler() with { BarraBaixo = estado });
     }
 
     /// Um perfil (ou um Voltar) gravou o "ocultar automaticamente" com a doca ligada: o valor fica guardado para quando
@@ -30,7 +35,7 @@ public sealed class EstadoDoca(IControleDoca controle, IBarraDoWindows barraWind
     public bool AbsorverOcultarAutomatico(bool ocultar)
     {
         if (!Atual().Visivel) return false;
-        config.Gravar(config.Ler() with { OcultarAutomaticoAntesDaDoca = ocultar });
+        config.Atualizar(c => c with { OcultarAutomaticoAntesDaDoca = ocultar });
         barraWindows.DefinirOcultarAutomatico(true);
         return true;
     }
@@ -41,7 +46,9 @@ public sealed class EstadoDoca(IControleDoca controle, IBarraDoWindows barraWind
         var atual = Atual();
         if (atual.Visivel)
         {
-            Ligar(guardar: config.Ler().OcultarAutomaticoAntesDaDoca is null, atual with { EsconderAutomatico = atual.EsconderAutomatico ?? false });
+            // Sem onde guardar o valor do Windows, ele fica como está: a doca liga, e só a faixa da barra continua reservada.
+            if (GarantirOcultarGuardado() && barraWindows.OcultarAutomatico() != true) barraWindows.DefinirOcultarAutomatico(true);
+            Ligar(atual with { EsconderAutomatico = atual.EsconderAutomatico ?? false });
             return;
         }
         barraWindows.Mostrar();
@@ -62,13 +69,16 @@ public sealed class EstadoDoca(IControleDoca controle, IBarraDoWindows barraWind
         Restaurar();
     }
 
-    private void Ligar(bool guardar, BarraBaixoPerfil estado)
+    private bool GarantirOcultarGuardado()
     {
-        if (guardar)
-        {
-            config.Gravar(config.Ler() with { OcultarAutomaticoAntesDaDoca = barraWindows.OcultarAutomatico() ?? false });
-            barraWindows.DefinirOcultarAutomatico(true);
-        }
+        if (config.Ler().OcultarAutomaticoAntesDaDoca is not null) return true;
+        bool ocultar = barraWindows.OcultarAutomatico() ?? false;
+        try { config.Atualizar(c => c with { OcultarAutomaticoAntesDaDoca = ocultar }); return true; }
+        catch (ArquivoIndisponivelException) { return false; }
+    }
+
+    private void Ligar(BarraBaixoPerfil estado)
+    {
         barraWindows.Esconder();
         controle.Aplicar(estado);
     }
@@ -84,6 +94,8 @@ public sealed class EstadoDoca(IControleDoca controle, IBarraDoWindows barraWind
     {
         if (config.Ler().OcultarAutomaticoAntesDaDoca is not { } antes) return;
         barraWindows.DefinirOcultarAutomatico(antes);
-        config.Gravar(config.Ler() with { OcultarAutomaticoAntesDaDoca = null });
+        // O Windows já voltou. Se a marca não sair, a próxima abertura a usa ou devolve o mesmo valor de novo.
+        try { config.Atualizar(c => c with { OcultarAutomaticoAntesDaDoca = null }); }
+        catch (ArquivoIndisponivelException) { }
     }
 }

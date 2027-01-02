@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Vitral.App.Barra;
 using Vitral.Core.Agenda;
+using Vitral.Core.Arquivos;
 using Vitral.Core.Configuracao;
 using Vitral.Core.Windows;
 using Vitral.Ui.Barra;
@@ -49,6 +50,16 @@ internal sealed class ServicoAgendaApp
 
     public AgendaConfig Config => _config.Ler().Agenda ?? new AgendaConfig([]);
 
+    /// O que o usuário escolheu; nulo se não der para ler as configurações.
+    public bool? Avisar
+    {
+        get
+        {
+            try { return (_config.LerOuFalhar().Agenda ?? new AgendaConfig([])).Avisar; }
+            catch (ArquivoIndisponivelException) { return null; }
+        }
+    }
+
     public static bool Disponivel(ProvedorAgenda p) => p == ProvedorAgenda.Google ? Credenciais.GoogleOk : Credenciais.MicrosoftOk;
 
     public async Task AtualizarAgora()
@@ -66,11 +77,17 @@ internal sealed class ServicoAgendaApp
         try { email = provedor == ProvedorAgenda.Google ? await _google.Entrar(cancelar) : await _microsoft.Entrar(cancelar); }
         catch (Exception e) when (e is InvalidOperationException or HttpRequestException) { return e.Message; }
         if (email is null) return null;
-        var cfg = Config;
         // A mesma conta ligada de novo substitui a anterior (spec §6).
-        var outras = cfg.Contas.Where(c => !(c.Provedor == provedor && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase))).ToList();
-        var conta = new ContaAgenda(provedor, email, RegrasAgenda.CorDaConta(provedor, outras.Count(c => c.Provedor == provedor)));
-        Gravar(cfg with { Contas = [.. outras, conta] });
+        try
+        {
+            Gravar(cfg =>
+            {
+                var outras = cfg.Contas.Where(c => !(c.Provedor == provedor && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase))).ToList();
+                var conta = new ContaAgenda(provedor, email, RegrasAgenda.CorDaConta(provedor, outras.Count(c => c.Provedor == provedor)));
+                return cfg with { Contas = [.. outras, conta] };
+            });
+        }
+        catch (ArquivoIndisponivelException e) { return e.Message; }
         await AtualizarAgora();
         return null;
     }
@@ -83,8 +100,8 @@ internal sealed class ServicoAgendaApp
             else await _microsoft.Sair(conta.Email);
         }
         catch (Exception e) when (e is not OutOfMemoryException) { LogBarra.Erro("ServicoAgendaApp.Remover", e); }
-        var cfg = Config.ComAgendas(conta, []); // as agendas escolhidas saem junto
-        Gravar(cfg with { Contas = cfg.Contas.Where(c => c != conta).ToList() });
+        // as agendas escolhidas saem junto
+        Gravar(cfg => cfg.ComAgendas(conta, []) with { Contas = cfg.Contas.Where(c => c != conta).ToList() });
     }
 
     /// As agendas da conta do Google, para a janela de escolha. Erro sobe para a janela mostrar.
@@ -94,17 +111,17 @@ internal sealed class ServicoAgendaApp
     /// Grava as agendas escolhidas além da principal e lê de novo.
     public async Task DefinirAgendas(ContaAgenda conta, IEnumerable<string> ids)
     {
-        Gravar(Config.ComAgendas(conta, ids));
+        Gravar(cfg => cfg.ComAgendas(conta, ids));
         await AtualizarAgora();
     }
 
-    public void DefinirAntecedencia(int minutos) => Gravar(Config with { AntecedenciaMin = minutos }, remontar: false);
+    public void DefinirAntecedencia(int minutos) => Gravar(cfg => cfg with { AntecedenciaMin = minutos }, remontar: false);
 
-    public void DefinirAvisar(bool avisar) => Gravar(Config with { Avisar = avisar }, remontar: false);
+    public void DefinirAvisar(bool avisar) => Gravar(cfg => cfg with { Avisar = avisar }, remontar: false);
 
-    private void Gravar(AgendaConfig agenda, bool remontar = true)
+    private void Gravar(Func<AgendaConfig, AgendaConfig> mudar, bool remontar = true)
     {
-        _config.Gravar(_config.Ler() with { Agenda = agenda });
+        _config.Atualizar(c => c with { Agenda = mudar(c.Agenda ?? new AgendaConfig([])) });
         if (remontar) Montar();
     }
 

@@ -1,34 +1,15 @@
-using System.Text.Json;
+using Vitral.Core.Arquivos;
 
 namespace Vitral.Core.Doca;
 
-/// O fixados.json da doca. Arquivo ausente ou corrompido devolve null (quem chama decide importar de novo).
-public sealed class RepositorioFixados(string arquivo)
+/// O fixados.json da doca. Arquivo ausente ou corrompido devolve null (quem chama decide importar de novo); do corrompido
+/// fica uma cópia ao lado. Preso por outro programa, ler e gravar lançam <see cref="ArquivoIndisponivelException"/>.
+/// <param name="registrar">O log das falhas: origem e erro. Não pode lançar.</param>
+public sealed class RepositorioFixados(string arquivo, Action<string, Exception>? registrar = null)
 {
-    private static readonly JsonSerializerOptions Opcoes = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true,
-    };
+    private readonly ArquivoJson<List<Fixado>> _json = new(arquivo, "os fixados da doca", registrar);
 
-    public IReadOnlyList<Fixado>? Ler()
-    {
-        try
-        {
-            return File.Exists(arquivo) ? JsonSerializer.Deserialize<List<Fixado>>(File.ReadAllText(arquivo), Opcoes) : null;
-        }
-        catch (Exception e) when (e is JsonException or IOException)
-        {
-            return null;
-        }
-    }
+    public IReadOnlyList<Fixado>? Ler() => _json.Ler();
 
-    /// Grava num temporário e troca, para uma queda no meio não deixar o arquivo pela metade.
-    public void Gravar(IReadOnlyList<Fixado> lista)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(arquivo))!);
-        string tmp = arquivo + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(lista, Opcoes));
-        File.Move(tmp, arquivo, overwrite: true);
-    }
+    public void Gravar(IReadOnlyList<Fixado> lista) => _json.Atualizar(_ => [.. lista]);
 }

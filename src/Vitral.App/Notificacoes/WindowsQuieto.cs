@@ -27,7 +27,7 @@ internal sealed class WindowsQuieto(ServicoConfig config)
 
     /// Na desinstalação, sem o Vitral aberto: devolve pelo config.
     public static void DevolverDoConfig() =>
-        new WindowsQuieto(new ServicoConfig(System.IO.Path.Combine(Core.Windows.Pastas.Raiz, "config.json"))).Encerrar();
+        new WindowsQuieto(new ServicoConfig(System.IO.Path.Combine(Core.Windows.Pastas.Raiz, "config.json"), Barra.LogBarra.Erro)).Encerrar();
 
     /// Cala todos os apps que já têm configuração de notificação e os <paramref name="novos"/> (o Claude e quem já estava
     /// calado ficam como estão).
@@ -44,9 +44,11 @@ internal sealed class WindowsQuieto(ServicoConfig config)
                     .Select(a => { using var k = raiz.OpenSubKey(a); return (a, k?.GetValue("ShowBanner") as int?); }).ToList();
                 var calar = RegrasNotificacoes.ParaCalar(apps);
                 if (calar.Count == 0) return;
-                var gravados = RegrasNotificacoes.ParaDevolver(config.Ler().BannersDesligados).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                gravados.UnionWith(calar);
-                config.Atualizar(c => c with { BannersDesligados = gravados.ToList() }); // antes de calar: uma queda no meio ainda devolve
+                // Antes de calar: uma queda no meio ainda devolve. Se não gravar, lança e ninguém é calado.
+                config.Atualizar(c => c with
+                {
+                    BannersDesligados = RegrasNotificacoes.ParaDevolver(c.BannersDesligados).Union(calar, StringComparer.OrdinalIgnoreCase).ToList(),
+                });
                 foreach (var app in calar)
                 {
                     using var k = raiz.CreateSubKey(app);
