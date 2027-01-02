@@ -132,8 +132,10 @@ public sealed class PreviaAparencia : FrameworkElement
         // O desfoque é do WPF, que pede uma thread STA com o próprio Dispatcher.
         var t = new Thread(() =>
         {
-            (ImageSource, ImageSource)? lido;
-            lock (VezDeLer) lido = Ler(arquivo, LarguraFundo);
+            (ImageSource, ImageSource)? lido = null;
+            // Nesta thread, um erro sem dono fecharia o Vitral: sem memória, fica o gradiente.
+            try { lock (VezDeLer) lido = Ler(arquivo, LarguraFundo); }
+            catch (OutOfMemoryException) { }
             System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown();
             Dispatcher.BeginInvoke(() =>
             {

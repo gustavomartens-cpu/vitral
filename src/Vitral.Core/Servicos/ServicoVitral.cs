@@ -21,11 +21,13 @@ public sealed class ServicoVitral(Aplicador aplicador, ServicoRetratos retratos,
     /// O mesmo para a doca.
     public BarraBaixoPerfil DocaAtual() => config.Ler().BarraBaixo ?? BarraBaixoPerfil.Desligada;
 
-    /// O perfil é o ativo ou o do teste em andamento: excluí-lo deixaria o próximo login (ou o Manter) sem ele.
+    /// O perfil é o ativo ou o do teste em andamento: excluí-lo deixaria o próximo login (ou o Manter) sem ele. Compara pela
+    /// pasta: nomes diferentes podem dar na mesma ("a/b" e "a_b").
     public bool EmUso(string perfil)
     {
         var c = config.Ler();
-        return new[] { c.PerfilAtivo, c.TesteEmAndamento?.Perfil }.Any(p => string.Equals(p, perfil, StringComparison.OrdinalIgnoreCase));
+        static string Pasta(string nome) => RepositorioPerfis.NomeDePasta(nome).TrimEnd('.');
+        return new[] { c.PerfilAtivo, c.TesteEmAndamento?.Perfil }.Any(p => p is not null && string.Equals(Pasta(p), Pasta(perfil), StringComparison.OrdinalIgnoreCase));
     }
 
     public Resultado Aplicar(string perfil)

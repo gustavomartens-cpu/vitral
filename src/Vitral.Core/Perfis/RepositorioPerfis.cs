@@ -46,11 +46,13 @@ public sealed class RepositorioPerfis(string pastaPerfis)
         File.Move(tmp, arquivo, overwrite: true);
     }
 
-    /// Nome da pasta de um perfil: caracteres inválidos em nome de arquivo viram "_".
+    /// Nome da pasta de um perfil: caracteres inválidos em nome de arquivo viram "_". Um nome vazio ou só de pontos também:
+    /// para o Windows, "." e ".." são outras pastas.
     public static string NomeDePasta(string nome)
     {
         var invalidos = Path.GetInvalidFileNameChars();
-        return new string(nome.Trim().Select(c => invalidos.Contains(c) ? '_' : c).ToArray());
+        string pasta = new(nome.Trim().Select(c => invalidos.Contains(c) ? '_' : c).ToArray());
+        return pasta.Trim('.', ' ').Length == 0 ? new string('_', Math.Max(1, pasta.Length)) : pasta;
     }
 
     // ---- imagens do papel de parede: <pasta do perfil>\papel\<hash>.<ext> ----
@@ -102,8 +104,11 @@ public sealed class RepositorioPerfis(string pastaPerfis)
     {
         if (!Existe(nome)) throw new FileNotFoundException($"Perfil \"{nome}\" não encontrado.", ArquivoDe(nome));
         string pasta = Path.GetDirectoryName(ArquivoDe(nome))!, guardada = $"{pasta}.{Guid.NewGuid():N}";
+        // Cinto de segurança: só uma pasta de perfil, nunca a de todos nem nada fora dela.
+        if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(pasta)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(Pasta)), StringComparison.OrdinalIgnoreCase))
+            throw new IOException("A pasta desse perfil está fora do lugar. Nada foi apagado.");
         string imagens = PastaDeImagens(nome);
-        var ficam = Directory.Exists(imagens) ? Directory.GetFiles(imagens).Where(f => emUso.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList() : [];
+        var ficam = Directory.Exists(imagens) ? Directory.GetFiles(imagens).Where(f => EmUso(f, emUso)).ToList() : [];
         try
         {
             if (ficam.Count > 0) Directory.CreateDirectory(Path.Combine(guardada, "papel"));
@@ -122,6 +127,10 @@ public sealed class RepositorioPerfis(string pastaPerfis)
         }
     }
 
+    /// Pelo caminho inteiro: num perfil chamado "Teste.", o Windows cria a pasta "Teste", e o caminho guardado fica com o ponto.
+    private static bool EmUso(string arquivo, IReadOnlyCollection<string> emUso) =>
+        emUso.Any(u => u.Length > 0 && string.Equals(Path.GetFullPath(u), Path.GetFullPath(arquivo), StringComparison.OrdinalIgnoreCase));
+
     /// Apaga as pastas que só têm imagens dadas pelo Vitral, sem perfil.json, quando nenhuma está em uso: são de perfis
     /// excluídos com a imagem ainda na tela. Qualquer outra coisa na pasta a deixa como está.
     public void LimparSobras(IReadOnlyCollection<string> emUso)
@@ -133,7 +142,7 @@ public sealed class RepositorioPerfis(string pastaPerfis)
             {
                 string imagens = Path.Combine(pasta, "papel");
                 if (Directory.GetFileSystemEntries(pasta) is not [var unica] || !Directory.Exists(imagens) || !Path.GetFileName(unica).Equals("papel", StringComparison.OrdinalIgnoreCase)) continue;
-                if (Directory.GetFileSystemEntries(imagens).All(f => File.Exists(f) && ArquivoImagem.NomeValido(Path.GetFileName(f)) && !emUso.Contains(f, StringComparer.OrdinalIgnoreCase)))
+                if (Directory.GetFileSystemEntries(imagens).All(f => File.Exists(f) && ArquivoImagem.NomeValido(Path.GetFileName(f)) && !EmUso(f, emUso)))
                     Directory.Delete(pasta, recursive: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* fica para a próxima */ }

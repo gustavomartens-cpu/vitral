@@ -41,9 +41,9 @@ public sealed class ServicoPapel(IPapelWindows windows, IMotorPapel motor, Servi
     /// O perfil muda o papel, ou desfaz o que um perfil anterior deixou: o retrato precisa dele.
     public bool VaiMexer(PapelPerfil? papel) => papel is not null || config.Ler().Papel is not null;
 
-    /// Os arquivos que o Windows está mostrando e os do perfil aplicado (um monitor desligado ainda vai precisar do dele).
+    /// Os arquivos que o Windows está mostrando, os que ele guarda para monitores desligados e os do perfil aplicado.
     public IReadOnlyList<string> EmUso() =>
-        [.. windows.Ler().Imagens.Values.Where(c => c.Length > 0), .. config.Ler().Papel?.Papel.Imagens() ?? []];
+        [.. windows.Ler().Imagens.Values.Where(c => c.Length > 0), .. windows.ImagensDeDesligados(), .. config.Ler().Papel?.Papel.Imagens() ?? []];
 
     public IReadOnlyList<string> Aplicar(string perfil, PapelPerfil? papel)
     {

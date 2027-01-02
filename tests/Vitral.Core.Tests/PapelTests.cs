@@ -598,6 +598,27 @@ public sealed class PapelTests : IDisposable
     }
 
     [Fact]
+    public void Em_uso_vale_para_nomes_que_dao_na_mesma_pasta()
+    {
+        Salvar("a/b", null);
+        _servico.Aplicar("a/b");
+        Assert.True(_servico.EmUso("a_b"));
+        Assert.False(_servico.EmUso("a_c"));
+    }
+
+    [Fact]
+    public void Excluir_guarda_a_imagem_que_o_Windows_lembra_de_um_monitor_desligado()
+    {
+        string a = Guardar("p", 2), b = Guardar("p", 3);
+        _servico.Aplicar(Salvar("p", new PapelPerfil(a, [new(M2, b)])));
+        string doDesligado = _windows.Imagens[M2];
+        _windows.Monitores = [_windows.Monitores[0]];
+        _servico.Aplicar(Salvar("semPapel", null)); // zera o papel aplicado: só o Windows ainda lembra
+        Excluir("p");
+        Assert.Equal(3, File.ReadAllBytes(doDesligado)[3]);
+    }
+
+    [Fact]
     public void Excluir_um_perfil_cuja_imagem_ficou_na_tela_nao_muda_a_tela()
     {
         string a = Guardar("p", 2);
@@ -634,6 +655,8 @@ public sealed class PapelTests : IDisposable
 
         IReadOnlyList<MonitorDaTela> IPapelWindows.Monitores() => [.. Monitores];
         public EstadoPapel Ler() => FalharAoLer ? throw new IOException("falha simulada") : new(Tipo, Monitores.ToDictionary(m => m.Id, m => Imagens.GetValueOrDefault(m.Id, "")), Posicao, Cor, Slides);
+
+        public IReadOnlyList<string> ImagensDeDesligados() => [.. Imagens.Where(i => Monitores.All(m => m.Id != i.Key)).Select(i => i.Value)];
 
         private void Mudar()
         {

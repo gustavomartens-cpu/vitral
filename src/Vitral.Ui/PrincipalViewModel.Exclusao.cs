@@ -19,7 +19,8 @@ public sealed partial class PrincipalViewModel
         if (!PodeExcluir(nome)) return;
 
         bool aberto = string.Equals(nome, Selecionado, StringComparison.OrdinalIgnoreCase);
-        string texto = _perfis.TemImagens(nome)
+        bool noDisco = _perfis.Existe(nome); // o aberto fica na lista mesmo apagado pelo Explorer (RelerLista)
+        string texto = !noDisco ? "Ele já não está no disco: só sai da lista." : _perfis.TemImagens(nome)
             ? "Ele vai para a Lixeira do Windows, junto com a cópia da imagem do papel de parede. Seu arquivo original não é apagado."
             : "Ele vai para a Lixeira do Windows.";
         if (aberto && TemAlteracoes) texto += "\nAs alterações não salvas serão perdidas.";
@@ -28,7 +29,7 @@ public sealed partial class PrincipalViewModel
 
         int i = Perfis.ToList().FindIndex(p => string.Equals(p, nome, StringComparison.OrdinalIgnoreCase));
         string? vizinho = Perfis.ElementAtOrDefault(i + 1) ?? Perfis.ElementAtOrDefault(i - 1);
-        if (!Executar(() => { _perfis.Excluir(nome, MandarParaLixeira, PapeisEmUso()); return true; })) return;
+        if (noDisco && !Executar(() => { _perfis.Excluir(nome, MandarParaLixeira, PapeisEmUso()); return true; })) return;
 
         _mantemGaleria = true;
         try
@@ -40,10 +41,10 @@ public sealed partial class PrincipalViewModel
                 Selecionado = vizinho;
                 if (Selecionado != vizinho) Selecionado = null; // o vizinho não abriu
             }
-            AtualizarLista();
+            RelerLista(); // e não AtualizarLista: o aberto pode ter sumido do disco, e a edição dele fica
         }
         finally { _mantemGaleria = false; }
-        Mensagem = $"“{nome}” foi para a Lixeira.";
+        Mensagem = noDisco ? $"“{nome}” foi para a Lixeira." : $"“{nome}” saiu da lista.";
     }
 
     private bool PodeExcluir(string nome)

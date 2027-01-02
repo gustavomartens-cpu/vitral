@@ -323,4 +323,18 @@ public sealed class VisuaisProntosTests : IDisposable
         Assert.Empty(_destino.Nomes());
         Assert.False(_destino.Existe("Maré"));
     }
+
+    /// A imagem foi, o perfil.json não: nada na lista, e a limpeza da abertura tira a imagem.
+    [Fact]
+    public void Falha_ao_gravar_o_perfil_nao_deixa_perfil_nem_sobra()
+    {
+        string trava = Path.Combine(_destino.Pasta, "Maré", "perfil.json.tmp");
+        Directory.CreateDirectory(trava);
+        Assert.ThrowsAny<Exception>(() => VisuaisProntos.Criar(V("mare"), _destino, ComTudoLigado));
+        Assert.Empty(_destino.Nomes());
+        Assert.Single(Directory.GetFiles(Path.Combine(_destino.Pasta, "Maré", "papel")));
+        Directory.Delete(trava);
+        _destino.LimparSobras([]);
+        Assert.Empty(Directory.GetDirectories(_destino.Pasta));
+    }
 }

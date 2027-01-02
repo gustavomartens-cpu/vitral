@@ -114,6 +114,31 @@ public sealed class ExcluirPerfilTests : IDisposable
         Assert.Equal(["Um"], Pastas());
     }
 
+    /// Nome feito só de pontos é caminho para o Windows: ".." seria a pasta do Vitral inteira.
+    [Theory, InlineData("."), InlineData(".."), InlineData(" .. "), InlineData("...")]
+    public void Nome_so_de_pontos_fica_na_propria_pasta(string nome)
+    {
+        Criar("Outro");
+        _perfis.Salvar(new Perfil(4, nome, null, null));
+        Assert.Equal(2, _perfis.Nomes().Count);
+        string? mandada = null;
+        _perfis.Excluir(nome, p => { mandada = Path.GetFullPath(p); ParaLixeira(p); }, []);
+        Assert.Equal(Path.GetFullPath(_perfis.Pasta), Path.GetDirectoryName(mandada));
+        Assert.Equal(["Outro"], _perfis.Nomes());
+    }
+
+    /// O Windows cria a pasta "Teste", mas o caminho guardado continua com o ponto.
+    [Fact]
+    public void Ponto_no_fim_do_nome_nao_perde_a_imagem_na_tela()
+    {
+        var (a, b) = Criar("Teste.");
+        Assert.Contains("Teste.", a);
+        _perfis.Excluir("Teste.", p => ParaLixeira(Path.GetFullPath(p)), [a]);
+        _perfis.LimparSobras([a]);
+        Assert.True(File.Exists(a));
+        Assert.False(File.Exists(b));
+    }
+
     [Fact]
     public void Recriar_com_o_mesmo_nome_aproveita_a_sobra()
     {

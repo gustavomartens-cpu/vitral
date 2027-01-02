@@ -147,6 +147,32 @@ public sealed class ExcluirPerfilTests : IDisposable
     }
 
     [Fact]
+    public void Excluir_outro_mantem_o_aberto_que_sumiu_por_fora()
+    {
+        _vm.Selecionado = "B";
+        _vm.Editor.ModoApps = ModoOpcional.Claro;
+        Directory.Delete(Path.Combine(_a.Perfis.Pasta, "B"), recursive: true);
+        Excluir("C");
+        Assert.Equal(["A", "B"], _vm.Perfis);
+        Assert.Equal("B", _vm.Selecionado);
+        Assert.True(_vm.TemAlteracoes);
+    }
+
+    [Fact]
+    public void O_que_ja_sumiu_do_disco_so_sai_da_lista()
+    {
+        _vm.Selecionado = "B";
+        Directory.Delete(Path.Combine(_a.Perfis.Pasta, "B"), recursive: true);
+        Excluir("B");
+        Assert.Equal(["Excluir o perfil \"B\"?\nEle já não está no disco: só sai da lista."], _d.Exclusoes);
+        Assert.Empty(_naLixeira);
+        Assert.Empty(_d.Avisos);
+        Assert.Equal(["A", "C"], _vm.Perfis);
+        Assert.Equal("C", _vm.Selecionado);
+        Assert.Equal("“B” saiu da lista.", _vm.Mensagem);
+    }
+
+    [Fact]
     public void Sem_saber_o_que_esta_na_tela_nao_exclui()
     {
         _vm.PapeisEmUso = () => throw new InvalidOperationException("O Windows não respondeu.");
