@@ -130,6 +130,7 @@ public partial class App : Application
             catch (Exception ex) when (ex is not OutOfMemoryException) { Barra.LogBarra.Erro("Inicializacao.Migrar", ex); }
         });
 
+        Servico.TerminarRenomeacao(papel.EmUso); // uma troca de nome interrompida: o login precisa achar o perfil
         var estado = Servico.AoIniciar(peloWindows);
         AcompanharPapel(papel, peloWindows);
         estadoAparencia.AoIniciar(); // antes das janelas: elas já nascem com a aparência e as formas guardadas

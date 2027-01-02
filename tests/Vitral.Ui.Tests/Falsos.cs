@@ -52,7 +52,17 @@ internal sealed class DialogosFalsos : IDialogos
     public string? EscolherArquivoParaSalvar(string filtro, string nomeSugerido) => ArquivoParaSalvar;
     public bool Confirmar(string pergunta) { Perguntas.Add(pergunta); return RespostaConfirmar; }
     public void Avisar(string mensagem) => Avisos.Add(mensagem);
-    public string? PedirTexto(string pergunta, string sugestao) => RespostaTexto;
+    /// Uma por pergunta; sem nenhuma, vale a RespostaTexto.
+    public Queue<string?> Respostas { get; } = new();
+    public List<(string Pergunta, string Sugestao)> Textos { get; } = [];
+    public Action? AoPedirTexto { get; set; }
+
+    public string? PedirTexto(string pergunta, string sugestao)
+    {
+        Textos.Add((pergunta, sugestao));
+        AoPedirTexto?.Invoke();
+        return Respostas.TryDequeue(out string? r) ? r : RespostaTexto;
+    }
 
     public bool RespostaExcluir { get; set; } = true;
     /// Roda com a pergunta aberta: o que mudou enquanto a pessoa decidia.

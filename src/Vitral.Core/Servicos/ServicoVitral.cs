@@ -26,8 +26,55 @@ public sealed class ServicoVitral(Aplicador aplicador, ServicoRetratos retratos,
     public bool EmUso(string perfil)
     {
         var c = config.Ler();
-        static string Pasta(string nome) => RepositorioPerfis.NomeDePasta(nome).TrimEnd('.');
-        return new[] { c.PerfilAtivo, c.TesteEmAndamento?.Perfil }.Any(p => p is not null && string.Equals(Pasta(p), Pasta(perfil), StringComparison.OrdinalIgnoreCase));
+        return new[] { c.PerfilAtivo, c.TesteEmAndamento?.Perfil }.Any(p => p is not null && RepositorioPerfis.MesmaPasta(p, perfil));
+    }
+
+    /// Troca o nome de um perfil, inclusive do ativo, sem reaplicar nada. A marca no config.json vai antes: se o app morrer no
+    /// meio, <see cref="TerminarRenomeacao"/> conclui ao abrir.
+    public void Renomear(string de, string para, IReadOnlyCollection<string> emUso)
+    {
+        if (config.Ler().TesteEmAndamento is not null) throw new InvalidOperationException("Há um teste em andamento. Espere ele terminar.");
+        config.Atualizar(c => c with { Renomeando = new Renomeacao(de, para) });
+        try { perfis.Renomear(de, para, emUso); }
+        catch { TirarMarca(); throw; }
+        try { Concluir(de, para); }
+        catch
+        {
+            try { perfis.Renomear(para, de, emUso); TirarMarca(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a marca ficou: conclui ao abrir */ }
+            throw;
+        }
+    }
+
+    private void Concluir(string de, string para) => config.Atualizar(c => c with
+    {
+        PerfilAtivo = c.PerfilAtivo is { } ativo && RepositorioPerfis.MesmaPasta(ativo, de) ? para : c.PerfilAtivo,
+        Renomeando = null,
+    });
+
+    private void TirarMarca()
+    {
+        try { config.Atualizar(c => c with { Renomeando = null }); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a próxima abertura resolve */ }
+    }
+
+    /// Ao abrir, antes do login aplicar o perfil ativo. Nunca lança.
+    public void TerminarRenomeacao(Func<IReadOnlyCollection<string>> emUso)
+    {
+        if (config.Ler().Renomeando is not var (de, para)) return;
+        try
+        {
+            bool pronto = perfis.Existe(para) && perfis.Carregar(para).Nome == para && (RepositorioPerfis.MesmaPasta(de, para) || !perfis.Existe(de));
+            if (!pronto) perfis.Renomear(de, para, emUso());
+            Concluir(de, para);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Fica com o nome antigo, também dentro do arquivo: com o novo na pasta antiga, ele não abriria.
+            try { perfis.Renomear(de, de, []); }
+            catch (Exception e2) when (e2 is not OutOfMemoryException) { /* o perfil não existe mais */ }
+            TirarMarca();
+        }
     }
 
     public Resultado Aplicar(string perfil)

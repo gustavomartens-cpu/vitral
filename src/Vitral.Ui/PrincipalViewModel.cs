@@ -287,7 +287,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
     {
         string? nome = _dialogos.PedirTexto("Nome do novo perfil:", "Novo perfil")?.Trim();
         if (string.IsNullOrEmpty(nome)) return;
-        if (Perfis.Contains(nome, StringComparer.OrdinalIgnoreCase)) { _dialogos.Avisar($"Já existe um perfil \"{nome}\"."); return; }
+        if (NomeUsado(nome) is { } aviso) { _dialogos.Avisar(aviso); return; }
         if (!ResolverPendencia()) return;
         bool ok = Executar(() => { _perfis.Salvar(new Perfil(PerfilJson.EsquemaSuportado, nome, null, new AjustesNativosPerfil(null, null, null, null, null, null, null, null))); return true; });
         if (ok) AtualizarLista(nome);

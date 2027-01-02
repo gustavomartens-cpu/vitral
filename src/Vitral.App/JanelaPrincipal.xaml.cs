@@ -62,7 +62,7 @@ public partial class JanelaPrincipal : Window
             ListaPerfis.SelectedItem = vm.ItensPerfis.FirstOrDefault(i => string.Equals(i.Nome, vm.Selecionado, StringComparison.OrdinalIgnoreCase));
         }, System.Windows.Threading.DispatcherPriority.ContextIdle);
 
-    // ---- excluir perfil e sair da galeria pela lista (specs de 01/01/2027) ----
+    // ---- excluir e renomear perfil, e sair da galeria pela lista (specs de 01/01/2027) ----
 
     private PrincipalViewModel Vm => (PrincipalViewModel)DataContext;
 
@@ -75,6 +75,7 @@ public partial class JanelaPrincipal : Window
     {
         if (LinhaDe(e.OriginalSource) is not { } linha) return;
         if (e.Key == Key.Delete) Vm.ExcluirPerfilCommand.Execute(NomeDe(linha));
+        else if (e.Key == Key.F2) Vm.RenomearPerfilCommand.Execute(NomeDe(linha));
         else if (e.Key is Key.Enter or Key.Space && Vm.GaleriaAberta) Vm.FecharGaleriaCommand.Execute(null);
         else return;
         e.Handled = true;
@@ -93,8 +94,10 @@ public partial class JanelaPrincipal : Window
     {
         string? nome = NomeDe(LinhaDe(e.OriginalSource));
         if (nome is null) { e.Handled = true; return; } // fora de uma linha
-        ((MenuItem)ListaPerfis.ContextMenu.Items[0]).CommandParameter = nome;
+        foreach (MenuItem item in ListaPerfis.ContextMenu.Items) item.CommandParameter = nome;
     }
+
+    private void RenomearPerfil_Click(object sender, RoutedEventArgs e) => Vm.RenomearPerfilCommand.Execute(((MenuItem)sender).CommandParameter);
 
     private void ExcluirPerfil_Click(object sender, RoutedEventArgs e) => Vm.ExcluirPerfilCommand.Execute(((MenuItem)sender).CommandParameter);
 
