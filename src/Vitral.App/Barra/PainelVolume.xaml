@@ -31,65 +31,115 @@
                     Value="{Binding Volume, Mode=TwoWay}" Margin="0,8,0,12" />
         </StackPanel>
 
-        <StackPanel Visibility="{Binding MostrarSaidas, Converter={StaticResource BoolParaVisivel}}">
-            <TextBlock Text="SAÍDA" Style="{StaticResource TituloPainel}" />
-            <ItemsControl ItemsSource="{Binding Saidas}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Button Style="{StaticResource LinhaPainel}" Margin="0,1"
-                                Command="{Binding DataContext.EscolherCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
-                            <DockPanel>
-                                <TextBlock x:Name="Marca" DockPanel.Dock="Right" Text="●" Foreground="{DynamicResource Ambar}" Visibility="Collapsed" />
-                                <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
-                        </Button>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Padrao}" Value="True"><Setter TargetName="Marca" Property="Visibility" Value="Visible" /></DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+        <!-- Os apps que estão tocando (spec do volume por app §4) -->
+        <StackPanel Visibility="{Binding MostrarApps, Converter={StaticResource BoolParaVisivel}}" Margin="0,0,0,10">
+            <TextBlock Text="APPS" Style="{StaticResource TituloPainel}" />
+            <!-- RolagemPainel reserva a faixa da barra, e a margem a põe na beirada do painel; cinco linhas e meia à vista mostram que há mais -->
+            <ScrollViewer MaxHeight="236" Style="{StaticResource RolagemPainel}" Margin="0,0,-11,0">
+                <ItemsControl ItemsSource="{Binding Apps}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid x:Name="Linha" Margin="0,0,0,8" IsEnabled="{Binding Disponivel}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="34" />
+                                </Grid.ColumnDefinitions>
+                                <Image Source="{Binding Icone}" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                <TextBlock x:Name="SemIcone" Text="&#xECAA;" FontFamily="{StaticResource FonteIcones}" FontSize="18"
+                                           Foreground="{DynamicResource TextoSecundario}" VerticalAlignment="Center" Visibility="Collapsed" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Volume}" Foreground="{DynamicResource TextoSecundario}" Margin="8,0,0,0" />
+                                        <TextBlock Text="{Binding Nome}" ToolTip="{Binding Nome}" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                    <Slider x:Name="Nivel" Style="{StaticResource DeslizanteVidro}" Minimum="0" Maximum="100" SmallChange="2" LargeChange="10"
+                                            Value="{Binding Volume, Mode=TwoWay}" AutomationProperties.Name="{Binding Nome}" />
+                                </StackPanel>
+                                <Button x:Name="BotaoMudo" Grid.Column="2" Style="{StaticResource LinhaPainel}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Command="{Binding AlternarMudoCommand}" ToolTip="Mudo" AutomationProperties.Name="Mudo">
+                                    <TextBlock x:Name="Som" Text="&#xE767;" FontFamily="{StaticResource FonteIcones}" FontSize="13" Foreground="{DynamicResource TextoSecundario}" />
+                                </Button>
+                            </Grid>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Icone}" Value="{x:Null}"><Setter TargetName="SemIcone" Property="Visibility" Value="Visible" /></DataTrigger>
+                                <DataTrigger Binding="{Binding Mudo}" Value="True">
+                                    <Setter TargetName="Som" Property="Text" Value="&#xE74F;" />
+                                    <Setter TargetName="Som" Property="Foreground" Value="{DynamicResource Ambar}" />
+                                    <Setter TargetName="BotaoMudo" Property="ToolTip" Value="Tirar do mudo" />
+                                    <Setter TargetName="Nivel" Property="Opacity" Value="0.4" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Parado}" Value="True"><Setter TargetName="Linha" Property="Opacity" Value="0.5" /></DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </StackPanel>
 
-        <!-- Microfone (spec dos controles §2): mudo e o microfone padrão -->
-        <StackPanel Visibility="{Binding MostrarMicrofone, Converter={StaticResource BoolParaVisivel}}" Margin="0,12,0,0">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Command="{Binding AlternarMicrofoneCommand}" Style="{StaticResource LinhaPainel}" HorizontalContentAlignment="Center">
-                    <TextBlock>
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Text" Value="Mudo" />
-                                <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding MicrofoneMudo}" Value="True">
-                                        <Setter Property="Text" Value="Mudo ●" />
-                                        <Setter Property="Foreground" Value="{DynamicResource Ambar}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </Button>
-                <TextBlock Text="MICROFONE" Style="{StaticResource TituloPainel}" VerticalAlignment="Center" Margin="0" />
-            </DockPanel>
-            <ItemsControl ItemsSource="{Binding Entradas}" Focusable="False" Margin="0,4,0,0"
-                          Visibility="{Binding MostrarEntradas, Converter={StaticResource BoolParaVisivel}}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Button Style="{StaticResource LinhaPainel}" Margin="0,1"
-                                Command="{Binding DataContext.EscolherEntradaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
-                            <DockPanel>
-                                <TextBlock x:Name="Marca" DockPanel.Dock="Right" Text="●" Foreground="{DynamicResource Ambar}" Visibility="Collapsed" />
-                                <TextBlock Text="&#xE720;" FontFamily="{StaticResource FonteIcones}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
-                        </Button>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Padrao}" Value="True"><Setter TargetName="Marca" Property="Visibility" Value="Visible" /></DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+        <!-- Com o mouse aqui, um app que começa a tocar espera para entrar: nada desce debaixo dele -->
+        <StackPanel Background="Transparent" MouseEnter="Dispositivos_MouseEnter" MouseLeave="Dispositivos_MouseLeave">
+            <StackPanel Visibility="{Binding MostrarSaidas, Converter={StaticResource BoolParaVisivel}}">
+                <TextBlock Text="SAÍDA" Style="{StaticResource TituloPainel}" />
+                <ItemsControl ItemsSource="{Binding Saidas}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource LinhaPainel}" Margin="0,1"
+                                    Command="{Binding DataContext.EscolherCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                <DockPanel>
+                                    <TextBlock x:Name="Marca" DockPanel.Dock="Right" Text="●" Foreground="{DynamicResource Ambar}" Visibility="Collapsed" />
+                                    <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </Button>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Padrao}" Value="True"><Setter TargetName="Marca" Property="Visibility" Value="Visible" /></DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Microfone (spec dos controles §2): mudo e o microfone padrão -->
+            <StackPanel Visibility="{Binding MostrarMicrofone, Converter={StaticResource BoolParaVisivel}}" Margin="0,12,0,0">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Command="{Binding AlternarMicrofoneCommand}" Style="{StaticResource LinhaPainel}" HorizontalContentAlignment="Center">
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Mudo" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MicrofoneMudo}" Value="True">
+                                            <Setter Property="Text" Value="Mudo ●" />
+                                            <Setter Property="Foreground" Value="{DynamicResource Ambar}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Button>
+                    <TextBlock Text="MICROFONE" Style="{StaticResource TituloPainel}" VerticalAlignment="Center" Margin="0" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Entradas}" Focusable="False" Margin="0,4,0,0"
+                              Visibility="{Binding MostrarEntradas, Converter={StaticResource BoolParaVisivel}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource LinhaPainel}" Margin="0,1"
+                                    Command="{Binding DataContext.EscolherEntradaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                <DockPanel>
+                                    <TextBlock x:Name="Marca" DockPanel.Dock="Right" Text="●" Foreground="{DynamicResource Ambar}" Visibility="Collapsed" />
+                                    <TextBlock Text="&#xE720;" FontFamily="{StaticResource FonteIcones}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </Button>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Padrao}" Value="True"><Setter TargetName="Marca" Property="Visibility" Value="Visible" /></DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>
