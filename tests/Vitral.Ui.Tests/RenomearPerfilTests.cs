@@ -278,6 +278,114 @@ public sealed class RenomearPerfilTests : IDisposable
         Assert.Equal(("A", null), (_a.Config.Ler().PerfilAtivo, _a.Config.Ler().Renomeando));
     }
 
+    /// A lista de imagens em uso é lida no meio da troca: serve para prender um arquivo naquele ponto.
+    private sealed class Gancho(string caminho, Action ao) : IReadOnlyCollection<string>
+    {
+        public int Count => 1;
+        public IEnumerator<string> GetEnumerator() { ao(); yield return caminho; }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    private static FileStream Prender(string arquivo) => File.Open(arquivo, FileMode.Open, FileAccess.Read, FileShare.Read);
+    private string Config => Path.Combine(_a.Raiz, "config.json");
+
+    [Fact]
+    public void Perfil_json_preso_ao_abrir_deixa_para_a_proxima()
+    {
+        Queda_meio("A", "Z");
+        using (Prender(Path.Combine(_a.Perfis.Pasta, "A", "perfil.json"))) _a.Servico.TerminarRenomeacao(() => []);
+        Assert.NotNull(_a.Config.Ler().Renomeando);
+        Conferir();
+    }
+
+    [Fact]
+    public void Config_preso_ao_abrir_deixa_para_a_proxima()
+    {
+        _a.Perfis.Renomear("A", "Z", []);
+        Marcar("A", "Z");
+        using (Prender(Config)) _a.Servico.TerminarRenomeacao(() => []);
+        Assert.NotNull(_a.Config.Ler().Renomeando);
+        Conferir();
+    }
+
+    [Fact]
+    public void Queda_antes_da_copia_da_imagem_na_tela_a_repoe()
+    {
+        string caminho = _a.Perfis.CaminhoDaImagem("A", Imagem("A"))!;
+        _a.Perfis.Renomear("A", "Z", []);
+        Marcar("A", "Z");
+        Assert.False(File.Exists(caminho));
+        _a.Servico.TerminarRenomeacao(() => [caminho]);
+        Assert.True(File.Exists(caminho));
+        Assert.Equal("Z", _a.Config.Ler().PerfilAtivo);
+    }
+
+    /// A pasta já mudou quando a configuração não grava: volta tudo, e a marca que não saiu é avisada.
+    [Fact]
+    public void Config_preso_no_meio_volta_e_avisa_que_termina_depois()
+    {
+        string caminho = _a.Perfis.CaminhoDaImagem("A", Imagem("A"))!;
+        _a.Config.Atualizar(c => c with { PerfilAtivo = "A" });
+        FileStream? preso = null;
+        var emUso = new Gancho(caminho, () => preso ??= Prender(Config));
+        var e = Assert.Throws<IOException>(() => _a.Servico.Renomear("A", "Z", emUso));
+        preso!.Dispose();
+        Assert.Contains("termina quando for aberto de novo", e.Message);
+        Assert.Equal(["A", "B", "C"], _a.Perfis.Nomes());
+        Assert.True(File.Exists(caminho));
+        Assert.Equal("A", _a.Config.Ler().PerfilAtivo);
+        Conferir();
+    }
+
+    /// A volta também falha: a pasta antiga fica com o nome novo dentro, e a marca não pode sair.
+    [Fact]
+    public async Task Volta_que_falha_guarda_a_marca()
+    {
+        string z = Path.Combine(_a.Perfis.Pasta, "Z");
+        string caminho = Path.Combine(z, "papel", Imagem("A"));
+        Directory.CreateDirectory(Path.GetDirectoryName(caminho)!);
+        File.WriteAllBytes(caminho, [0xFF, 0xD8, 0xFF, 1]); // sobra no nome novo
+        _a.Config.Atualizar(c => c with { PerfilAtivo = "A" });
+        string arquivo = Path.Combine(_a.Perfis.Pasta, "A", "perfil.json");
+        FileStream? preso = null;
+        // Prende o perfil.json assim que o nome novo aparece nele.
+        using var parar = new CancellationTokenSource();
+        var vigia = Task.Run(() =>
+        {
+            while (!parar.IsCancellationRequested)
+                try
+                {
+                    var f = Prender(arquivo);
+                    if (new StreamReader(f, leaveOpen: true).ReadToEnd().Contains("\"Z\"")) { preso = f; return; }
+                    f.Dispose();
+                    Thread.Sleep(1);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+        });
+        using var prendeZ = Prender(caminho); // segura a troca até o vigia pegar o arquivo
+        var erro = Record.Exception(() => _a.Servico.Renomear("A", "Z", []));
+        await parar.CancelAsync();
+        await vigia;
+        prendeZ.Dispose();
+        Assert.NotNull(preso);
+        preso.Dispose();
+        Assert.Contains("termina quando for aberto de novo", erro!.Message);
+        Assert.NotNull(_a.Config.Ler().Renomeando);
+        Conferir();
+    }
+
+    [Fact]
+    public void Salvar_com_o_nome_trocado_dentro_do_arquivo_nao_cria_outro_perfil()
+    {
+        _vm.Selecionado = "A";
+        Queda_meio("A", "Z");
+        _vm.Editor.ModoApps = ModoOpcional.Claro;
+        _vm.SalvarPerfilCommand.Execute(null);
+        Assert.Equal(["A", "B", "C"], _a.Perfis.Nomes());
+        Assert.Equal(Modo.Claro, _a.Perfis.Carregar("A").Nativo!.ModoApps);
+    }
+
     private void Queda_meio(string de, string para)
     {
         Marcar(de, para);

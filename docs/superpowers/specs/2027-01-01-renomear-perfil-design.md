@@ -34,8 +34,10 @@ achar o perfil ativo; quebrar "Desfazer" ou "Voltar ao Windows original".
 
 1. O `config.json` ganha a marca `renomeando` (de, para) antes de qualquer mudança. Ela sai na mesma gravação que troca o
    `PerfilAtivo`.
-2. O `perfil.json` recebe o nome novo e a pasta muda de nome. Se algo falhar, tudo volta e o motivo aparece.
-3. Com a marca ainda lá ao abrir (queda no meio), a troca é terminada antes de o login aplicar o perfil.
+2. O `perfil.json` recebe o nome novo e a pasta muda de nome. Um arquivo preso por um instante é tentado de novo;
+   se não der, tudo volta e o motivo aparece. Se nem a volta der, a marca fica e o aviso diz que termina ao abrir.
+3. Com a marca ainda lá ao abrir (queda no meio), a troca é terminada antes de o login aplicar o perfil, com as
+   cópias das imagens em uso. A marca só sai quando o perfil abre pelo nome que a configuração diz, ou não existe mais.
 4. As imagens em uso ganham cópia no caminho antigo; `LimparSobras` a tira depois. Se no nome novo houver uma dessas sobras
    (renomear e voltar atrás), ela dá lugar à pasta do perfil, com as imagens em uso preservadas.
 5. Uma pasta com o nome novo que não seja sobra do Vitral impede a troca.

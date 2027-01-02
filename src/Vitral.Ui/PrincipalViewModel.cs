@@ -324,6 +324,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
             catch (Exception e) when (e is not OutOfMemoryException) { /* perfil novo ou ilegível: começa do zero */ }
             var p = (existente ?? new Perfil(PerfilJson.EsquemaSuportado, nome, null, null)) with
             {
+                Nome = nome, // o de dentro do arquivo pode ser outro: uma troca de nome pela metade
                 Esquema = PerfilJson.EsquemaSuportado,
                 BuildTestada = Environment.OSVersion.Version.ToString(),
                 Nativo = ajustes,

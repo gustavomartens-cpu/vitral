@@ -176,6 +176,27 @@ public sealed class RenomearPerfilTests : IDisposable
         Assert.Empty(Directory.GetFiles(Path.Combine(_perfis.Pasta, "Um"), "*.tmp"));
     }
 
+    /// O Windows guarda o caminho sem o ponto; a pasta do perfil "Um." é a mesma.
+    [Fact]
+    public void Limpar_depois_de_ganhar_um_ponto_nao_apaga_a_imagem_na_tela()
+    {
+        string a = Criar("Um");
+        _perfis.Renomear("Um", "Um.", [a]);
+        _perfis.LimparImagens(_perfis.Carregar("Um.") with { Papel = null }, [a]);
+        Assert.True(File.Exists(a));
+    }
+
+    [Fact]
+    public async Task Preso_so_por_um_instante_nao_impede()
+    {
+        string a = Criar("Um");
+        var preso = File.Open(a, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var solta = Task.Run(async () => { await Task.Delay(150); preso.Dispose(); });
+        _perfis.Renomear("Um", "Dois", [a]);
+        Assert.Equal(["Dois"], _perfis.Nomes());
+        await solta;
+    }
+
     [Fact]
     public void Perfil_que_sumiu() => Assert.Throws<FileNotFoundException>(() => _perfis.Renomear("Nada", "Dois", []));
 }
