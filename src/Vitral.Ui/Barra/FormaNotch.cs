@@ -9,6 +9,8 @@ public static class NotchMedidas
     public const double LarguraLateral = 130, LarguraMaxCorpo = 460;
     /// A linha da música que desce com as laterais (spec do notch fechado §2.2): capa de 46 px e o respiro de baixo.
     public const double AlturaLinhaMidia = 64;
+    /// A letra embaixo da linha da música (spec da letra §2): o fio e três linhas.
+    public const double AlturaLetra = 78;
     public const double AlturaPermissao = 112, LarguraMaxPermissao = 420, RaioPermissao = 24;
     /// Ficha de resposta (spec da resposta §4.2): largura fixa; a altura acompanha a mensagem, até o máximo.
     public const double LarguraResposta = 460, AlturaMaxResposta = 300;

@@ -5,10 +5,18 @@ namespace Vitral.Ui.Barra;
 
 /// Previa: o Spotify está fechado e isto é a última música dele (spec da prévia do Spotify); Tocando = abrindo.
 public sealed record EstadoMidia(string? Titulo, string? Artista, string NomeApp, bool Tocando, byte[]? Capa, LinhaDoTempo? Tempo = null,
-    bool Previa = false);
+    bool Previa = false, string? Album = null);
 
 /// Posição e duração da faixa, lidas em LidaEm (hora local); enquanto toca, a posição real é estimada a partir daí.
-public sealed record LinhaDoTempo(TimeSpan Posicao, TimeSpan Duracao, DateTime LidaEm);
+public sealed record LinhaDoTempo(TimeSpan Posicao, TimeSpan Duracao, DateTime LidaEm)
+{
+    /// A posição estimada na hora dada, entre o começo e o fim da faixa.
+    public TimeSpan Em(DateTime agora, bool tocando)
+    {
+        var p = tocando ? Posicao + (agora - LidaEm) : Posicao;
+        return p < TimeSpan.Zero ? TimeSpan.Zero : p > Duracao ? Duracao : p;
+    }
+}
 
 public interface IFonteMidia
 {

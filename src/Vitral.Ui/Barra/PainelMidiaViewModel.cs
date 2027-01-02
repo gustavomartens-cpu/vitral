@@ -49,9 +49,7 @@ public sealed partial class PainelMidiaViewModel : ObservableObject, IDisposable
             MostrarProgresso = false;
             return;
         }
-        var posicao = m.Tocando ? t.Posicao + (_agora.Agora - t.LidaEm) : t.Posicao;
-        if (posicao < TimeSpan.Zero) posicao = TimeSpan.Zero;
-        if (posicao > t.Duracao) posicao = t.Duracao;
+        var posicao = t.Em(_agora.Agora, m.Tocando);
         MostrarProgresso = true;
         Fracao = posicao / t.Duracao;
         Decorrido = Formatar(posicao);
